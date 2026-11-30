@@ -16,8 +16,8 @@ from qoolqit import AnalogDevice, DigitalAnalogDevice
 
 from qubosolver import (
     Candidate,
+    Emulator,
     Instance,
-    LocalEmulator,
     Solution,
     analysis,
     drive_shaping,
@@ -82,7 +82,7 @@ def test_with_perfect_embedding(
     program = solving.analog_quantum_sampling.compile(
         register, drive, device, default_sequence_duration=6000
     )
-    solution = Solution.from_results(LocalEmulator().run(program).results(), instance)
+    solution = Solution.from_results(Emulator().run(program).results(), instance)
     df = analysis.to_dataframe([solution])
     print(df)
 

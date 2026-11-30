@@ -11,8 +11,8 @@ import pytest
 import qoolqit
 
 from qubosolver import (
+    Emulator,
     Instance,
-    LocalEmulator,
     Solution,
     drive_shaping,
     embedding,
@@ -37,7 +37,7 @@ def _quantum_solve(instance: Instance) -> Solution:
     register = embedding.blade.embed_for_device(instance, device)
     drive = drive_shaping.local_energy_scale.build_drive(instance, register, device=device)
     program = solving.analog_quantum_sampling.compile(register, drive, device)
-    return Solution.from_results(LocalEmulator().run(program).results(), instance)
+    return Solution.from_results(Emulator().run(program).results(), instance)
 
 
 def test_to_dataframe_single_solution(basic_solution: Solution) -> None:

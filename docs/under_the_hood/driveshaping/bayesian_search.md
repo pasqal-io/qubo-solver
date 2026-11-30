@@ -71,7 +71,7 @@ After the final round of optimization, the following attributes are populated:
 ```python
 import numpy as np
 import qoolqit
-from qubosolver import Instance, LocalEmulator, embedding, solving
+from qubosolver import Instance, Emulator, embedding, solving
 
 Q = np.asarray([[-1.0, 0.5, 0.2], [0.5, -2.0, 0.3], [0.2, 0.3, -3.0]])
 
@@ -82,7 +82,7 @@ register = embedding.blade.embed_for_device(instance, device)
 solution, drive = solving.drive_bayesian_search.solve(
     instance,
     register,
-    backend=LocalEmulator(),
+    backend=Emulator(),
     device=device,
     config=solving.drive_bayesian_search.Config(n_evaluations=25),
 )

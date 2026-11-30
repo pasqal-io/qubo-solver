@@ -19,7 +19,7 @@ import numpy as np
 import qoolqit
 from qubosolver import (
     Instance,
-    LocalEmulator,
+    Emulator,
     Solution,
     analysis,
     drive_shaping,
@@ -42,7 +42,7 @@ device = qoolqit.AnalogDeviceWithDMM()
 register = embedding.blade.embed_for_device(instance, device)
 drive = drive_shaping.local_energy_scale.build_drive(instance, register, device=device)
 program = solving.analog_quantum_sampling.compile(register, drive, device)
-job = LocalEmulator().run(program)
+job = Emulator().run(program)
 solution = Solution.from_results(job.results(), instance)
 
 print(analysis.to_dataframe([solution]))

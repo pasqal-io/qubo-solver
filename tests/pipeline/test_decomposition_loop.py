@@ -13,8 +13,8 @@ import pytest_check as check
 import qoolqit
 
 from qubosolver import (
+    Emulator,
     Instance,
-    LocalEmulator,
     Solution,
     drive_shaping,
     embedding,
@@ -144,7 +144,7 @@ def test_quantum_loop(small_qubo: Instance) -> None:
     rng = manual_seed(0)
     instance = small_qubo
     device = qoolqit.AnalogDeviceWithDMM()
-    backend = LocalEmulator(num_shots=100)
+    backend = Emulator(num_shots=100)
 
     reduced = variable_fixing.apply_recursively(instance)
     rounds = 0

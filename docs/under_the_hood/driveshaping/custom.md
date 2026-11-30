@@ -15,7 +15,7 @@ import numpy as np
 import qoolqit
 from qoolqit import ConstantWaveform, Drive, RampWaveform
 
-from qubosolver import Instance, LocalEmulator, Solution, embedding, solving
+from qubosolver import Instance, Emulator, Solution, embedding, solving
 
 
 def simple_drive() -> Drive:
@@ -36,5 +36,5 @@ device = qoolqit.AnalogDevice()
 register = embedding.blade.embed_for_device(instance, device)
 
 program = solving.analog_quantum_sampling.compile(register, simple_drive(), device)
-solution = Solution.from_results(LocalEmulator().run(program).results(), instance)
+solution = Solution.from_results(Emulator().run(program).results(), instance)
 ```

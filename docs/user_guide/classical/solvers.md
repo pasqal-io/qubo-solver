@@ -9,17 +9,17 @@ These solvers start from scratch:
 - `solving.cplex.solve` — exact MIP solve via IBM CPLEX.
 - `solving.random_sampling.solve` — uniform random sampling baseline.
 
-!!! warning "`solving.cplex` requires the `extras` optional dependency group"
+!!! warning "`solving.cplex` requires the `all` optional dependency group"
     === "pip"
 
         ```sh
-        pip install 'qubo-solver[extras]'
+        pip install 'qubo-solver[all]'
         ```
 
     === "uv"
 
         ```sh
-        uv sync --extra extras
+        uv sync --extra all
         ```
 
 ## With an initial solution
@@ -66,7 +66,7 @@ import numpy as np
 from qubosolver import (
     Instance,
     Solution,
-    LocalEmulator,
+    Emulator,
     embedding,
     drive_shaping,
     solving,
@@ -86,7 +86,7 @@ instance = Instance(
     )
 )
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator()
+backend = Emulator()
 
 register = embedding.blade.embed_for_device(instance, device)
 drive = drive_shaping.proportional_diagonal.build_drive(instance, register, device=device, dmm=True)

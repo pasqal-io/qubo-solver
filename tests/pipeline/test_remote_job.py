@@ -22,9 +22,8 @@ from qoolqit.execution import (
 
 import qubosolver._io.utils as io_utils
 from qubosolver import (
+    Emulator,
     Instance,
-    LocalEmulator,
-    RemoteEmulator,
     Solution,
     drive_shaping,
     embedding,
@@ -69,9 +68,9 @@ def _pre_remote_job(  # noqa: PLR0913
     num_shots = 50
     backend: protocols.Backend
     if connection is None:
-        backend = LocalEmulator(num_shots=num_shots)
+        backend = Emulator(num_shots=num_shots)
     else:
-        backend = RemoteEmulator(connection=connection, num_shots=num_shots)
+        backend = Emulator(emulator_name="qutip", connection=connection, num_shots=num_shots)
 
     if drive_method == "proportional_diagonal":
         drive = drive_shaping.proportional_diagonal.build_drive(

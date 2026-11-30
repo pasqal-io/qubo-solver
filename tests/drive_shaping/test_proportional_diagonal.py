@@ -16,8 +16,8 @@ from qoolqit import AnalogDevice, DigitalAnalogDevice
 
 from qubosolver import (
     Candidate,
+    Emulator,
     Instance,
-    LocalEmulator,
     Solution,
     drive_shaping,
     embedding,
@@ -82,7 +82,7 @@ def test_with_perfect_embedding(
     program = solving.analog_quantum_sampling.compile(
         register, drive, device, default_sequence_duration=6000
     )
-    quantum_solution = Solution.from_results(LocalEmulator().run(program).results(), instance)
+    quantum_solution = Solution.from_results(Emulator().run(program).results(), instance)
 
     print(f"{analysis.to_dataframe([quantum_solution])}")
 
@@ -205,3 +205,16 @@ def test_device_without_max_amplitude() -> None:
         Instance(Q), register, dmm=False, device=qoolqit.MockDevice()
     )
     check.is_instance(drive, qoolqit.Drive)
+
+
+def test_dmm_on_device_without_dmm(caplog: pytest.LogCaptureFixture) -> None:
+    register = qoolqit.Register.from_coordinates(np.asarray([[0.0, 0.0], [1.0, 0.0]]))
+    Q = np.asarray(register.interaction_matrix(), dtype=np.float64) + np.diag([-1.0, -2.0])
+
+    with caplog.at_level(logging.WARNING, logger="qubosolver.drive_shaping.proportional_diagonal"):
+        drive = drive_shaping.proportional_diagonal.build_drive(
+            Instance(Q), register, dmm=True, device=AnalogDevice()
+        )
+
+    check.is_in("does not support a DMM channel", caplog.text)
+    check.is_none(drive.dmm)
