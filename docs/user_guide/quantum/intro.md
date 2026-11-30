@@ -60,7 +60,7 @@ import numpy as np
 from qubosolver import (
     Instance,
     Solution,
-    LocalEmulator,
+    Emulator,
     embedding,
     drive_shaping,
     solving,
@@ -84,7 +84,7 @@ instance = Instance(
 )
 
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator()
+backend = Emulator()
 
 # 1. Embedding: map the instance onto a register of atoms.
 register = embedding.blade.embed_for_device(instance, device)
@@ -127,7 +127,7 @@ print('<figure><figcaption>Drive Hamiltonian applied to the register</figcaption
 
 Each call returns a plain object you can inspect or pass to a different step: swap `embedding.blade.embed` for [`embedding.greedy.embed`](embedding.md), try another [drive shaping method](drive_shaping.md), or run on a different [backend](backend.md) — the rest of the pipeline is unaffected.
 
-To run remotely (on a remote emulator or a real QPU), pass a `RemoteEmulator` or `QPU` backend instead of `LocalEmulator`. Remote runs are asynchronous: `backend.run(program)` returns as soon as the job is queued, so you can save its identifiers and retrieve the results later. See the [qubosolver-in-full tutorial](../../tutorials/02-qubosolver-in-full.ipynb) for the full remote and save/retrieve example, as well as the equivalent classical functional call.
+To run remotely (on a remote emulator or a real QPU), pass a `connection` to `Emulator`, or use a `QPU` backend instead. Remote runs are asynchronous: `backend.run(program)` returns as soon as the job is queued, so you can save its identifiers and retrieve the results later. See the [qubosolver-in-full tutorial](../../tutorials/02-qubosolver-in-full.ipynb) for the full remote and save/retrieve example, as well as the equivalent classical functional call.
 
 ## Where to go next
 

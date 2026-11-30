@@ -17,7 +17,7 @@ import qoolqit
 from qoolqit.devices.device import AnalogDevice, AnalogDeviceWithDMM
 from qoolqit.register import Register
 
-from qubosolver import Candidate, Instance, LocalEmulator, Solution, solving
+from qubosolver import Candidate, Emulator, Instance, Solution, solving
 from qubosolver.utils import analysis
 from qubosolver.utils._random import manual_seed
 
@@ -96,7 +96,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
     qubo_solution, _ = solving.drive_bayesian_search.solve(
         instance,
         register,
-        backend=LocalEmulator(),
+        backend=Emulator(),
         device=AnalogDevice(),
         dmm=False,
         config=config,
@@ -170,7 +170,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
     qubo_solution, _ = solving.drive_bayesian_search.solve(
         instance,
         register,
-        backend=LocalEmulator(num_shots=500),
+        backend=Emulator(num_shots=500),
         device=AnalogDevice(),
         dmm=False,
         config=config,
@@ -228,7 +228,7 @@ def test_errors(raise_exception: bool) -> None:
     _, _ = solving.drive_bayesian_search.solve(
         instance,
         register,
-        backend=LocalEmulator(),
+        backend=Emulator(),
         device=AnalogDeviceWithDMM(),
         config=config,
     )
@@ -249,7 +249,7 @@ def test_callback_fn() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     device = AnalogDeviceWithDMM()
-    backend = LocalEmulator()
+    backend = Emulator()
 
     seen: list[solving.drive_bayesian_search._CallbackInfo] = []
 
@@ -292,7 +292,7 @@ def test_failed_simulation() -> None:
         _, _ = solving.drive_bayesian_search.solve(
             Instance(Q),
             register,
-            backend=LocalEmulator(),
+            backend=Emulator(),
             device=AnalogDeviceWithDMM(),
             config=config,
         )
@@ -321,7 +321,7 @@ def test_failed_simulation_2() -> None:
         solution, _ = solving.drive_bayesian_search.solve(
             Instance(Q),
             register,
-            backend=LocalEmulator(),
+            backend=Emulator(),
             device=AnalogDeviceWithDMM(),
             config=config,
         )
@@ -349,7 +349,7 @@ def test_failed_skopt() -> None:
         qubo_solution, _ = solving.drive_bayesian_search.solve(
             Instance(Q),
             register,
-            backend=LocalEmulator(),
+            backend=Emulator(),
             device=AnalogDeviceWithDMM(),
             config=config,
         )
@@ -370,7 +370,7 @@ def test_dmm_labels_are_ints() -> None:
 
     device = qoolqit.AnalogDeviceWithDMM()
     _, drive = solving.drive_bayesian_search.solve(
-        instance, register, dmm=True, device=device, backend=LocalEmulator()
+        instance, register, dmm=True, device=device, backend=Emulator()
     )
 
     assert drive.dmm is not None
@@ -391,7 +391,7 @@ def test_dmm_requested_on_device_without_dmm(caplog: pytest.LogCaptureFixture) -
         _, drive = solving.drive_bayesian_search.solve(
             Instance(Q),
             register,
-            backend=LocalEmulator(),
+            backend=Emulator(),
             device=AnalogDevice(),
             dmm=True,
             config=solving.drive_bayesian_search.Config(n_evaluations=11),

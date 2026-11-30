@@ -140,7 +140,7 @@ The example below uses a small `n_evaluations` for a quick, self-contained doc r
 ```python exec="on" source="tabbed-left" session="drive_shaping_bayesian_search" result="text"
 import numpy as np
 
-from qubosolver import Instance, embedding, solving, analysis, LocalEmulator
+from qubosolver import Instance, embedding, solving, analysis, Emulator
 import qoolqit
 
 # Private utility to set seed.
@@ -160,7 +160,7 @@ instance = Instance(
     )
 )
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator()
+backend = Emulator()
 
 register = embedding.blade.embed_for_device(instance, device)
 

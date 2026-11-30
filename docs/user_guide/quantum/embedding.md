@@ -170,7 +170,7 @@ import qoolqit
 import numpy as np
 from qubosolver import (
     Instance,
-    LocalEmulator,
+    Emulator,
     Solution,
     analysis,
     drive_shaping,
@@ -191,7 +191,7 @@ Q = upper + upper.T - np.diag(100 * np.random.rand(n))
 instance = Instance(Q)
 
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator(num_shots=1000)
+backend = Emulator(num_shots=1000)
 
 # Pre-process to fix variables with positive linear weight
 reduced_instance = variable_fixing.apply_recursively(instance)

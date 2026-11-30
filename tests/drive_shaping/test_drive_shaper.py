@@ -14,7 +14,7 @@ import qoolqit
 from qoolqit.graphs import DataGraph
 from scipy.spatial.distance import pdist, squareform
 
-from qubosolver import Instance, LocalEmulator, Solution, drive_shaping, embedding, solving
+from qubosolver import Emulator, Instance, Solution, drive_shaping, embedding, solving
 
 
 def test_proportional_diagonal_drive_on_digital_analog_device(
@@ -56,7 +56,7 @@ def test_shaper_does_not_overflow_device() -> None:
     register = embedding.greedy_layout.embed_for_device(instance, device)
     drive = drive_shaping.proportional_diagonal.build_drive(instance, register, device=device)
     program = solving.analog_quantum_sampling.compile(register, drive, device)
-    solution = Solution.from_results(LocalEmulator().run(program).results(), instance)
+    solution = Solution.from_results(Emulator().run(program).results(), instance)
 
     assert solution.bitstrings.size > 0
 

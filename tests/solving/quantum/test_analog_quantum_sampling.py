@@ -11,8 +11,8 @@ import pytest_check as check
 import qoolqit
 
 from qubosolver import (
+    Emulator,
     Instance,
-    LocalEmulator,
     Solution,
     analysis,
     drive_shaping,
@@ -74,7 +74,7 @@ def test_single_atom_register() -> None:
     register = qoolqit.Register.from_coordinates(np.zeros((1, 2)))
     drive = drive_shaping.local_energy_scale.build_drive(instance, register, device=device)
     program = solving.analog_quantum_sampling.compile(register, drive, device)
-    job = LocalEmulator().run(program)
+    job = Emulator().run(program)
     solution = Solution.from_results(job.results(), instance)
 
     check.equal(solution[0].string, "1")

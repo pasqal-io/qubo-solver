@@ -42,18 +42,23 @@ dependencies = [
   "pandas<4",
   "seaborn<1",
   "scikit-optimize<1",
-  "qoolqit[extras]>=1.7.0,<1.8",  # Capped at the next minor, not major
   "shapely<3",
   "scipy<2",
-  "pasqal-cloud<1",
-  "pulser[torch]>=1.9.0,<2",
-  "emu-mps<3",
-  "emu-sv<3",
+  "pulser-core>=1.9.0,<2",
+  # Emulators and cloud (through qoolqit[extras]) are installed by default for now. If/when the
+  # default install should not include them, drop `[extras]` here and uncomment the
+  # `emulators` extra below.
+  "qoolqit[extras]>=1.7.0,<1.8",  # Capped at the next minor, not major
 ]
 
 [project.optional-dependencies]
-extras = [
+# Uncomment if/when emulators and cloud are no longer default dependencies (see above).
+# emulators = [
+#   "qoolqit[extras]",
+# ]
+all = [
   "cplex<23",
+  # "qubo-solver[emulators]",  # Uncomment with the extra above.
 ]
 
 [dependency-groups]
@@ -77,6 +82,7 @@ dev = [
   "deptry",
   "nb-clean>=6",
   "prek",
+  "pasqal-cloud<1",
 ]
 doc = [
   "properdocs",
@@ -91,6 +97,7 @@ doc = [
   "mike",
   "python-markdown-math",
   "ruff>=0.17.4",  # mkdocstrings formats the signatures with it
+  "pasqal-cloud<1",
 ]
 # torch wheel selection (uv only, see [tool.uv.sources]):
 # plain `uv sync` installs the default PyPI wheels (CUDA on Linux), `uv sync --group cpu`
@@ -137,6 +144,7 @@ qoolqit = false
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", group = "cpu" }]
+qoolqit = { path = "../../qoolqit", editable = true }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -269,11 +277,20 @@ flake8-copyright = { notice-rgx = "Copyright \\(c\\) Pasqal, 2026", min-file-siz
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D100", "D101", "D102", "D103", "D104", "D105", "D107", "T201", "PLR2004"]
-"docs/**" = ["T201"]
+"docs/**" = ["T201", "TID251"]  # Docs show users how to use the optional dependencies
 "*.ipynb" = ["CPY001"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "numpy.ndarray".msg = "Use numpy.typing.NDArray[<dtype>] in type hints (noqa runtime uses such as isinstance)"
+# Emulators and cloud are default dependencies for now but should stay optional (see
+# `dependencies`): never import them directly, go through qoolqit/pulser instead.
+"emu_base".msg = "Emulators are optional dependencies: go through qoolqit.execution"
+"emu_sv".msg = "Emulators are optional dependencies: go through qoolqit.execution"
+"emu_mps".msg = "Emulators are optional dependencies: go through qoolqit.execution"
+"pulser_simulation".msg = "Emulators are optional dependencies: go through qoolqit.execution"
+"pasqal_cloud".msg = "pasqal-cloud is an optional dependency: go through qoolqit.execution"
+"torch".msg = "torch is an optional dependency: guard the import with try/except ImportError"
+"torch_geometric".msg = "torch_geometric is an optional dependency (qoolqit[extras])"
 
 [tool.bandit]
 exclude_dirs = ["tests", "docs", "examples"]
@@ -293,9 +310,6 @@ follow_untyped_imports = true
 
 [tool.deptry]
 extend_exclude = ["docs/tutorials/retired"]
-
-[tool.deptry.package_module_name_map]
-pulser = ["pulser", "pulser_simulation"]
 
 # License check run in .github/workflows/security.yml: rejects GPL-family (GPL/LGPL/AGPL) and
 # undeclared licenses among the dependencies shipped to users.

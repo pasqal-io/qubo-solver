@@ -25,13 +25,10 @@ logging.getLogger(__name__).addHandler(logging.NullHandler())
 # package itself (e.g. `from qubosolver import Instance`). Don't let isort/ruff reorder this
 # block alphabetically, or it will reintroduce that circular import.
 from qubosolver.types import (  # noqa: E402
-    AutoLocalEmulatorBackend,
-    AutoRemoteEmulatorBackend,
     Candidate,
     Dataset,
+    Emulator,
     Instance,
-    LocalEmulator,
-    RemoteEmulator,
     # Classes
     Solution,
     # Submodules
@@ -47,13 +44,10 @@ from qubosolver import drive_shaping, embedding, solving, transforms  # noqa: E4
 from qubosolver.utils import analysis, extract_qubo  # noqa: E402
 
 __all__ = [
-    "AutoLocalEmulatorBackend",
-    "AutoRemoteEmulatorBackend",
     "Candidate",
     "Dataset",
+    "Emulator",
     "Instance",
-    "LocalEmulator",
-    "RemoteEmulator",
     "Solution",
     "analysis",
     "bitstring",
