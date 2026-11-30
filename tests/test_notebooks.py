@@ -23,7 +23,6 @@ skip: dict[str, str] = {
     "03-prepostprocessing.ipynb": "Must manually save data from notebook 01",
     "05-blade.ipynb": "Blade moved to Qoolqit",
     "08-qubo_analyzer.ipynb": "TODO: update with revamp",
-    "08-raw-qpu-bitstrings.ipynb": "Requires a Pasqal Cloud job run on a real QPU",
     "09-decomposition.ipynb": "Flaky: Need a device with DMM other than DigitalAnalogDevice",
 }
 
