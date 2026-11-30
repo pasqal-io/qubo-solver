@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Add `Instance.is_diagonal()` and `Instance.is_trivial()` to detect instances whose optimum needs no search. ([#361](https://github.com/pasqal-io/qubo-solver/pull/361))
 - `extract_qubo` accepts an `Instance` as the diagonal, and `analog_quantum_sampling.compile` accepts a single-atom register. ([#361](https://github.com/pasqal-io/qubo-solver/pull/361))
 - Add the partial greedy embedder, `embedding.partial_greedy`, which embeds only a cluster of variables whose couplings the device can reproduce and returns the register with the placed variables. Combined with `variable_fixing`, it decomposes QUBOs too large for the device, see the embedding user guide. ([#341](https://github.com/pasqal-io/qubo-solver/pull/341))
+- Add a tutorial on building a `Solution` from the raw bitstrings of a QPU job, which keep the shots with missing atoms that the standard results discard.
 
 ### Changed
 - Record variable fixings in original indices: `fixed_history` and `fixed_variables` replace `fixed_indices` and `n_fixed_indices`, and the save/load format changes accordingly, with no backward compatibility. ([#352](https://github.com/pasqal-io/qubo-solver/pull/352))
