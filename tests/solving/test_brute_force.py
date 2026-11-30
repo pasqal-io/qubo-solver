@@ -120,6 +120,18 @@ def test_time_limit_returns_best_so_far_without_enumerating_all() -> None:
         check.is_true(np.isfinite(instance.cost(b)))
 
 
+def test_zero_time_limit_stops_early() -> None:
+    size = 20
+    instance = Instance(
+        np.asarray(numpy_rng(27).standard_normal((size, size)), dtype=np.float64),
+        symmetrize=True,
+    )
+
+    solution = solving.brute_force.solve(instance, max_bitstrings=-1, time_limit=0.0)
+
+    check.less(len(solution), 2**size)
+
+
 def test_large_instance_with_no_time_limit_logs_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
