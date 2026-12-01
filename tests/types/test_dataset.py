@@ -108,6 +108,15 @@ def test_dataset_generation(negative_offdiag_rate: float) -> None:
             assert torch.all(qubo.matrix[off_diag] >= 0)
 
 
+def test_from_random_keeps_each_density_in_its_own_slots() -> None:
+    # Matrices are laid out density by density: n_matrices slots per density, in order.
+    dataset = Dataset.from_random(2, 6, densities=(0.2, 1.0), rng=torch_rng(3914797409))
+    densities = [_calculate_density(instance.matrix) for instance, _ in dataset]
+    check.equal(len(densities), 4)
+    for actual, expected in zip(densities, (0.2, 0.2, 1.0, 1.0), strict=True):
+        check.almost_equal(actual, expected, abs=0.1)
+
+
 def test_save_load_to_a_path_preserves_nested_solutions(tmp_path: Path) -> None:
     # Solutions are written into the dataset's own already-open stream. Saving
     # to a *path* previously reopened that path once per solution, truncating
