@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Make `Dataset.from_random` keep every density's matrices: with several `densities`, each density overwrote the previous one's matrices and the remaining slots were left as all-zero matrices (since 0.4.0).
+
 ## [0.10.0] - 2026-10-28
 
 ### Added
