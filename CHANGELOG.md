@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-01
+
 ### Fixed
 - Make `Dataset.from_random` keep every density's matrices: with several `densities`, each density overwrote the previous one's matrices and the remaining slots were left as all-zero matrices (since 0.4.0). ([#384](https://github.com/pasqal-io/qubo-solver/pull/384))
 
@@ -163,7 +165,8 @@ This release is a major refactoring towards v1.0 and contains many breaking API 
 - Remove references to D-Wave ([#118](https://github.com/pasqal-io/qubo-solver/pull/118))
 
 
-[Unreleased]: https://github.com/pasqal-io/qubo-solver/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/pasqal-io/qubo-solver/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/pasqal-io/qubo-solver/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/pasqal-io/qubo-solver/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/pasqal-io/qubo-solver/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/pasqal-io/qubo-solver/compare/v0.8.2...v0.9.0
