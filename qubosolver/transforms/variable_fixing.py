@@ -28,13 +28,15 @@ import copy
 import json
 import logging
 from collections.abc import Callable, Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
 import qubosolver
 from qubosolver._io import utils as io_utils
 from qubosolver.types import Solution
+
+from ._algorithms.hansen import HansenBounds
 
 if TYPE_CHECKING:
     from qubosolver._io.utils import Stream
@@ -49,52 +51,87 @@ as a mapping from variable index, in ``range(instance.size)``, to the value (0 o
 it is fixed to.
 
 To restrict what a rule fixes, wrap it, e.g. to only fix variables to 0:
-``lambda instance: {i: v for i, v in hansen_fixing(instance).items() if v == 0}``."""
+``lambda instance: {i: v for i, v in hansen_fixing(instance).items() if v == 0}``.
+To pass options, bind them, e.g. to also fix ties:
+``functools.partial(hansen_fixing, strategy="aggressive")``."""
 
 
-def hansen_fixing(instance: qubosolver.Instance) -> dict[int, int]:
+# TODO(abussy-pasqal): Settle at review the strategy names, e.g. "strict" / "permissive",
+#  and the default strategy. Then update the docs that name them or describe the default:
+#  the `Rule` and `hansen_fixing` docstrings here, the "Strategies" section and the case
+#  table columns of `_algorithms/hansen.md`, and the variable fixing section of
+#  `docs/user_guide/classical/transforms.md`, which says what the default keeps.
+def hansen_fixing(
+    instance: qubosolver.Instance,
+    *,
+    strategy: Literal["conservative", "aggressive"] = "conservative",
+) -> dict[int, int]:
     """Identify variables that can be fixed using Hansen's bounding criterion.
 
     For each variable *i*, computes a lower bound
     ``c_i + 2 * sum(min(0, Q_ij))`` and an upper bound
     ``c_i + 2 * sum(max(0, Q_ij))`` from the diagonal and off-diagonal
-    elements of the QUBO matrix.  A variable is fixed to 0 when its lower
-    bound is positive (it cannot improve the objective by being 1) and
-    to 1 when its upper bound is negative (it can only improve it), both
-    strictly and by a margin against rounding errors of ``rtol * magnitude``,
-    where ``rtol = n * eps`` (``n`` the instance size and ``eps`` the machine
-    epsilon of float64) and ``magnitude`` the sum of the absolute values of the terms summed
-    in that bound. Exact ties are never fixed, so every optimal solution of the
-    instance is preserved, and the fixed variables do not change when the
-    matrix is scaled by a positive factor.
+    elements of the QUBO matrix. Both are computed up to a margin against
+    rounding errors of ``rtol * magnitude``, where ``rtol = n * eps`` (``n`` the
+    instance size and ``eps`` the machine epsilon of float64) and ``magnitude``
+    the sum of the absolute values of the terms summed in that bound. The fixed
+    variables do not change when the matrix is scaled by a power of 2.
+
+    The bounds assume the matrix is exactly symmetric, but an
+    [`Instance`][qubosolver.Instance] is only symmetric up to
+    [`numpy.allclose`][]. An asymmetry larger than the margins can make both
+    strategies fix a variable wrongly, so build the instance with
+    ``symmetrize=True`` unless the matrix is exactly symmetric.
+
+    The ``"conservative"`` strategy only fixes the variables with a single
+    proven value: to 0 when the lower bound is positive (being 1 cannot improve
+    the objective) and to 1 when the upper bound is negative (being 1 can only
+    improve it), both strictly and by the margin. Every optimal solution of the
+    instance is preserved.
+
+    The ``"aggressive"`` strategy also fixes ties: a variable whose lower bound
+    is 0, within the margin, is fixed to 0, and one whose upper bound is 0 to 1
+    (a zero row, whose bounds are both 0, to 0). Were the bound exactly 0,
+    neither value could increase the objective; within the margin, fixing it
+    increases the optimum by at most about twice the margin, and these costs add
+    up over the fixed variables. So an optimal solution is preserved up to
+    rounding errors, but not necessarily all of them. Use it as a [`Rule`][] with
+    ``functools.partial(hansen_fixing, strategy="aggressive")``.
 
     Args:
         instance: The QUBO instance to analyze.
+        strategy: ``"conservative"`` (default) to only fix the variables whose
+            value is the same in every optimal solution, ``"aggressive"`` to
+            also fix ties.
 
     Returns:
         Mapping of variable index to fixed value (``0`` or ``1``).
             Variables that cannot be fixed are omitted.
+
+    Raises:
+        ValueError: If `strategy` is unknown.
     """
-    diagonal = instance.matrix.diagonal()
-    off_diagonal = instance.matrix.copy()
-    np.fill_diagonal(off_diagonal, 0)
-    negative = np.minimum(off_diagonal, 0).sum(axis=1)
-    positive = np.maximum(off_diagonal, 0).sum(axis=1)
-    lower = diagonal + 2 * negative
-    upper = diagonal + 2 * positive
+    if strategy not in ("conservative", "aggressive"):
+        msg = f"Unknown Hansen fixing strategy {strategy!r}."
+        raise ValueError(msg)
 
-    # The rounding error of a sum of n terms is at most about n * eps times the
-    # sum of their absolute values. Strict comparisons refuse exact ties, e.g. a
-    # zero row, whose margin is 0.
-    rtol = instance.size * np.finfo(diagonal.dtype).eps
-    abs_diagonal = np.abs(diagonal)
-
-    to_0 = lower > rtol * (abs_diagonal - 2 * negative)
-    to_1 = upper < -rtol * (abs_diagonal + 2 * positive)
-    fixed = np.flatnonzero(to_0 | to_1)
-    # to_1 is False both for variables fixed to 0 and for unfixed ones; restricted
-    # to the fixed variables, False only leaves those of to_0.
-    return dict(zip(fixed.tolist(), to_1[fixed].astype(int).tolist(), strict=True))
+    bounds = HansenBounds.from_instance(instance)
+    lower, upper = bounds.lower, bounds.upper
+    lower_margin, upper_margin = bounds.lower_margin, bounds.upper_margin
+    zeros = lower > lower_margin
+    ones = upper < -upper_margin
+    if strategy == "aggressive":
+        # A bound within the margin of 0 cannot be told from 0. An infinite margin,
+        # from an overflow, would make any bound near 0.
+        near_0 = np.isfinite(lower_margin) & (np.abs(lower) <= lower_margin)
+        near_1 = np.isfinite(upper_margin) & (np.abs(upper) <= upper_margin)
+        # A variable with both bounds near 0, i.e. of a zero row, is fixed to 0.
+        zeros = zeros | near_0
+        ones = ones | (near_1 & ~near_0)
+    fixed = np.flatnonzero(zeros | ones)
+    # zeros and ones are mutually exclusive, so restricted to the fixed variables,
+    # ones is False only for those fixed to 0.
+    return dict(zip(fixed.tolist(), ones[fixed].astype(int).tolist(), strict=True))
 
 
 class Instance(qubosolver.Instance):

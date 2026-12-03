@@ -5,9 +5,13 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import itertools
 import logging
+import math
+from fractions import Fraction
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pytest
@@ -23,7 +27,11 @@ from qubosolver import (
     solving,
     transforms,
 )
+from qubosolver.transforms._algorithms.hansen import HansenBounds
 from qubosolver.transforms.variable_fixing import hansen_fixing
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 def fully_fixable_qubo() -> Instance:
@@ -200,16 +208,45 @@ def test_hansen_fixing_relative_margin(ulps: int, sign: float, expected: dict[in
     check.equal(hansen_fixing(instance), expected)
 
 
+@pytest.mark.parametrize("strategy", ["conservative", "aggressive"])
 @pytest.mark.parametrize("scale", [2.0**-40, 2.0**40])
 @pytest.mark.parametrize("integer", [True, False], ids=["integer", "float"])
 @pytest.mark.parametrize("seed", [633965010, 1610731958, 2402977655])
-def test_hansen_fixing_is_scale_invariant(seed: int, integer: bool, scale: float) -> None:
+def test_hansen_fixing_is_scale_invariant(
+    seed: int, integer: bool, scale: float, strategy: Literal["conservative", "aggressive"]
+) -> None:
     # Scaling by a power of 2 is exact, so the bounds and margins scale exactly.
     instance = random_instance(40, seed, integer=integer)
     scaled = Instance(scale * instance.matrix)
 
-    check.not_equal(hansen_fixing(instance), {})
-    check.equal(hansen_fixing(scaled), hansen_fixing(instance))
+    fixed = hansen_fixing(instance, strategy=strategy)
+    check.not_equal(fixed, {})
+    check.equal(hansen_fixing(scaled, strategy=strategy), fixed)
+
+
+@pytest.mark.parametrize("strategy", ["conservative", "aggressive"])
+@pytest.mark.parametrize(
+    "matrix",
+    [
+        # Row 0 alone, with 2 * Q_01, gives a lower tie.
+        pytest.param([[2.0, -1.0], [-1.0 - 1e-9, 1.0]], id="lower-tie"),
+        # Row 0 alone, with 2 * Q_01 = 0, gives a lower bound of 1e-9 > 0.
+        pytest.param([[1e-9, 0.0], [-1e-8, -1.0]], id="positive-lower"),
+    ],
+)
+def test_hansen_fixing_needs_a_symmetrized_instance(
+    matrix: list[list[float]], strategy: Literal["conservative", "aggressive"]
+) -> None:
+    # Instance accepts these matrices, symmetric only up to np.allclose, but the
+    # bounds read row 0 alone, and wrongly fix variable 0 to 0. The optimum is
+    # (1, 1). Symmetrizing the instance makes the bounds right.
+    Q = np.asarray(matrix)
+    check.equal(hansen_fixing(Instance(Q), strategy="aggressive").get(0), 0)
+
+    fixed = hansen_fixing(Instance(Q, symmetrize=True), strategy=strategy)
+
+    check.not_equal(fixed.get(0), 0)
+    check.equal(brute_force_optimum(Q, fixed), brute_force_optimum(Q, {}))
 
 
 @pytest.mark.parametrize(("diagonal", "expected"), [(-1.0, {0: 1}), (0.0, {}), (1.0, {0: 0})])
@@ -221,6 +258,170 @@ def test_hansen_fixing_of_a_single_variable(diagonal: float, expected: dict[int,
 
 def test_hansen_fixing_of_an_empty_instance() -> None:
     check.equal(hansen_fixing(Instance()), {})
+    check.equal(hansen_fixing(Instance(), strategy="aggressive"), {})
+
+
+@pytest.mark.parametrize(
+    ("matrix", "expected"),
+    [
+        # Zero row: both bounds are 0, fixed to 0.
+        pytest.param([[0.0, 0.0], [0.0, -1.0]], {0: 0, 1: 1}, id="zero-row"),
+        pytest.param([[0.0]], {0: 0}, id="single-zero"),
+        # The lower bound of variable 0 is 2 - 2 * 1 = 0, by cancellation.
+        pytest.param([[2.0, -1.0], [-1.0, 1.0]], {0: 0}, id="lower-tie"),
+        # The upper bound of variable 0 is -2 + 2 * 1 = 0: fixing it to 0 would
+        # exclude the optimum (1, 0).
+        pytest.param([[-2.0, 1.0], [1.0, 0.0]], {0: 1, 1: 0}, id="upper-tie"),
+        # Inexact decimals: 0.3 - 2 * 0.1 - 2 * 0.05 is not 0, but its computed
+        # value, about -5.6e-17, is within the margin, about 4e-16, of 0.
+        pytest.param(
+            [[0.3, -0.1, -0.05], [-0.1, 1.0, 0.0], [-0.05, 0.0, 1.0]],
+            {0: 0, 1: 0, 2: 0},
+            id="near-tie",
+        ),
+        # The mirror image: the upper bound of variable 0, about 5.6e-17, is within
+        # the margin, about 4e-16, of 0.
+        pytest.param(
+            [[-0.3, 0.1, 0.05], [0.1, -1.0, 0.0], [0.05, 0.0, -1.0]],
+            {0: 1, 1: 1, 2: 1},
+            id="near-upper-tie",
+        ),
+    ],
+)
+def test_hansen_fixing_aggressive_fixes_ties(
+    matrix: list[list[float]], expected: dict[int, int]
+) -> None:
+    instance = Instance(np.asarray(matrix, dtype=np.float64))
+
+    fixed = hansen_fixing(instance, strategy="aggressive")
+
+    check.equal(fixed, expected)
+    check.equal(list(fixed), sorted(fixed))
+    # Conservative fixing is the restriction of aggressive fixing to the non-ties.
+    check.is_true(hansen_fixing(instance).items() <= fixed.items())
+
+
+def test_hansen_fixing_rejects_an_unknown_strategy() -> None:
+    with pytest.raises(ValueError, match="Unknown Hansen fixing strategy 'greedy'"):
+        hansen_fixing(fixable_qubo(), strategy="greedy")  # type: ignore[arg-type]
+
+
+def test_hansen_fixing_aggressive_handles_overflowing_bounds() -> None:
+    # The computed lower bound of variable 0 is 1e308 - 2e308 = -inf, within the
+    # infinite margin of 0, but its exact value -1e308 is not a tie. Variable 1
+    # is an exact upper tie.
+    instance = Instance(np.asarray([[1e308, -1e308], [-1e308, 0.0]]))
+
+    with np.errstate(over="ignore"):
+        check.equal(hansen_fixing(instance), {})
+        check.equal(hansen_fixing(instance, strategy="aggressive"), {1: 1})
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.1], ids=["exact", "inexact"])
+@pytest.mark.parametrize("seed", [633965010, 1610731958, 2402977655])
+def test_hansen_bounds_margins_bound_the_rounding_errors(seed: int, scale: float) -> None:
+    instance = Instance(scale * random_instance(40, seed, integer=True).matrix)
+
+    bounds = HansenBounds.from_instance(instance)
+
+    # Against the bounds summed exactly with fractions.
+    Q = [[Fraction(q) for q in row] for row in instance.matrix.tolist()]
+    for i, row in enumerate(Q):
+        others = [q for j, q in enumerate(row) if j != i]
+        lower = row[i] + 2 * sum(min(Fraction(0), q) for q in others)
+        upper = row[i] + 2 * sum(max(Fraction(0), q) for q in others)
+        check.less_equal(abs(Fraction(bounds.lower[i]) - lower), Fraction(bounds.lower_margin[i]))
+        check.less_equal(abs(Fraction(bounds.upper[i]) - upper), Fraction(bounds.upper_margin[i]))
+
+
+@pytest.mark.parametrize("seed", [633965010, 1610731958, 2402977655])
+def test_hansen_fixing_aggressive_fixes_every_exact_tie(seed: int) -> None:
+    # Integer coefficients make the bounds exact, so every exact tie is found.
+    instance = random_instance(40, seed, integer=True)
+    bounds = HansenBounds.from_instance(instance)
+    ties_0 = bounds.lower == 0
+    ties_1 = (bounds.upper == 0) & ~ties_0
+    check.is_true(ties_0.any() or ties_1.any())
+
+    fixed = hansen_fixing(instance, strategy="aggressive")
+
+    for i in np.flatnonzero(ties_0).tolist():
+        check.equal(fixed.get(i), 0)
+    for i in np.flatnonzero(ties_1).tolist():
+        check.equal(fixed.get(i), 1)
+
+
+def test_hansen_bounds_are_read_only() -> None:
+    bounds = HansenBounds.from_instance(fixable_qubo())
+
+    for array in (
+        bounds.lower,
+        bounds.upper,
+        bounds.lower_magnitude,
+        bounds.upper_magnitude,
+        bounds.lower_margin,
+        bounds.upper_margin,
+    ):
+        with pytest.raises(ValueError, match="read-only"):
+            array[0] = 0.0
+
+
+def test_hansen_bounds_copy_the_arrays_passed_in() -> None:
+    arrays = [np.zeros(2) for _ in range(4)]
+
+    bounds = HansenBounds(*arrays)
+    for array in arrays:
+        array[0] = 1.0
+
+    check.is_false(bounds.lower.flags.writeable)
+    for field in (bounds.lower, bounds.upper, bounds.lower_magnitude, bounds.upper_magnitude):
+        check.equal(field.tolist(), [0.0, 0.0])
+
+
+def test_apply_recursively_aggressive_solves_a_chain_of_ties() -> None:
+    # Variable 0 is a lower tie, fixed to 0, and variable 1 an upper tie, fixed to
+    # 1; variable 2 is then left alone with diagonal 1 + 2 * -2 = -3, fixed to 1.
+    instance = Instance(np.asarray([[0.0, 0.0, 3.0], [0.0, 0.0, -2.0], [3.0, -2.0, 1.0]]))
+
+    reduced = transforms.variable_fixing.apply_recursively(
+        instance, (functools.partial(hansen_fixing, strategy="aggressive"),)
+    )
+
+    check.equal(reduced.size, 0)
+    check.equal(hansen_fixing(instance), {})
+
+
+def brute_force_optimum(matrix: NDArray[np.float64], fixed: dict[int, int]) -> float:
+    """Minimum of x^T Q x over the bitstrings that agree with `fixed`."""
+    n = matrix.shape[0]
+    best = math.inf
+    for bits in itertools.product((0.0, 1.0), repeat=n):
+        x = np.asarray(bits)
+        if all(x[i] == v for i, v in fixed.items()):
+            best = min(best, float(x @ matrix @ x))
+    return best
+
+
+@pytest.mark.parametrize("seed", [2881004017])
+def test_apply_recursively_aggressive_keeps_an_optimum(seed: int) -> None:
+    rng = numpy_rng(seed)
+    rule = functools.partial(hansen_fixing, strategy="aggressive")
+    for _ in range(300):
+        n = int(rng.integers(1, 7))
+        Q = np.triu(rng.integers(-2, 3, (n, n)).astype(np.float64))
+        Q = Q + np.triu(Q, 1).T
+        if rng.random() < 0.5:
+            Q = 0.1 * Q  # inexact coefficients
+        instance = Instance(Q)
+
+        reduced = transforms.variable_fixing.apply_recursively(instance, (rule,))
+
+        np.testing.assert_allclose(
+            brute_force_optimum(Q, reduced.fixed_variables),
+            brute_force_optimum(Q, {}),
+            rtol=0,
+            atol=1e-12,
+        )
 
 
 @pytest.mark.parametrize("integer", [True, False], ids=["integer", "float"])

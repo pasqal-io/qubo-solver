@@ -41,7 +41,7 @@ lift back through each transform in reverse order.
 
 Variable fixing deterministically fixes variables to 0 or 1 when the structure of the QUBO matrix
 alone already settles their optimal value, without introducing any approximation or randomness —
-every fixation is guaranteed to be optimal with respect to the original QUBO. It is particularly
+by default, every optimal solution of the original QUBO is kept. It is particularly
 effective for sparse or structured matrices, where many variables can often be fixed early.
 
 The transform lives in `qubosolver.transforms.variable_fixing` and applies **fixation rules**
@@ -62,11 +62,25 @@ $$
 c_i + 2 \sum_{j \neq i} \max(0, Q_{ij})
 $$
 
-on that variable's contribution to the objective; the variable is fixed to $0$ when the lower
-bound is already non-negative (it cannot improve the objective by being $1$) and to $1$ when the
-upper bound is already non-positive (it can only improve it by being $1$). Several such rules can
-be applied in sequence until convergence, reducing the QUBO instance before it is passed to the
-solver.
+on the change of the objective when the variable goes from $0$ to $1$. By default, the variable
+is fixed to $0$ when the lower bound is positive (it cannot improve the objective by being $1$)
+and to $1$ when the upper bound is negative (it can only improve it by being $1$). Both
+comparisons are strict, and by a small margin against rounding errors, so every optimal solution
+is kept.
+
+A bound of exactly $0$ is a **tie**: fixing the variable then keeps at least one optimal solution,
+but not necessarily all of them. Ties are common with integer coefficients.
+`hansen_fixing(instance, strategy="aggressive")` also fixes them, which can reduce the instance
+much further, and keeps at least one optimal solution, up to rounding errors. Pass it as a rule with
+`functools.partial(hansen_fixing, strategy="aggressive")`.
+
+These bounds read row $i$ only, so they assume $Q$ is exactly symmetric. An `Instance` only checks
+symmetry up to `np.allclose`, and a small asymmetry can make `hansen_fixing` fix a variable wrongly.
+Unless your matrix is exactly symmetric, build the instance with `Instance(Q, symmetrize=True)`,
+which stores $(Q + Q^T) / 2$ and keeps the same objective.
+
+Several rules can be applied in sequence until convergence, reducing the QUBO instance before it is
+passed to the solver.
 
 - API reference: [`qubosolver.transforms.variable_fixing`](../../api/transforms.md)
 
