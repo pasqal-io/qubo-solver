@@ -7,7 +7,8 @@
 
 Variable fixing eliminates variables from a QUBO instance before solving by
 proving, from the structure of the objective matrix alone, that certain
-variables must be 0 or 1 in any optimal solution.  Reducing the problem size
+variables can be fixed to 0 or 1 while keeping an optimal solution, up to
+rounding errors.  Reducing the problem size
 this way can significantly cut the resources required by the solver.
 
 Typical usage:
@@ -75,7 +76,8 @@ def hansen_fixing(
     rounding errors of ``rtol * magnitude``, where ``rtol = n * eps`` (``n`` the
     instance size and ``eps`` the machine epsilon of float64) and ``magnitude``
     the sum of the absolute values of the terms summed in that bound. The fixed
-    variables do not change when the matrix is scaled by a power of 2.
+    variables do not change when the matrix is scaled by a power of 2, barring
+    overflow and underflow.
 
     The bounds assume the matrix is exactly symmetric, but an
     [`Instance`][qubosolver.Instance] is only symmetric up to
@@ -86,20 +88,21 @@ def hansen_fixing(
     The ``"conservative"`` strategy only fixes the variables with a single
     proven value: to 0 when the lower bound is positive (being 1 cannot improve
     the objective) and to 1 when the upper bound is negative (being 1 can only
-    improve it), both strictly and by the margin. Every optimal solution of the
-    instance is preserved, up to rounding errors.
+    improve it), both strictly and by the margin. Barring overflow and
+    underflow, every optimal solution of the instance is preserved.
 
     The ``"aggressive"`` strategy also fixes ties: a variable whose lower bound
     is 0, within the margin, is fixed to 0, and one whose upper bound is 0 to 1
-    (0 wins if both are, e.g. on a zero row). Were the bound exactly 0, the other
+    (0 wins if both are, which only happens on a zero row). Were the bound exactly 0, the other
     value could not improve the objective; within the margin, fixing it
     increases the optimum by at most about twice the margin. So an optimal
     solution is preserved up to rounding errors, but not necessarily all of
     them.
 
-    With both strategies, the rounding errors add up over the fixed variables
-    and, with [`apply_recursively`][], over the rounds, whose reductions round
-    the diagonal too. Use it as a [`Rule`][] with
+    These costs add up over the fixed variables. With [`apply_recursively`][],
+    each reduction also rounds the diagonal, which the margins of the next
+    rounds do not cover: over several rounds, both strategies only preserve an
+    optimal solution up to rounding errors. Use it as a [`Rule`][] with
     ``functools.partial(hansen_fixing, strategy="aggressive")``.
 
     Args:
@@ -313,7 +316,7 @@ def apply_recursively(
 
     Args:
         instance: The QUBO instance to reduce.
-        fixation_rules: Ordered sequence of [`Rule`] callables.
+        fixation_rules: Ordered sequence of [`Rule`][] callables.
         inplace: If ``False`` (default), wraps `instance` in a new
             variable-fixing [`Instance`][] before modifying it.
 

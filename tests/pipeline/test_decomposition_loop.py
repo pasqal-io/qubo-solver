@@ -109,8 +109,8 @@ def test_classical_loop_on_register_derived_subproblems(qubo: Instance, seed: in
 
 @pytest.mark.usefixtures("restore_rng_state")
 def test_classical_loop_with_a_zero_diagonal_coefficient() -> None:
-    # Hansen's rule never fixes a tie, so a variable with a zero diagonal coefficient survives
-    # `apply_recursively` and reaches the partial embedder.
+    # Hansen's rule, with its default strategy, never fixes a tie, so a variable with a zero
+    # diagonal coefficient survives `apply_recursively` and reaches the partial embedder.
     size = 20
     rng = manual_seed(699059484)
     upper = np.triu(5 * rng.random((size, size)), k=1)

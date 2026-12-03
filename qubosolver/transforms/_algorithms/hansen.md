@@ -27,18 +27,20 @@ exactly 0, and fixing them can reduce an instance much further.
 
 ## Computed bounds and margins
 
-In floating point, the computed bounds `L` and `U` differ from the exact `ℓ` and `u`. The rounding
-error of a sum of `n` terms is at most about `n · eps` times the sum of the absolute values of the
-terms¹. So with:
+In floating point, the computed bounds `L` and `U` differ from the exact `ℓ` and `u`. Each bound
+takes at most `n` roundings, and doubling is exact, so its rounding error is at most about
+`n · eps / 2` times the sum of the absolute values of its terms¹. So with:
 
 - `rtol = n · eps`;
 - the magnitudes `|d| − 2N` for `L` and `|d| + 2P` for `U`;
 - the margins `m₀ = rtol · (|d| − 2N)` for `L` and `m₁ = rtol · (|d| + 2P)` for `U`;
 
-we get `|L − ℓ| ≤ m₀` and `|U − u| ≤ m₁`. Comparing a bound with its margin, rather than with 0,
-makes the decision robust to rounding errors. The margins scale with the matrix, so the fixed
-variables do not change when the matrix is scaled by a power of 2, which is exact. Other factors
-round the bounds and margins, and can move a bound across its margin.
+we get `|L − ℓ| ≤ m₀` and `|U − u| ≤ m₁`, barring overflow and underflow: the factor 2 also
+covers the rounding of the magnitudes and margins themselves. Comparing a bound with its margin,
+rather than with 0, makes the decision robust to rounding errors. The margins scale with the
+matrix, so the fixed variables do not change when the matrix is scaled by a power of 2, which is
+exact, barring overflow and underflow. Other factors round the bounds and margins, and can move a
+bound across its margin.
 
 The margins only cover rounding errors, not an asymmetric matrix. An `Instance` is only symmetric
 up to `np.allclose`, i.e. `|Q_ij − Q_ji|` up to about `10⁻⁸ + 10⁻⁵ |Q_ji|`, while the bounds read
@@ -60,8 +62,8 @@ and `upper_magnitude`, and caches `rtol`, `lower_margin` (`m₀`) and `upper_mar
 
 ¹ `eps` is the machine epsilon of float64, `np.finfo(np.float64).eps`: the gap between 1 and the
 next float, `2⁻⁵² ≈ 2.2 × 10⁻¹⁶`. One rounding has a relative error of at most `eps / 2`, so
-`n · eps` is about twice the textbook bound `(n − 1) · eps / 2` for a recursive sum. numpy's
-pairwise summation has a smaller error still.
+`n` roundings have at most about `n · eps / 2` (Higham's `γₙ`), half of `rtol`. numpy's pairwise
+summation has a smaller error still.
 
 ## Strategies
 
@@ -70,15 +72,15 @@ pairwise summation has a smaller error still.
 | strategy | fixes to 0 | fixes to 1 |
 |---|---|---|
 | `"conservative"` (default) | `L > m₀` | `U < −m₁` |
-| `"aggressive"` | `L > m₀` or `\|L\| ≤ m₀` | `U < −m₁` or `\|U\| ≤ m₁` |
+| `"aggressive"` | `L > m₀` or `\|L\| ≤ m₀` (finite `m₀`) | `U < −m₁` or `\|U\| ≤ m₁` (finite `m₁`), if not fixed to 0 |
 
 - **Conservative** only fixes a bound that is nonzero beyond its margin: `L > m₀` gives `ℓ > 0`,
-  and `U < −m₁` gives `u < 0`. Every optimal solution is kept.
+  and `U < −m₁` gives `u < 0`. Every optimal solution is kept, barring overflow and underflow.
 - **Aggressive** also fixes the bounds within their margin of 0, which may be ties. When
   `|L| ≤ m₀`, the exact bound is `ℓ ≥ L − m₀ ≥ −2m₀`, so fixing `x_i = 0` increases the optimum by
   at most `2m₀`. Likewise, fixing `x_i = 1` when `|U| ≤ m₁` costs at most `2m₁`. Exact ties cost
   nothing. Tie detection ignores infinite margins, and 0 wins when both bounds would fix the
-  variable, e.g. on a zero row, where both values are optimal.
+  variable, which only happens on a zero row, where both values are optimal.
 
 **A third rule, "more likely", is not implemented.** It would fix to 0 if `L ≥ 0` and to 1 if
 `U ≤ 0`, following the computed sign. Its worst-case cost is about `m` instead of `2m`, and it
@@ -88,20 +90,19 @@ needs no margins at all. It loses nothing on integer data, where ties are exact�
 
 ## Guarantees
 
-The guarantees above hold up to rounding errors, in three ways:
+The guarantees above hold for a single round, barring overflow and underflow. Beyond that:
 
-- **The margin is a bound of about** `n · eps` times the magnitude¹, not a proven one.
-- **The costs add up** over the fixed variables.
+- **The costs of aggressive fixing add up** over the fixed variables.
 - **`apply_recursively` adds the rounding of the reductions.** Fixing `x_k = 1` folds `2 Q_ik` into
   the diagonal of each remaining variable `i`, with a rounding error that the margins of the next
   rounds do not see. When the fold cancels, the error can exceed those margins. For example, with
   `Q = [[0.02, −0.42, −0.08, 0.49], [−0.42, −10, 0, 0], [−0.08, 0, −10, 0], [0.49, 0, 0, −10]]`, the
-  first round fixes variables 1 to 3 to 1, and leaves `x_0` with a computed diagonal `≤ 0`, whose
-  exact value is `+1.04 × 10⁻¹⁷`. Even the conservative strategy then fixes `x_0 = 1`, which
+  first round fixes variables 1 to 3 to 1, and leaves `x_0` with a computed diagonal of
+  `−1.73 × 10⁻¹⁷`, whose exact value is `+1.04 × 10⁻¹⁷`. Even the conservative strategy then fixes `x_0 = 1`, which
   misses the optimum by `10⁻¹⁷`. Plain Hansen fixing did the same.
 
-So both strategies fix variables exactly only up to the precision of float64 on the coefficients
-involved. Tracking the rounding errors of the reductions, or folding exactly, was considered and
+So over several rounds, both strategies fix variables exactly only up to the precision of
+float64 on the coefficients involved. Tracking the rounding errors of the reductions, or folding exactly, was considered and
 judged not worth its complexity.
 
 ## Alternatives considered

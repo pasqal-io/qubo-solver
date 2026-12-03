@@ -69,7 +69,7 @@ comparisons are strict, and by a small margin against rounding errors, so every 
 is kept, up to these rounding errors.
 
 A bound of exactly $0$ is a **tie**: fixing the variable then keeps at least one optimal solution,
-but not necessarily all of them. Ties are common with integer coefficients.
+but not necessarily all of them. Ties are common with integer-valued coefficients.
 `hansen_fixing(instance, strategy="aggressive")` also fixes them, which can reduce the instance
 much further, and keeps at least one optimal solution, up to rounding errors. Pass it as a rule with
 `functools.partial(hansen_fixing, strategy="aggressive")`.

@@ -3,7 +3,10 @@
 # Licensed under the Pasqal Open-Source Software License 2026 (MIT-derived).
 # See LICENSE.md in the project root for the full terms.
 
-"""Hansen bounds of the variables of a QUBO instance, for variable fixing."""
+"""Hansen bounds of the variables of a QUBO instance, for variable fixing.
+
+See the design notes in ``hansen.md``, next to this module.
+"""
 
 from __future__ import annotations
 

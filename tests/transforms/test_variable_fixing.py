@@ -226,22 +226,27 @@ def test_hansen_fixing_is_scale_invariant(
 
 @pytest.mark.parametrize("strategy", ["conservative", "aggressive"])
 @pytest.mark.parametrize(
-    "matrix",
+    ("matrix", "wrong_strategies"),
     [
-        # Row 0 alone, with 2 * Q_01, gives a lower tie.
-        pytest.param([[2.0, -1.0], [-1.0 - 1e-9, 1.0]], id="lower-tie"),
+        # Row 0 alone, with 2 * Q_01, gives a lower tie, fixed by aggressive only.
+        pytest.param([[2.0, -1.0], [-1.0 - 1e-9, 1.0]], {"aggressive"}, id="lower-tie"),
         # Row 0 alone, with 2 * Q_01 = 0, gives a lower bound of 1e-9 > 0.
-        pytest.param([[1e-9, 0.0], [-1e-8, -1.0]], id="positive-lower"),
+        pytest.param(
+            [[1e-9, 0.0], [-1e-8, -1.0]], {"conservative", "aggressive"}, id="positive-lower"
+        ),
     ],
 )
 def test_hansen_fixing_needs_a_symmetrized_instance(
-    matrix: list[list[float]], strategy: Literal["conservative", "aggressive"]
+    matrix: list[list[float]],
+    wrong_strategies: set[str],
+    strategy: Literal["conservative", "aggressive"],
 ) -> None:
     # Instance accepts these matrices, symmetric only up to np.allclose, but the
-    # bounds read row 0 alone, and wrongly fix variable 0 to 0. The optimum is
+    # bounds read row 0 alone, and can wrongly fix variable 0 to 0. The optimum is
     # (1, 1). Symmetrizing the instance makes the bounds right.
     Q = np.asarray(matrix)
-    check.equal(hansen_fixing(Instance(Q), strategy="aggressive").get(0), 0)
+    wrong = hansen_fixing(Instance(Q), strategy=strategy).get(0) == 0
+    check.equal(wrong, strategy in wrong_strategies)
 
     fixed = hansen_fixing(Instance(Q, symmetrize=True), strategy=strategy)
 
@@ -315,6 +320,29 @@ def test_hansen_fixing_aggressive_handles_overflowing_bounds() -> None:
     with np.errstate(over="ignore"):
         check.equal(hansen_fixing(instance), {})
         check.equal(hansen_fixing(instance, strategy="aggressive"), {1: 1})
+
+
+def test_hansen_fixing_aggressive_handles_overflowing_upper_bounds() -> None:
+    # The mirror image: the computed upper bound of variable 0 is -1e308 + 2e308 =
+    # inf, within the infinite margin of 0, but its exact value 1e308 is not a tie.
+    # Variable 1 is an exact lower tie.
+    instance = Instance(np.asarray([[-1e308, 1e308], [1e308, 0.0]]))
+
+    with np.errstate(over="ignore"):
+        check.equal(hansen_fixing(instance), {})
+        check.equal(hansen_fixing(instance, strategy="aggressive"), {1: 0})
+
+
+def test_hansen_fixing_aggressive_ignores_an_exact_tie_with_an_infinite_margin() -> None:
+    # The lower bounds are exactly 1.5e308 - 1.5e308 = 0, but their magnitudes,
+    # 3e308, overflow: the margins are infinite, so the ties are not fixed.
+    instance = Instance(np.asarray([[1.5e308, -0.75e308], [-0.75e308, 1.5e308]]))
+
+    with np.errstate(over="ignore"):
+        bounds = HansenBounds.from_instance(instance)
+        check.equal(bounds.lower.tolist(), [0.0, 0.0])
+        check.is_true(np.isinf(bounds.lower_margin).all())
+        check.equal(hansen_fixing(instance, strategy="aggressive"), {})
 
 
 @pytest.mark.parametrize("scale", [1.0, 0.1], ids=["exact", "inexact"])
