@@ -40,8 +40,8 @@ lift back through each transform in reverse order.
 ## Reduction with variable fixing
 
 Variable fixing deterministically fixes variables to 0 or 1 when the structure of the QUBO matrix
-alone already settles their optimal value, without introducing any approximation or randomness —
-by default, every optimal solution of the original QUBO is kept. It is particularly
+alone already settles their optimal value, without randomness — by default, every optimal
+solution of the original QUBO is kept, up to floating-point rounding errors. It is particularly
 effective for sparse or structured matrices, where many variables can often be fixed early.
 
 The transform lives in `qubosolver.transforms.variable_fixing` and applies **fixation rules**
@@ -66,7 +66,7 @@ on the change of the objective when the variable goes from $0$ to $1$. By defaul
 is fixed to $0$ when the lower bound is positive (it cannot improve the objective by being $1$)
 and to $1$ when the upper bound is negative (it can only improve it by being $1$). Both
 comparisons are strict, and by a small margin against rounding errors, so every optimal solution
-is kept.
+is kept, up to these rounding errors.
 
 A bound of exactly $0$ is a **tie**: fixing the variable then keeps at least one optimal solution,
 but not necessarily all of them. Ties are common with integer coefficients.

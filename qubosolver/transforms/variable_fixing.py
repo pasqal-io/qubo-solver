@@ -58,8 +58,8 @@ To pass options, bind them, e.g. to also fix ties:
 
 # TODO(abussy-pasqal): Settle at review the strategy names, e.g. "strict" / "permissive",
 #  and the default strategy. Then update the docs that name them or describe the default:
-#  the `Rule` and `hansen_fixing` docstrings here, the "Strategies" section and the case
-#  table columns of `_algorithms/hansen.md`, and the variable fixing section of
+#  the `Rule` and `hansen_fixing` docstrings here, the "Strategies" section of
+#  `_algorithms/hansen.md`, and the variable fixing section of
 #  `docs/user_guide/classical/transforms.md`, which says what the default keeps.
 def hansen_fixing(
     instance: qubosolver.Instance,
@@ -87,15 +87,19 @@ def hansen_fixing(
     proven value: to 0 when the lower bound is positive (being 1 cannot improve
     the objective) and to 1 when the upper bound is negative (being 1 can only
     improve it), both strictly and by the margin. Every optimal solution of the
-    instance is preserved.
+    instance is preserved, up to rounding errors.
 
     The ``"aggressive"`` strategy also fixes ties: a variable whose lower bound
     is 0, within the margin, is fixed to 0, and one whose upper bound is 0 to 1
-    (a zero row, whose bounds are both 0, to 0). Were the bound exactly 0,
-    neither value could increase the objective; within the margin, fixing it
-    increases the optimum by at most about twice the margin, and these costs add
-    up over the fixed variables. So an optimal solution is preserved up to
-    rounding errors, but not necessarily all of them. Use it as a [`Rule`][] with
+    (0 wins if both are, e.g. on a zero row). Were the bound exactly 0, the other
+    value could not improve the objective; within the margin, fixing it
+    increases the optimum by at most about twice the margin. So an optimal
+    solution is preserved up to rounding errors, but not necessarily all of
+    them.
+
+    With both strategies, the rounding errors add up over the fixed variables
+    and, with [`apply_recursively`][], over the rounds, whose reductions round
+    the diagonal too. Use it as a [`Rule`][] with
     ``functools.partial(hansen_fixing, strategy="aggressive")``.
 
     Args:
@@ -125,12 +129,13 @@ def hansen_fixing(
         # from an overflow, would make any bound near 0.
         near_0 = np.isfinite(lower_margin) & (np.abs(lower) <= lower_margin)
         near_1 = np.isfinite(upper_margin) & (np.abs(upper) <= upper_margin)
-        # A variable with both bounds near 0, i.e. of a zero row, is fixed to 0.
         zeros = zeros | near_0
-        ones = ones | (near_1 & ~near_0)
-    fixed = np.flatnonzero(zeros | ones)
-    # zeros and ones are mutually exclusive, so restricted to the fixed variables,
-    # ones is False only for those fixed to 0.
+        # Tie-break, e.g. on a zero row, where both values are optimal: 0 wins.
+        ones = (ones | near_1) & ~zeros
+    # A variable flagged both ways is left unfixed. In theory, this cannot happen:
+    # conservative flags need lower > 0 > upper, but lower <= upper, and aggressive
+    # ones exclude zeros above. This guards against future changes.
+    fixed = np.flatnonzero(zeros ^ ones)
     return dict(zip(fixed.tolist(), ones[fixed].astype(int).tolist(), strict=True))
 
 

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `extract_qubo` accepts an `Instance` as the diagonal, and `analog_quantum_sampling.compile` accepts a single-atom register. ([#361](https://github.com/pasqal-io/qubo-solver/pull/361))
 - Add the partial greedy embedder, `embedding.partial_greedy`, which embeds only a cluster of variables whose couplings the device can reproduce and returns the register with the placed variables. Combined with `variable_fixing`, it decomposes QUBOs too large for the device, see the embedding user guide. ([#341](https://github.com/pasqal-io/qubo-solver/pull/341))
 - Add a tutorial on building a `Solution` from the raw bitstrings of a QPU job, which keep the shots with missing atoms that the standard results discard.
+- Add a `strategy` argument to `hansen_fixing`: `"aggressive"` also fixes ties, variables whose Hansen bound is 0, which keeps at least one optimal solution, up to rounding errors, and can reduce instances with integer coefficients much further. The default, `"conservative"`, fixes the same variables as before. Use it as a rule with `functools.partial(hansen_fixing, strategy="aggressive")`. ([#387](https://github.com/pasqal-io/qubo-solver/pull/387))
 
 ### Changed
 - Record variable fixings in original indices: `fixed_history` and `fixed_variables` replace `fixed_indices` and `n_fixed_indices`, and the save/load format changes accordingly, with no backward compatibility. ([#352](https://github.com/pasqal-io/qubo-solver/pull/352))
@@ -25,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Ship only the package, changelog and citation in the source distribution. ([#360](https://github.com/pasqal-io/qubo-solver/pull/360))
 - Port the package from PyTorch to NumPy: instances, solutions, datasets and solvers take and return NumPy arrays instead of torch tensors, and the solvers' `rng` arguments take a `numpy.random.Generator`. `numpy_rng` replaces `torch_rng`, and `numpy_rng("global")` draws its seed from NumPy's global RNG, so seed with `numpy.random.seed(...)` instead of `torch.manual_seed(...)`. torch is no longer a direct dependency. ([#379](https://github.com/pasqal-io/qubo-solver/pull/379))
 - `Solution.save` packs the bitstrings 8 per byte, with no backward compatibility. ([#379](https://github.com/pasqal-io/qubo-solver/pull/379))
+- `Dataset` stores its matrices as `(num_instances, size, size)`, so `matrices[i]` is the i-th matrix, contiguous in memory, instead of `matrices[:, :, i]`. Datasets saved with the previous layout are not supported. ([#387](https://github.com/pasqal-io/qubo-solver/pull/387))
 
 ### Removed
 - Remove the object-oriented API, the `qubosolver.solver` module with `Solver`, `SolverConfig`, `ClassicalSolvingConfig`, `QuantumSolvingConfig`, `EmbeddingConfig` and `DriveShapingConfig`; use the functional `transforms`, `embedding`, `drive_shaping` and `solving` submodules instead, see the user guide. ([#378](https://github.com/pasqal-io/qubo-solver/pull/378))
