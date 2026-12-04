@@ -57,11 +57,6 @@ To pass options, bind them, e.g. to also fix ties:
 ``functools.partial(hansen_fixing, strategy="aggressive")``."""
 
 
-# TODO(abussy-pasqal): Settle at review the strategy names, e.g. "strict" / "permissive",
-#  and the default strategy. Then update the docs that name them or describe the default:
-#  the `Rule` and `hansen_fixing` docstrings here, the "Strategies" section of
-#  `_algorithms/hansen.md`, and the variable fixing section of
-#  `docs/user_guide/classical/transforms.md`, which says what the default keeps.
 def hansen_fixing(
     instance: qubosolver.Instance,
     *,
