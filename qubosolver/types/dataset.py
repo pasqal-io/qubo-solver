@@ -38,8 +38,8 @@ class Dataset:
     optimization objective is $x^T Q x$, where $x$ is a binary vector.
 
     Args:
-        matrices: Matrices of shape ``(size, size, num_instances)``.
-            ``matrices[:, :, i]`` is the ``i``-th QUBO matrix.
+        matrices: Matrices of shape ``(num_instances, size, size)``.
+            ``matrices[i]`` is the ``i``-th QUBO matrix.
         solutions: Ground-truth solutions, one per instance.  Pass an empty list
             (default) when solutions are unknown.
         copy: Whether to deep-copy ``matrices`` and ``solutions`` on
@@ -49,8 +49,8 @@ class Dataset:
 
     Attributes:
         matrices: Matrices stored as a 3-D array of shape
-            ``(size, size, num_instances)``.  The third axis indexes individual
-            problem instances.
+            ``(num_instances, size, size)``.  The first axis indexes individual
+            problem instances, so that each matrix is contiguous in memory.
         solutions: Known solutions for each instance.  Empty when the dataset was
             created without ground-truth solutions (e.g. via [`from_random`][]).
 
@@ -76,7 +76,7 @@ class Dataset:
 
     def __len__(self) -> int:
         """Return the number of QUBO instances in the dataset."""
-        return int(self.matrices.shape[2])
+        return int(self.matrices.shape[0])
 
     def __getitem__(self, idx: int) -> tuple[Instance, Solution]:
         """Return the matrix and solution for instance *idx*.
@@ -89,7 +89,7 @@ class Dataset:
                 When no solutions were provided, ``solution`` is an empty
                 [`Solution`][].
         """
-        instance = Instance(self.matrices[:, :, idx])
+        instance = Instance(self.matrices[idx])
         if self.solutions:
             return instance, self.solutions[idx]
         return instance, Solution()
@@ -145,7 +145,7 @@ class Dataset:
 
         # Step 2: Create an array for the coefficients.
         total_instances = n_matrices * len(densities)
-        coefficients = np.zeros((matrix_dim, matrix_dim, total_instances))
+        coefficients = np.zeros((total_instances, matrix_dim, matrix_dim))
 
         # Step 3: Generate matrices for each density.
         for k, d in enumerate(densities):
@@ -217,7 +217,7 @@ class Dataset:
                         coeff[j_ch, i_ch] = coefficient_bounds[1]
 
                 # Density k fills slots [k * n_matrices, (k + 1) * n_matrices).
-                coefficients[:, :, k * n_matrices + idx] = coeff
+                coefficients[k * n_matrices + idx] = coeff
 
         # Step 4: Return the dataset.
         return cls(matrices=coefficients, copy=False)

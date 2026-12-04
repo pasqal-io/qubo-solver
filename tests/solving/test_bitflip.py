@@ -35,7 +35,7 @@ def test_solution_not_mutated(
     instance = Instance(Q)
 
     solution = Solution(np.zeros((1, 2), dtype=np.int8), counts=np.asarray([1], dtype=np.int64))
-    solution._update(instance)
+    solution.update(instance)
     check.equal(len(solution), 1)
     check.equal(solution[0].string, "00")
 
@@ -69,7 +69,7 @@ def test_strategy_selection_improves_solution(
     instance = Instance(Q)
 
     solution = Solution(np.zeros((1, 2), dtype=np.int8), counts=np.asarray([1], dtype=np.int64))
-    solution._update(instance)
+    solution.update(instance)
 
     new_solution = solving.iterative_bitflip_local_search.solve(
         instance, starts=solution, strategy=strategy
@@ -114,7 +114,7 @@ def test_unknown_strategy_raises() -> None:
     Q = np.asarray([[-1.0, 2.0], [2.0, -2.0]])
     instance = Instance(Q)
     solution = Solution(np.zeros((1, 2), dtype=np.int8), counts=np.asarray([1], dtype=np.int64))
-    solution._update(instance)
+    solution.update(instance)
 
     with pytest.raises(ValueError):
         solving.iterative_bitflip_local_search.solve(
@@ -164,7 +164,7 @@ def test_max_iterations_limits_progress(
     )
     instance = Instance(Q)
     solution = Solution(np.zeros((1, 3), dtype=np.int8), counts=np.asarray([1], dtype=np.int64))
-    solution._update(instance)
+    solution.update(instance)
 
     limited = solving.iterative_bitflip_local_search.solve(
         instance,
@@ -204,7 +204,7 @@ def test_solve_reaches_a_consistent_local_minimum(
     m = 20
     start = bitstrings.rand(m, n, rng=rng)
     solution = Solution(start, counts=np.zeros(m, dtype=np.int64) + 1)
-    solution._update(instance)
+    solution.update(instance)
 
     result = solving.iterative_bitflip_local_search.solve(
         instance, starts=solution, strategy=strategy
@@ -252,7 +252,7 @@ def test_time_limit_is_global_and_skips_remaining_batch(monkeypatch: pytest.Monk
     solution = Solution(
         np.zeros((batch, n), dtype=np.int8), counts=np.zeros(batch, dtype=np.int64) + 1
     )
-    solution._update(instance)
+    solution.update(instance)
 
     result = solving.iterative_bitflip_local_search.solve(
         instance, starts=solution, strategy="first_improvement", time_limit=time_limit
@@ -316,7 +316,7 @@ def test_row_budget_is_the_remaining_batch_budget(
     solution = Solution(
         bitstrings.rand(batch, n, rng=numpy_rng(1)), counts=np.zeros(batch, dtype=np.int64) + 1
     )
-    solution._update(instance)
+    solution.update(instance)
 
     solving.iterative_bitflip_local_search.solve(
         instance, starts=solution, strategy=strategy, time_limit=time_limit
@@ -403,7 +403,7 @@ def test_benchmark_grid_report(
 
     starts_ = bitstrings.rand(starts, variables, rng=rng)
     solution = Solution(starts_, counts=np.zeros(starts, dtype=np.int64) + 1)
-    solution._update(instance)
+    solution.update(instance)
 
     t0 = time.perf_counter()
     result = solving.iterative_bitflip_local_search.solve(

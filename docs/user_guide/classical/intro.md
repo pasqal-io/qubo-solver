@@ -30,8 +30,8 @@ a better bitstring. See [Solvers](solvers.md) for the refinement algorithms and 
 
 Transforms change the `Instance` itself before it reaches a solver, and record enough history to
 map a `Solution` of the transformed problem back to the original one. Some transforms are exact —
-variable fixing only fixes a variable when it is guaranteed to be optimal, so the transformed
-problem is equivalent to the original — while others are approximations: zeroing negative
+by default, variable fixing only fixes a variable when it is guaranteed to be optimal, up to
+rounding errors, so the transformed problem is equivalent to the original — while others are approximations: zeroing negative
 off-diagonal coefficients (needed to make an instance embeddable on a quantum device) changes the
 objective, and should be used with that trade-off in mind. See [Transforms](transforms.md) for
 details on each.

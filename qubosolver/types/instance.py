@@ -13,6 +13,7 @@ $$\\text{cost}(x) = x^T Q x, \\quad x \\in \\{0, 1\\}^n$$
 
 from __future__ import annotations
 
+import copy
 from typing import TYPE_CHECKING, ClassVar, TypeVar
 
 import numpy as np
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
     from qubosolver._io.utils import FileLike, Stream
     from qubosolver.transforms import negative_bitflip, variable_fixing, zeroing
+    from qubosolver.types.solution import Solution
 
 
 _InstanceT = TypeVar("_InstanceT", bound="Instance")
@@ -156,6 +158,46 @@ class Instance:
         assert type(cost) is float  # nosec B101
         return cost
 
+    def lift(
+        self,
+        solution: Solution,
+        *,
+        recursive: bool = True,  # noqa: ARG002 (no parent to recurse into)
+    ) -> Solution:
+        """Map a solution of this instance back onto the original problem.
+
+        A transform-specific subclass (e.g.
+        [`variable_fixing.Instance`][qubosolver.transforms.variable_fixing.Instance])
+        undoes its own transform, then, if `recursive`, lifts the result through its
+        parent instance. A chain of transforms is thus undone in one call, down to the
+        first plain [`Instance`][qubosolver.Instance], whose `lift` returns a copy of
+        `solution`. Every subclass must override this method (checked when the
+        subclass is defined).
+
+        Args:
+            solution: Solution obtained by solving this instance.
+            recursive: If true (default), undo the whole chain of transforms. If false,
+                undo only the transform of this instance, mapping `solution` onto its
+                direct parent. Ignored by a plain [`Instance`][qubosolver.Instance].
+
+        Returns:
+            A new solution for the original problem, or for the direct parent if
+                `recursive` is false.
+
+        Example:
+            ```python
+            from qubosolver.solving import brute_force
+            from qubosolver.transforms import negative_bitflip, variable_fixing, zeroing
+
+            reduced = variable_fixing.apply_recursively(instance)
+            flipped = negative_bitflip.apply(reduced)
+            zeroed = zeroing.apply(flipped)
+            zeroed_solution = brute_force.solve(zeroed)
+            solution = zeroed.lift(zeroed_solution)
+            ```
+        """
+        return copy.deepcopy(solution)
+
     def subinstance(self, variables: Sequence[int]) -> Instance:
         """Exact sub-instance on a subset of the variables.
 
@@ -200,12 +242,24 @@ class Instance:
     dispatch on."""
 
     def __init_subclass__(cls, **kwargs: object) -> None:
-        """Register `cls` under its `_tag` so [`load`][] can dispatch to it.
+        """Check that `cls` overrides [`lift`][], then register it under its `_tag`.
 
-        Automatic, so a new `Instance` subclass never needs to be added to a
-        separate registry by hand.
+        The base [`lift`][] returns the solution unchanged, which is wrong for a
+        subclass carrying a transform: requiring the override catches a missing
+        one when the class is defined, not when `lift` silently returns a wrong
+        solution.
+
+        Registration is automatic, so a new `Instance` subclass never needs to be
+        added to a separate registry by hand, and lets [`load`][] dispatch to it.
+
+        Raises:
+            TypeError: If `cls` does not override [`lift`][], directly or through
+                a parent subclass. `cls` is then not registered.
         """
         super().__init_subclass__(**kwargs)
+        if cls.lift is Instance.lift:
+            msg = f"{cls.__module__}.{cls.__qualname__} must override Instance.lift()."
+            raise TypeError(msg)
         Instance._registry[cls._tag()] = cls
 
     def _write_body(self, f: Stream[bytes]) -> None:

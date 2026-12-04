@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 def test_dataset_copies_input_matrices() -> None:
     """Test that Dataset copies the input array instead of aliasing it."""
-    matrices = np.zeros((3, 3, 2))
+    matrices = np.zeros((2, 3, 3))
     dataset = Dataset(matrices)
 
     matrices[0, 0, 0] = 42.0
@@ -32,7 +32,7 @@ def test_dataset_copies_input_matrices() -> None:
 
 def test_dataset_copies_input_solutions() -> None:
     """Test that Dataset deep-copies the input solutions instead of aliasing them."""
-    matrices = np.zeros((3, 3, 1))
+    matrices = np.zeros((1, 3, 3))
     solution = Solution(
         bitstrings=np.zeros((1, 3), dtype=np.int8),
         costs=np.zeros(1),
@@ -50,7 +50,7 @@ def test_dataset_copies_input_solutions() -> None:
 
 def test_dataset_copy_false_aliases_input() -> None:
     """Test that Dataset(copy=False) stores the given matrices/solutions directly."""
-    matrices = np.zeros((3, 3, 1))
+    matrices = np.zeros((1, 3, 3))
     solution = Solution(
         bitstrings=np.zeros((1, 3), dtype=np.int8),
         costs=np.zeros(1),
@@ -96,7 +96,8 @@ def test_dataset_generation(negative_offdiag_rate: float, tmp_path: Path) -> Non
     off_diag = ~np.eye(size, dtype=bool)
 
     for qubo, _ in dataset:
-        assert qubo.matrix.shape[0] == size
+        assert qubo.matrix.shape == (size, size)
+        assert qubo.matrix.flags.c_contiguous
         assert np.isclose(_calculate_density(qubo.matrix), density, atol=1e-1)
         assert np.all(qubo.matrix >= coefficient_bounds[0])
         assert np.all(qubo.matrix <= coefficient_bounds[1])
@@ -112,7 +113,7 @@ def test_save_load_to_a_path_preserves_nested_solutions(tmp_path: Path) -> None:
     # to a *path* previously reopened that path once per solution, truncating
     # everything written before it.
     dataset = Dataset(
-        matrices=np.stack([np.eye(2, dtype=np.float64)] * 2, axis=-1),
+        matrices=np.stack([np.eye(2, dtype=np.float64)] * 2, axis=0),
         solutions=[
             Solution(
                 bitstrings=np.asarray([[1, 0]], dtype=np.int8),
@@ -150,7 +151,7 @@ def test_load_rejects_a_stream_that_is_not_a_qubosolver_file() -> None:
 
 def test_getitem_returns_the_matching_solution() -> None:
     solution = Solution(bitstrings=np.zeros((1, 3), dtype=np.int8), costs=np.zeros(1))
-    dataset = Dataset(np.zeros((3, 3, 1)), [solution])
+    dataset = Dataset(np.zeros((1, 3, 3)), [solution])
     _, item_solution = dataset[0]
     np.testing.assert_allclose(item_solution.bitstrings, solution.bitstrings, rtol=0, strict=True)
 
