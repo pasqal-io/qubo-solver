@@ -848,6 +848,19 @@ def test_deepcopy_is_independent_of_original() -> None:
     check.equal(solution[0].probability, 0.75)
 
 
+def test_getitem_without_costs_or_probabilities_uses_candidate_defaults() -> None:
+    solution = Solution(
+        bitstrings=np.asarray([[1, 0]], dtype=np.int8),
+        counts=np.asarray([3], dtype=np.int64),
+    )
+
+    s0 = solution[0]
+    check.equal(s0.string, "10")
+    check.equal(s0.count, 3)
+    check.equal(s0.cost, float("inf"))
+    check.equal(s0.probability, 0.0)
+
+
 def test_save_load() -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),

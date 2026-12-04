@@ -208,6 +208,17 @@ print(f"Zeroed edges:\n{zeroed_hard.zeroed_edges}")
 print(f"Negative matrix:\n{zeroed_hard.negative_matrix}")
 ```
 
+With `strategy="absorb"`, each removed coefficient `Q_ij` is added to both diagonal entries `Q_ii` and
+`Q_jj` instead of being discarded. Since `2 Q_ij x_i x_j = Q_ij (x_i + x_j) - Q_ij (x_i - x_j)^2`,
+the objective stays exact whenever `x_i == x_j`, and is lowered by `|Q_ij|` otherwise. The
+absorbed cost is thus a lower bound of the original cost, while plain zeroing gives an upper bound.
+
+```python exec="on" source="tabbed-left" session="zeroing" result="text"
+absorbed_hard = transforms.zeroing.apply(reduced_hard, strategy="absorb")
+
+print(f"Absorbed matrix:\n{absorbed_hard.matrix}")
+```
+
 Zeroing is never applied implicitly. The embedders reject instances with negative off-diagonal
 coefficients, so before a quantum solve, call `transforms.negative_bitflip.apply` and, if negative
 coefficients remain, `transforms.zeroing.apply`, then lift the solution back through both in
