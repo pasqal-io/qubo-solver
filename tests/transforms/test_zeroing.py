@@ -294,3 +294,75 @@ def test_apply_does_not_alias_the_parent_instance() -> None:
 
     check.not_equal(restored[0].cost, 0.0)
     check.almost_equal(restored[0].cost, zeroed._parent_instance.cost(sol[0].bitstring))
+
+
+def _all_bitstrings(n: int) -> list[str]:
+    return [format(k, f"0{n}b") for k in range(2**n)]
+
+
+def test_absorb_moves_removed_coefficients_onto_the_diagonal() -> None:
+    instance = non_bipartisable_negative_qubo()
+
+    absorbed = transforms.zeroing.apply(instance, absorb=True)
+
+    # Negative pairs (0,1), (1,2), (2,3), each -2: Q_ii += Q_ij at both endpoints.
+    expected = np.asarray(
+        [
+            [-2.0, 0.0, 1.0, 1.0],
+            [0.0, -4.0, 0.0, 1.0],
+            [1.0, 0.0, -4.0, 0.0],
+            [1.0, 1.0, 0.0, -2.0],
+        ]
+    )
+    np.testing.assert_allclose(absorbed.matrix, expected, strict=True)
+    check.is_false(_has_negative_offdiagonal(absorbed.matrix))
+    # The removed coefficients are recorded exactly as with plain zeroing.
+    zeroed = transforms.zeroing.apply(instance)
+    np.testing.assert_allclose(absorbed.negative_matrix, zeroed.negative_matrix, strict=True)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_absorbed_cost_is_exact_when_negatively_coupled_bits_agree(seed: int) -> None:
+    # For every x: cost_absorbed(x) = cost(x) + sum_{i<j, Q_ij<0} Q_ij * [x_i != x_j].
+    n = 6
+    raw = np.random.default_rng(seed).standard_normal((n, n))
+    instance = Instance((raw + raw.T) / 2)
+
+    absorbed = transforms.zeroing.apply(instance, absorb=True)
+
+    check.is_false(_has_negative_offdiagonal(absorbed.matrix))
+    edges = absorbed.zeroed_edges.tolist()
+    for string in _all_bitstrings(n):
+        x = bitstrings.from_strings([string])[0]
+        penalty = sum(float(instance.matrix[i, j]) for i, j in edges if string[i] != string[j])
+        check.almost_equal(absorbed.cost(x), instance.cost(x) + penalty, abs=1e-9)
+
+
+def test_absorbed_cost_lower_bounds_the_original_cost() -> None:
+    instance = non_bipartisable_negative_qubo()
+    absorbed = transforms.zeroing.apply(instance, absorb=True)
+
+    for string in _all_bitstrings(instance.size):
+        x = bitstrings.from_strings([string])[0]
+        check.less_equal(absorbed.cost(x), instance.cost(x) + 1e-9)
+
+
+def test_absorb_is_a_no_op_when_nothing_to_zero() -> None:
+    instance = positive_qubo()
+    absorbed = transforms.zeroing.apply(instance, absorb=True)
+
+    np.testing.assert_allclose(absorbed.matrix, instance.matrix, strict=True)
+
+
+def test_lift_of_absorbed_solution_uses_the_original_costs() -> None:
+    instance = non_bipartisable_negative_qubo()
+    absorbed = transforms.zeroing.apply(instance, absorb=True)
+
+    sol = Solution(
+        bitstrings=bitstrings.from_strings(["1000", "1111"]),
+        counts=np.asarray([1, 1], dtype=np.int64),
+    )
+    restored = transforms.zeroing.lift(sol, absorbed)
+
+    for candidate in restored:
+        check.almost_equal(candidate.cost, instance.cost(candidate.bitstring))
