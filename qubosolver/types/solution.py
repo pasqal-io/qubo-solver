@@ -247,19 +247,33 @@ class Solution:
             self.probabilities = self.probabilities[sorted_indices]
         return self
 
-    def _update(self, instance: Instance, *, unit_counts: bool = False) -> Self:
-        """Recompute costs, sort by cost, and recompute probabilities, in that order.
+    def update(self, instance: Instance, *, unit_counts: bool = False) -> Self:
+        """Make this solution consistent with `instance`, in-place.
 
-        Equivalent to
-        ``self._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()``,
-        optionally after setting every count to 1.
+        Evaluates the cost of every bitstring on `instance`, sorts the
+        candidates by ascending cost (stable, so ties keep their order), and
+        derives `probabilities` from `counts`. Afterwards the solution passes
+        [`check_consistency`][qubosolver.types.solution.Solution.check_consistency]
+        for `instance`.
+
+        Use it to finish a solution built from raw bitstrings, or to evaluate
+        an existing solution on another instance.
+
+        Example:
+            ```python
+            # Bitstrings with sampled counts.
+            solution = Solution(bitstrings=bits, counts=counts).update(instance)
+
+            # Bare bitstrings: count each candidate once.
+            solution = Solution(bitstrings=bits).update(instance, unit_counts=True)
+            ```
 
         Args:
-            instance: The QUBO instance whose matrix is passed to `_compute_costs`.
-            unit_counts: If ``True``, first replace `counts` with one count per
-                candidate, overwriting any existing counts, so that the recomputed
-                probabilities are uniform. Useful for solutions built from bare
-                bitstrings, which have no counts. Defaults to ``False``.
+            instance: The QUBO instance to evaluate the bitstrings on.
+            unit_counts: If ``True``, first set every count to 1, overwriting
+                any existing counts, so that the probabilities are uniform.
+                Needed for solutions built from bare bitstrings, which have no
+                counts. Defaults to ``False``.
 
         Returns:
             The same [`Solution`][] instance, allowing method chaining.
@@ -343,7 +357,8 @@ class Solution:
             expect a consistent solution (see
             [`check_consistency`][qubosolver.types.solution.Solution.check_consistency]),
             so only pass ``update=False`` if you will restore consistency
-            yourself before the solution is used further.
+            before the solution is used further, e.g. with
+            [`update`][qubosolver.types.solution.Solution.update].
 
         Note:
             Rows sharing a bitstring are expected to also share the same
@@ -474,7 +489,7 @@ class Solution:
             bitstrings = np.zeros((0, 0), dtype=np.int8)
         counts = np.asarray(list(map(int, list(counter.values()))), dtype=np.int64)
 
-        return Solution(bitstrings=bitstrings, counts=counts)._update(instance)
+        return Solution(bitstrings=bitstrings, counts=counts).update(instance)
 
     def save(self, file_like: FileLike[bytes]) -> None:
         """Serialize this solution to `file_like`.

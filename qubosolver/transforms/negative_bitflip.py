@@ -235,8 +235,11 @@ class Instance(qubosolver.Instance):
     Wraps a parent [`qubosolver.Instance`][] whose off-diagonal coefficients may
     contain negative interactions.  Applying [`apply`][] solves the bit-flip problem,
     stores the flip vector here, and exposes the transformed matrix so it can be
-    embedded and solved.  [`lift`][] uses the stored state to map a solution
-    back onto the original variables.
+    embedded and solved.  The module-level
+    [`lift`][qubosolver.transforms.negative_bitflip.lift] uses the stored state to map a
+    solution back onto the original variables; the method
+    [`lift`][qubosolver.transforms.negative_bitflip.Instance.lift] undoes the whole chain
+    of transforms.
     """
 
     def __init__(self, parent_instance: qubosolver.Instance) -> None:
@@ -259,6 +262,30 @@ class Instance(qubosolver.Instance):
         self._offset: float = 0.0
         """Constant term relating the flipped and original QUBO costs,
         $x^T Q x = y^T Q_{flipped} y + offset$."""
+
+    def lift(self, solution: Solution, *, recursive: bool = True) -> Solution:
+        """Map a solution of this instance back onto the original problem.
+
+        Undoes this transform with the module-level
+        [`lift`][qubosolver.transforms.negative_bitflip.lift] (undoing the bit flips),
+        then, if `recursive`, lifts the result through the parent instance with
+        [`qubosolver.Instance.lift`][].
+
+        Args:
+            solution: Solution obtained by solving this instance.
+            recursive: If true (default), undo the whole chain of transforms. If false,
+                undo only this transform, as the module-level
+                [`lift`][qubosolver.transforms.negative_bitflip.lift] does.
+
+        Returns:
+            A new solution for the original problem, or for the direct parent if
+                `recursive` is false.
+        """
+        # In a method body, `lift` is the module-level function, not this method.
+        parent_solution = lift(solution, self)
+        if not recursive:
+            return parent_solution
+        return self._parent_instance.lift(parent_solution)
 
     def _write_body(self, f: Stream[bytes]) -> None:
         """Write the matrix, flip vector, solve metadata, and parent instance to `f`."""

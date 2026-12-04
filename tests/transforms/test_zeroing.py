@@ -157,7 +157,7 @@ def test_lift_sorts_by_pre_zeroing_cost() -> None:
     solution = Solution(
         bitstrings=bitstrings.from_strings(["1110", "0000"]),
         counts=np.asarray([1, 1], dtype=np.int64),
-    )._update(zeroed)
+    ).update(zeroed)
 
     restored = transforms.zeroing.lift(solution, zeroed)
 

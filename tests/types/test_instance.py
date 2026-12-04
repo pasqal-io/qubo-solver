@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, solving, transforms
+from qubosolver import Instance, Solution, bitstrings, solving, transforms
 from qubosolver._io import utils as io_utils
 from qubosolver.types._enums import _DensityType
 from qubosolver.types.instance import _calculate_density, _classify_density
@@ -220,6 +220,124 @@ def test_load_rejects_a_stream_that_is_not_a_qubosolver_file() -> None:
 
     with pytest.raises(ValueError, match="Not a qubosolver file"):
         Instance.load(buffer)
+
+
+def _assert_same_solution(actual: Solution, expected: Solution) -> None:
+    np.testing.assert_allclose(actual.bitstrings, expected.bitstrings, rtol=0, strict=True)
+    np.testing.assert_allclose(actual.costs, expected.costs, strict=True)
+    np.testing.assert_allclose(actual.counts, expected.counts, rtol=0, strict=True)
+    np.testing.assert_allclose(actual.probabilities, expected.probabilities, strict=True)
+
+
+def _chainable_instance() -> Instance:
+    """QUBO on which each of variable fixing, bit flips and zeroing changes something.
+
+    Variable 4 has a large positive diagonal and no coupling, so variable fixing
+    fixes it to 0; the 4 others are not bipartisable, so bit flips remove some
+    negative coefficients but zeroing is still needed for the rest.
+    """
+    return Instance(
+        np.asarray(
+            [
+                [0.0, -2.0, 1.0, 1.0, 0.0],
+                [-2.0, 0.0, -2.0, 1.0, 0.0],
+                [1.0, -2.0, 0.0, -2.0, 0.0],
+                [1.0, 1.0, -2.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 5.0],
+            ]
+        )
+    )
+
+
+def test_lift_of_plain_instance_returns_a_copy() -> None:
+    instance = _chainable_instance()
+    solution = Solution(
+        bitstrings=bitstrings.from_strings(["10000", "01100"]),
+        counts=np.asarray([3, 2], dtype=np.int64),
+    )._compute_costs(instance.matrix)
+
+    lifted = instance.lift(solution)
+
+    check.is_not(lifted, solution)
+    _assert_same_solution(lifted, solution)
+
+
+def test_lift_undoes_a_chain_of_transforms_down_to_the_root() -> None:
+    root = _chainable_instance()
+    reduced = transforms.variable_fixing.apply_recursively(root)
+    flipped = transforms.negative_bitflip.apply(reduced)
+    chained = transforms.zeroing.apply(flipped)
+    # Every transform of the chain must change something for the test to be meaningful.
+    assert reduced.fixed_variables  # nosec B101
+    assert flipped.flips.any()  # nosec B101
+    assert chained.zeroed_edges.size  # nosec B101
+
+    solution = solving.brute_force.solve(chained)
+    lifted = chained.lift(solution)
+
+    unzeroed = transforms.zeroing.lift(solution, chained)
+    unflipped = transforms.negative_bitflip.lift(unzeroed, flipped)
+    expected = transforms.variable_fixing.lift(unflipped, reduced)
+    _assert_same_solution(lifted, expected)
+    check.equal(lifted.num_variables, root.size)
+    root_costs = [root.cost(b) for b in lifted.bitstrings]
+    np.testing.assert_allclose(lifted.costs, root_costs, strict=True)
+
+
+def test_lift_non_recursive_undoes_one_transform_at_a_time() -> None:
+    root = _chainable_instance()
+    reduced = transforms.variable_fixing.apply_recursively(root)
+    flipped = transforms.negative_bitflip.apply(reduced)
+    chained = transforms.zeroing.apply(flipped)
+    solution = solving.brute_force.solve(chained)
+
+    unzeroed = chained.lift(solution, recursive=False)
+    expected_unzeroed = transforms.zeroing.lift(solution, chained)
+    _assert_same_solution(unzeroed, expected_unzeroed)
+
+    unflipped = flipped.lift(unzeroed, recursive=False)
+    expected_unflipped = transforms.negative_bitflip.lift(unzeroed, flipped)
+    _assert_same_solution(unflipped, expected_unflipped)
+
+    unreduced = reduced.lift(unflipped, recursive=False)
+    expected_unreduced = chained.lift(solution)
+    _assert_same_solution(unreduced, expected_unreduced)
+
+
+def test_subclass_without_lift_override_is_rejected_and_not_registered() -> None:
+    registry_before = dict(Instance._registry)
+
+    with pytest.raises(TypeError, match=r"must override Instance\.lift"):
+
+        class _NoLift(Instance):
+            pass
+
+    check.equal(Instance._registry, registry_before)
+
+
+def test_subclass_inheriting_a_lift_override_is_accepted() -> None:
+    class _InheritsLift(transforms.variable_fixing.Instance):
+        pass
+
+    check.is_(Instance._registry.pop(_InheritsLift._tag()), _InheritsLift)
+
+
+def test_lift_of_a_loaded_chain_matches_the_original_chain() -> None:
+    # The recursion goes through `_parent_instance`, which `load` must restore
+    # with its own transform type at every level of the chain.
+    root = _chainable_instance()
+    reduced = transforms.variable_fixing.apply_recursively(root)
+    flipped = transforms.negative_bitflip.apply(reduced)
+    chained = transforms.zeroing.apply(flipped)
+    buffer = io.BytesIO()
+    chained.save(buffer)
+    buffer.seek(0)
+    loaded = Instance.load(buffer)
+
+    solution = solving.brute_force.solve(chained)
+    lifted_from_loaded = loaded.lift(solution)
+    lifted_from_original = chained.lift(solution)
+    _assert_same_solution(lifted_from_loaded, lifted_from_original)
 
 
 @pytest.mark.parametrize(

@@ -64,6 +64,31 @@ class Instance(qubosolver.Instance):
         """Matrix of removed negative coefficients: same (symmetric) shape as the
         QUBO matrix, holding the original values at zeroed positions and 0 elsewhere."""
 
+    def lift(self, solution: Solution, *, recursive: bool = True) -> Solution:
+        """Map a solution of this instance back onto the original problem.
+
+        Undoes this transform with the module-level
+        [`lift`][qubosolver.transforms.zeroing.lift] (recomputing costs against the
+        pre-zeroing matrix), then, if `recursive`, lifts the result through the parent
+        instance with
+        [`qubosolver.Instance.lift`][].
+
+        Args:
+            solution: Solution obtained by solving this instance.
+            recursive: If true (default), undo the whole chain of transforms. If false,
+                undo only this transform, as the module-level
+                [`lift`][qubosolver.transforms.zeroing.lift] does.
+
+        Returns:
+            A new solution for the original problem, or for the direct parent if
+                `recursive` is false.
+        """
+        # In a method body, `lift` is the module-level function, not this method.
+        parent_solution = lift(solution, self)
+        if not recursive:
+            return parent_solution
+        return self._parent_instance.lift(parent_solution)
+
     def _write_body(self, f: Stream[bytes]) -> None:
         """Write the matrix, removed-coefficients matrix, and parent instance to `f`."""
         super()._write_body(f)

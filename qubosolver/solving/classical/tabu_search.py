@@ -167,7 +167,7 @@ def solve(  # noqa: PLR0913
     # `f_best` was accumulated incrementally, drifting from the true x^T Q x
     # by up to _REFRESH_EVERY steps of rounding error. `deduplicate` picks the
     # row to keep per bitstring based on that drifted cost, so skip its own
-    # recompute (`update=False`) and instead recompute exactly via `_update`
+    # recompute (`update=False`) and instead recompute exactly via `update`
     # right after.
     solution = Solution(
         bitstrings=np.asarray(x_best, dtype=np.int8),
@@ -175,4 +175,4 @@ def solve(  # noqa: PLR0913
         counts=np.ones(n_bitstrings, dtype=np.int64),
         probabilities=np.full(n_bitstrings, 1.0 / n_bitstrings),
     )
-    return solution.deduplicate(update=False)._update(instance)
+    return solution.deduplicate(update=False).update(instance)

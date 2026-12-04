@@ -745,7 +745,7 @@ def test_update_mutates_in_place(instance: Instance) -> None:
         bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8),
         counts=np.asarray([1, 3], dtype=np.int64),
     )
-    result = solution._update(instance)
+    result = solution.update(instance)
     check.is_(result, solution)
     np.testing.assert_allclose(
         solution.bitstrings, np.asarray([[1, 0], [0, 1]], dtype=np.int8), rtol=0, strict=True
@@ -762,7 +762,7 @@ def test_update_computes_costs_sorts_and_computes_probabilities(instance: Instan
         bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8),
         counts=np.asarray([1, 3], dtype=np.int64),
     )
-    solution._update(instance)
+    solution.update(instance)
     _assert_valid(solution, instance)
 
     s0 = solution[0]
@@ -780,7 +780,7 @@ def test_update_computes_costs_sorts_and_computes_probabilities(instance: Instan
 
 def test_update_with_unit_counts_on_bare_bitstrings(instance: Instance) -> None:
     solution = Solution(bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8))
-    result = solution._update(instance, unit_counts=True)
+    result = solution.update(instance, unit_counts=True)
     check.is_(result, solution)
     _assert_valid(solution, instance)
     np.testing.assert_allclose(
@@ -796,7 +796,7 @@ def test_update_with_unit_counts_on_bare_bitstrings(instance: Instance) -> None:
 def test_update_without_counts_raises(instance: Instance) -> None:
     solution = Solution(bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8))
     with pytest.raises(ValueError, match="unit_counts=True"):
-        solution._update(instance)
+        solution.update(instance)
 
 
 def test_update_with_counts_of_wrong_length_raises(instance: Instance) -> None:
@@ -805,7 +805,7 @@ def test_update_with_counts_of_wrong_length_raises(instance: Instance) -> None:
         counts=np.asarray([1], dtype=np.int64),
     )
     with pytest.raises(ValueError, match="2 candidates but 1 counts"):
-        solution._update(instance)
+        solution.update(instance)
 
 
 def test_update_with_unit_counts_overwrites_existing_counts(instance: Instance) -> None:
@@ -813,7 +813,7 @@ def test_update_with_unit_counts_overwrites_existing_counts(instance: Instance) 
         bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8),
         counts=np.asarray([1, 3], dtype=np.int64),
     )
-    solution._update(instance, unit_counts=True)
+    solution.update(instance, unit_counts=True)
     np.testing.assert_allclose(
         solution.counts, np.asarray([1, 1], dtype=np.int64), rtol=0, strict=True
     )
@@ -822,7 +822,7 @@ def test_update_with_unit_counts_overwrites_existing_counts(instance: Instance) 
 
 def test_update_with_unit_counts_on_empty_solution(instance: Instance) -> None:
     solution = Solution(bitstrings=np.zeros((0, 2), dtype=np.int8))
-    solution._update(instance, unit_counts=True)
+    solution.update(instance, unit_counts=True)
     check.equal(len(solution), 0)
     check.equal(solution.counts.size, 0)
     check.equal(solution.probabilities.size, 0)

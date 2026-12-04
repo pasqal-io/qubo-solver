@@ -404,7 +404,7 @@ def _run_sequential(  # noqa: PLR0913
         # `costs` was accumulated incrementally, drifting from the true x^T Q x
         # by up to _REFRESH_EVERY steps of rounding error; recompute it exactly
         # now that the hot loop is done.
-        solutions.append(solution._update(instance))
+        solutions.append(solution.update(instance))
 
     return solutions
 
@@ -537,8 +537,8 @@ def _run_vectorized(  # noqa: PLR0913
         # by up to _REFRESH_EVERY steps of rounding error. `deduplicate` picks
         # the row to keep per bitstring based on that drifted cost, so skip its
         # own recompute (`update=False`) and instead recompute exactly via
-        # `_update` right after, before `truncate` selects on it.
-        solution.deduplicate(update=False)._update(instance).truncate(top_k)
+        # `update` right after, before `truncate` selects on it.
+        solution.deduplicate(update=False).update(instance).truncate(top_k)
 
         if stats == "per_run":
             solution.counts = np.ones_like(solution.counts)

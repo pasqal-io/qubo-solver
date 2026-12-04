@@ -48,4 +48,4 @@ def solve(
         counts=np.ones(max_bitstrings, dtype=np.int64),
         probabilities=np.zeros(max_bitstrings),
     )
-    return solution.deduplicate(update=False)._update(instance)
+    return solution.deduplicate(update=False).update(instance)

@@ -34,8 +34,19 @@ print(f"Full-size bitstrings: {bitstrings.to_strings(solution.bitstrings)}")
 print(f"Costs: {solution.costs}")
 ```
 
-Transforms can be chained: apply one to the output of another, solve the final instance, then
-lift back through each transform in reverse order.
+Transforms can be chained: apply one to the output of another, then solve the final instance.
+The `lift` *method* of the final instance undoes the whole chain in one call, down to the
+original problem, while each module-level `lift` function undoes only its own transform:
+
+```python exec="on" source="tabbed-left" session="transforms" result="text"
+flipped_instance = transforms.negative_bitflip.apply(reduced_instance)
+zeroed_instance = transforms.zeroing.apply(flipped_instance)
+zeroed_solution = solving.brute_force.solve(zeroed_instance)
+solution = zeroed_instance.lift(zeroed_solution)
+
+print(f"Full-size bitstrings: {bitstrings.to_strings(solution.bitstrings)}")
+print(f"Costs: {solution.costs}")
+```
 
 ## Reduction with variable fixing
 

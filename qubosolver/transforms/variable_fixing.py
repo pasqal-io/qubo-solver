@@ -147,7 +147,10 @@ class Instance(qubosolver.Instance):
 
     Wraps a parent [`qubosolver.Instance`][] and
     tracks which variables were fixed (and to which value) so the original
-    solution can be reconstructed via [`lift`][].
+    solution can be reconstructed: the module-level
+    [`lift`][qubosolver.transforms.variable_fixing.lift] undoes this transform only,
+    the method [`lift`][qubosolver.transforms.variable_fixing.Instance.lift] undoes the
+    whole chain of transforms.
     """
 
     def __init__(self, parent_instance: qubosolver.Instance) -> None:
@@ -191,6 +194,30 @@ class Instance(qubosolver.Instance):
         """
         fixed = self.fixed_variables
         return [i for i in range(self._parent_instance.size) if i not in fixed]
+
+    def lift(self, solution: Solution, *, recursive: bool = True) -> Solution:
+        """Map a solution of this instance back onto the original problem.
+
+        Undoes this transform with the module-level
+        [`lift`][qubosolver.transforms.variable_fixing.lift] (reinserting the fixed variables),
+        then, if `recursive`, lifts the result through the parent instance with
+        [`qubosolver.Instance.lift`][].
+
+        Args:
+            solution: Solution obtained by solving this instance.
+            recursive: If true (default), undo the whole chain of transforms. If false,
+                undo only this transform, as the module-level
+                [`lift`][qubosolver.transforms.variable_fixing.lift] does.
+
+        Returns:
+            A new solution for the original problem, or for the direct parent if
+                `recursive` is false.
+        """
+        # In a method body, `lift` is the module-level function, not this method.
+        parent_solution = lift(solution, self)
+        if not recursive:
+            return parent_solution
+        return self._parent_instance.lift(parent_solution)
 
     def _write_body(self, f: Stream[bytes]) -> None:
         """Write the parent matrix, fixation history, and parent instance to `f`."""
