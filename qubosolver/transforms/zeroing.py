@@ -12,7 +12,9 @@ the problem is not fully bipartisable. Quantum (Rydberg) solvers cannot embed
 such coefficients, so this module offers a last-resort approximation:
 [`apply`][] sets every remaining negative
 off-diagonal coefficient to zero and records which positions were zeroed in a
-zeroing [`Instance`][qubosolver.transforms.zeroing.Instance].
+zeroing [`Instance`][qubosolver.transforms.zeroing.Instance]. With ``absorb=True``,
+each removed coefficient is instead absorbed into the diagonal of both of its variables,
+which keeps the objective exact whenever the two variables take the same value.
 
 ```python
 from qubosolver.transforms import negative_bitflip, zeroing
@@ -118,17 +120,25 @@ class Instance(qubosolver.Instance):
         return np.argwhere(upper).astype(np.int64)
 
 
-def apply(instance: qubosolver.Instance) -> Instance:
+def apply(instance: qubosolver.Instance, *, absorb: bool = False) -> Instance:
     """Set remaining negative off-diagonal coefficients to zero.
 
     Approximates the QUBO by dropping any negative off-diagonal coefficient that
-    bit flips could not remove, so a quantum solver can embed it.  Returns a
+    bit flips could not remove, so a quantum solver can embed it.
+
+    With ``absorb=True``, each removed ``Q_ij < 0`` is added to both ``Q_ii`` and
+    ``Q_jj`` instead of being discarded.  Since
+    ``2 Q_ij x_i x_j = Q_ij (x_i + x_j) - Q_ij (x_i - x_j)^2``, absorption keeps the
+    first term: it is exact when ``x_i == x_j`` and lowers the cost by ``|Q_ij|``
+    otherwise.  Returns a
     [`Instance`][qubosolver.transforms.zeroing.Instance] whose
     [`negative_matrix`][qubosolver.transforms.zeroing.Instance.negative_matrix]
     holds the removed coefficients (an all-zero matrix when nothing was zeroed).
 
     Args:
         instance: The QUBO instance to zero.
+        absorb: If true, absorb each removed coefficient into the diagonal
+            instead of discarding it.
 
     Returns:
         A zeroing instance.
@@ -142,6 +152,10 @@ def apply(instance: qubosolver.Instance) -> Instance:
 
     zeroed_instance.negative_matrix[negative_mask] = Q[negative_mask]
     zeroed_instance._matrix[negative_mask] = 0.0
+    if absorb:
+        # negative_matrix is symmetric, so each row sum adds Q_ij once per endpoint.
+        diagonal = np.diag_indices(n)
+        zeroed_instance._matrix[diagonal] += zeroed_instance.negative_matrix.sum(axis=1)
 
     return zeroed_instance
 
