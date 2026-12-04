@@ -3487,7 +3487,7 @@
 <li>Tutorial: <a href="../../../tutorials/02-qubosolver-in-full/">Solving a QUBO problem flexibly</a></li>
 </ul>
 <h3 id="code-example">Code example</h3>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-13--__tabbed_1_1" name="exec-13--__tabbed_1" type="radio" /><input id="exec-13--__tabbed_1_2" name="exec-13--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-13--__tabbed_1_1">Source</label><label for="exec-13--__tabbed_1_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-14--__tabbed_1_1" name="exec-14--__tabbed_1" type="radio" /><input id="exec-14--__tabbed_1_2" name="exec-14--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-14--__tabbed_1_1">Source</label><label for="exec-14--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -3543,7 +3543,7 @@
 </div>
 </div>
 <p>You can also pick a specific engine instead of relying on automatic selection:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-14--__tabbed_1_1" name="exec-14--__tabbed_1" type="radio" /><input id="exec-14--__tabbed_1_2" name="exec-14--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-14--__tabbed_1_1">Source</label><label for="exec-14--__tabbed_1_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-15--__tabbed_1_1" name="exec-15--__tabbed_1" type="radio" /><input id="exec-15--__tabbed_1_2" name="exec-15--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-15--__tabbed_1_1">Source</label><label for="exec-15--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalEmulator</span>
@@ -3586,7 +3586,7 @@
 <p>Unlike the local emulator, automatic selection here <strong>will incur fees</strong> as soon as the problem reaches 15 qubits, since it switches away from the free engine — so <code>RemoteEmulator</code> defaults to the free engine rather than automatic selection. Opt into automatic selection explicitly via <code>AutoRemoteEmulatorBackend</code> if you want it.</p>
 <h3 id="code-example_1">Code example</h3>
 <p>Replace <code>USERNAME</code>, <code>PROJECT_ID</code> and <code>PASSWORD</code> with your <a href="https://docs.pasqal.com/cloud/set-up/">Pasqal Cloud</a> credentials to run this example against the real cloud. Without a password, it falls back to a <code>LocalConnection</code>, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out or for tests.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-15--__tabbed_1_1" name="exec-15--__tabbed_1" type="radio" /><input id="exec-15--__tabbed_1_2" name="exec-15--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-15--__tabbed_1_1">Source</label><label for="exec-15--__tabbed_1_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-16--__tabbed_1_1" name="exec-16--__tabbed_1" type="radio" /><input id="exec-16--__tabbed_1_2" name="exec-16--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-16--__tabbed_1_1">Source</label><label for="exec-16--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteEmulator</span><span class="p">,</span> <span class="n">AutoRemoteEmulatorBackend</span><span class="p">,</span> <span class="n">Solution</span><span class="p">,</span> <span class="n">analysis</span>
@@ -3646,7 +3646,7 @@
 </ul>
 <h3 id="code-example_2">Code example</h3>
 <p>Submitting to a real QPU requires a <code>PasqalCloudConnection</code> — there is no local equivalent of the hardware itself. Without a password, the snippet below falls back to emulating the same instance locally with <code>LocalEmulator</code> instead, so it stays runnable without credentials.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-16--__tabbed_1_1" name="exec-16--__tabbed_1" type="radio" /><input id="exec-16--__tabbed_1_2" name="exec-16--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-16--__tabbed_1_1">Source</label><label for="exec-16--__tabbed_1_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-17--__tabbed_1_1" name="exec-17--__tabbed_1" type="radio" /><input id="exec-17--__tabbed_1_2" name="exec-17--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-17--__tabbed_1_1">Source</label><label for="exec-17--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>

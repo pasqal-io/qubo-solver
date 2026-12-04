@@ -3789,7 +3789,7 @@ atoms with <code>1</code> instead.</p>
         <span class="n">bitstrings</span><span class="o">=</span><span class="n">bitstrings</span><span class="o">.</span><span class="n">from_strings</span><span class="p">(</span><span class="n">zeroed</span><span class="p">),</span>
         <span class="n">counts</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">fromiter</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
     <span class="p">)</span>
-    <span class="o">.</span><span class="n">_update</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>  <span class="c1"># compute costs, sort by cost, compute probabilities</span>
+    <span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>  <span class="c1"># compute costs, sort by cost, compute probabilities</span>
     <span class="o">.</span><span class="n">deduplicate</span><span class="p">()</span>
 <span class="p">)</span>
 
@@ -3807,7 +3807,7 @@ raw_solution = (
         bitstrings=bitstrings.from_strings(zeroed),
         counts=np.fromiter(raw.values(), dtype=np.int64),
     )
-    ._update(instance)  # compute costs, sort by cost, compute probabilities
+    .update(instance)  # compute costs, sort by cost, compute probabilities
     .deduplicate()
 )
 
