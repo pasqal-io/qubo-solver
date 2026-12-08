@@ -526,7 +526,7 @@ def test_reduce_qubo_preserves_costs_up_to_a_constant(seed: int) -> None:
     reduced = transforms.variable_fixing._reduce_qubo(instance, random_fixation(8, 4, seed))
 
     all_bitstrings = np.asarray(list(itertools.product([0, 1], repeat=reduced.size)), dtype=np.int8)
-    reduced_solution = Solution(bitstrings=all_bitstrings).update(reduced, unit_counts=True)
+    reduced_solution = Solution(bitstrings=all_bitstrings).count_once().update(reduced)
     lifted = transforms.variable_fixing.lift(reduced_solution, reduced)
 
     # The original and reduced costs differ by the same offset for every bitstring.
@@ -897,8 +897,8 @@ def test_fixed_variables_is_the_union_and_a_copy() -> None:
 
 def test_lift_fills_remaining_positions_in_order() -> None:
     reduced = transforms.variable_fixing.apply_recursively(fixable_qubo())
-    reduced_solution = Solution(bitstrings=bitstrings.from_strings(["01", "10"])).update(
-        reduced, unit_counts=True
+    reduced_solution = (
+        Solution(bitstrings=bitstrings.from_strings(["01", "10"])).count_once().update(reduced)
     )
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
@@ -915,8 +915,8 @@ def test_apply_candidate_fixation_is_restored_by_lift() -> None:
     check.equal(list(reduced.fixed_history[0]), [0, 2])  # sorted by index
     check.equal(reduced.size, 1)
 
-    reduced_solution = Solution(bitstrings=bitstrings.from_strings(["1"])).update(
-        reduced, unit_counts=True
+    reduced_solution = (
+        Solution(bitstrings=bitstrings.from_strings(["1"])).count_once().update(reduced)
     )
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
     check.equal(restored[0].string, "011")

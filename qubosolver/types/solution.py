@@ -247,7 +247,31 @@ class Solution:
             self.probabilities = self.probabilities[sorted_indices]
         return self
 
-    def update(self, instance: Instance, *, unit_counts: bool = False) -> Self:
+    def count_once(self) -> Self:
+        """Set every count to 1 in-place, overwriting any existing counts.
+
+        Also recomputes `probabilities`, which become uniform. Use it to give
+        counts to a solution built from bare bitstrings before
+        [`update`][qubosolver.types.solution.Solution.update], or to make each
+        candidate count as a single vote before
+        [`deduplicate`][qubosolver.types.solution.Solution.deduplicate].
+
+        Example:
+            ```python
+            # Bare bitstrings: count each candidate once.
+            solution = Solution(bitstrings=bits).count_once().update(instance)
+
+            # Merge, each candidate counting as a single vote.
+            merged = Solution.concat([a, b]).count_once().deduplicate()
+            ```
+
+        Returns:
+            The same [`Solution`][] instance, allowing method chaining.
+        """
+        self.counts = np.ones(len(self), dtype=np.int64)
+        return self._compute_probabilities()
+
+    def update(self, instance: Instance) -> Self:
         """Make this solution consistent with `instance`, in-place.
 
         Evaluates the cost of every bitstring on `instance`, sorts the
@@ -265,30 +289,25 @@ class Solution:
             solution = Solution(bitstrings=bits, counts=counts).update(instance)
 
             # Bare bitstrings: count each candidate once.
-            solution = Solution(bitstrings=bits).update(instance, unit_counts=True)
+            solution = Solution(bitstrings=bits).count_once().update(instance)
             ```
 
         Args:
             instance: The QUBO instance to evaluate the bitstrings on.
-            unit_counts: If ``True``, first set every count to 1, overwriting
-                any existing counts, so that the probabilities are uniform.
-                Needed for solutions built from bare bitstrings, which have no
-                counts. Defaults to ``False``.
 
         Returns:
             The same [`Solution`][] instance, allowing method chaining.
 
         Raises:
-            ValueError: If `unit_counts` is ``False`` and `counts` does not have
-                one entry per candidate (e.g. a solution built from bare
-                bitstrings).
+            ValueError: If `counts` does not have one entry per candidate
+                (e.g. a solution built from bare bitstrings: call
+                [`count_once`][qubosolver.types.solution.Solution.count_once]
+                first).
         """
-        if unit_counts:
-            self.counts = np.ones(len(self), dtype=np.int64)
-        elif self.counts.size != len(self):
+        if self.counts.size != len(self):
             msg = (
                 f"Solution has {len(self)} candidates but {self.counts.size} counts: "
-                "pass `unit_counts=True` to count each candidate once."
+                "call `count_once()` first to count each candidate once."
             )
             raise ValueError(msg)
         return self._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
@@ -403,7 +422,7 @@ class Solution:
         return self
 
     @staticmethod
-    def concat(solutions: Iterable[Solution], *, unit_counts: bool = False) -> Solution:
+    def concat(solutions: Iterable[Solution]) -> Solution:
         """Concatenate several solutions into a new one, without deduplication.
 
         Concatenates `bitstrings`, `costs`, `counts`, and
@@ -416,13 +435,9 @@ class Solution:
                 bitstrings) are skipped. Each remaining solution must have
                 `costs`, `counts`, and `probabilities` populated (checked
                 via [`check_consistency(full=False)`][check_consistency], which raises
-                `AssertionError` otherwise).
-            unit_counts: When ``True``, set `counts` to ``1`` for every
-                concatenated candidate instead of concatenating their
-                original counts — useful when each candidate should count
-                as a single vote once merged. `probabilities` are always
-                recomputed from the resulting `counts` rather than
-                concatenated, so they still sum to 1.
+                `AssertionError` otherwise). `probabilities` are recomputed
+                from the concatenated `counts` rather than concatenated, so
+                they still sum to 1.
 
         Returns:
             A new [`Solution`][] containing every candidate from every
@@ -435,8 +450,8 @@ class Solution:
             # Chain with deduplicate() to merge
             merged = Solution.concat([a, b]).deduplicate()
 
-            # Alternative merge with unit_counts
-            merged = Solution.concat([a, b], unit_counts=True).deduplicate()
+            # Merge with each candidate counting as a single vote
+            merged = Solution.concat([a, b]).count_once().deduplicate()
             ```
         """
         non_empty = [solution for solution in solutions if solution]
@@ -446,17 +461,11 @@ class Solution:
         for s in non_empty:
             s.check_consistency(instance=None, throw=True, full=False)
 
-        bitstrings = np.concatenate([s.bitstrings for s in non_empty], axis=0)
-        if unit_counts:
-            counts = np.ones(bitstrings.shape[0], dtype=np.int64)
-        else:
-            counts = np.concatenate([s.counts for s in non_empty], axis=0)
-
         return (
             Solution(
-                bitstrings=bitstrings,
+                bitstrings=np.concatenate([s.bitstrings for s in non_empty], axis=0),
                 costs=np.concatenate([s.costs for s in non_empty], axis=0),
-                counts=counts,
+                counts=np.concatenate([s.counts for s in non_empty], axis=0),
             )
             ._sort_by_cost()
             ._compute_probabilities()

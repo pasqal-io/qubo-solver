@@ -162,9 +162,9 @@ def test_lift_sorts_by_pre_zeroing_cost() -> None:
 
     # Sorted against the zeroed matrix: "0000" (cost 0) before "1110" (cost 2).
     # Against the pre-zeroing matrix "1110" costs -6, so the order must flip.
-    solution = Solution(
-        bitstrings=bitstrings.from_strings(["1110", "0000"]),
-    ).update(zeroed, unit_counts=True)
+    solution = (
+        Solution(bitstrings=bitstrings.from_strings(["1110", "0000"])).count_once().update(zeroed)
+    )
 
     restored = transforms.zeroing.lift(solution, zeroed)
 
@@ -178,9 +178,7 @@ def test_lift_is_identity_when_nothing_zeroed() -> None:
     zeroed = transforms.zeroing.apply(positive_qubo())
     check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
-    sol = Solution(
-        bitstrings=bitstrings.from_strings(["101"]),
-    ).update(zeroed, unit_counts=True)
+    sol = Solution(bitstrings=bitstrings.from_strings(["101"])).count_once().update(zeroed)
     restored = transforms.zeroing.lift(sol, zeroed)
 
     np.testing.assert_allclose(restored.bitstrings, sol.bitstrings, rtol=0, strict=True)
@@ -302,9 +300,7 @@ def test_apply_does_not_alias_the_parent_instance() -> None:
 
     instance._matrix.fill(0.0)
 
-    sol = Solution(
-        bitstrings=bitstrings.from_strings(["1111"]),
-    ).update(zeroed, unit_counts=True)
+    sol = Solution(bitstrings=bitstrings.from_strings(["1111"])).count_once().update(zeroed)
     restored = transforms.zeroing.lift(sol, zeroed)
 
     check.not_equal(restored[0].cost, 0.0)
@@ -452,9 +448,9 @@ def test_lift_of_absorbed_solution_uses_the_original_costs() -> None:
     check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
 
     # Sorted by absorbed cost (-8 < -6), but the original costs are -4 and -6.
-    sol = Solution(
-        bitstrings=bitstrings.from_strings(["0110", "1111"]),
-    ).update(absorbed, unit_counts=True)
+    sol = (
+        Solution(bitstrings=bitstrings.from_strings(["0110", "1111"])).count_once().update(absorbed)
+    )
     restored = transforms.zeroing.lift(sol, absorbed)
 
     expected = bitstrings.from_strings(["1111", "0110"])
