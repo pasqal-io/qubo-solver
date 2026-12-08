@@ -17,7 +17,7 @@ import qoolqit
 from qoolqit.devices.device import AnalogDevice, AnalogDeviceWithDMM
 from qoolqit.register import Register
 
-from qubosolver import Candidate, Instance, LocalEmulator, Solution, solving
+from qubosolver import Candidate, Instance, LocalEmulator, Solution, numpy_rng, solving
 from qubosolver.utils import analysis
 from qubosolver.utils._random import manual_seed
 
@@ -86,10 +86,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
     print(f"All expected optimal bitstrings: {[s.string for s in expected_optimal_solutions]}")
     print(f"Number of expected optimal solutions: {len(expected_optimal_solutions)}\n")
 
-    config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
-        seed=seed,
-    )
+    config = solving.drive_bayesian_search.Config(n_evaluations=11)
     if use_probability_based_objective:
         config.objective_fn = probability_based_ojective
 
@@ -100,6 +97,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
         device=AnalogDevice(),
         dmm=False,
         config=config,
+        rng=numpy_rng(seed),
     )
     print(f"{analysis.to_dataframe([qubo_solution])}")
 
@@ -160,10 +158,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
     print(f"All expected optimal bitstrings: {[s.bitstring for s in expected_optimal_solutions]}")
     print(f"Number of expected optimal solutions: {len(expected_optimal_solutions)}\n")
 
-    config = solving.drive_bayesian_search.Config(
-        n_evaluations=20,
-        seed=seed,
-    )
+    config = solving.drive_bayesian_search.Config(n_evaluations=20)
     if use_probability_based_objective:
         config.objective_fn = probability_based_ojective
 
@@ -174,6 +169,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
         device=AnalogDevice(),
         dmm=False,
         config=config,
+        rng=numpy_rng(seed),
     )
     print(f"{analysis.to_dataframe([qubo_solution])}")
 

@@ -20,6 +20,7 @@ from qubosolver import (
     Solution,
     drive_shaping,
     embedding,
+    numpy_rng,
     solving,
     transforms,
 )
@@ -169,7 +170,8 @@ def test_quantum_solve(
             backend=emulator,
             device=device,
             dmm=False,
-            config=solving.drive_bayesian_search.Config(n_evaluations=11, seed=seed),
+            config=solving.drive_bayesian_search.Config(n_evaluations=11),
+            rng=numpy_rng(seed),
         )
     else:  # no cov
         msg = f"Invalid drive shaping method: {drive_shaping_method}"

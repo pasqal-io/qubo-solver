@@ -21,6 +21,7 @@ and ``"greedy_sweep"`` improve each bitstring independently.
 from __future__ import annotations
 
 import itertools
+import logging
 import time
 from copy import deepcopy
 from typing import TYPE_CHECKING, Literal
@@ -36,6 +37,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from numpy.typing import NDArray
+
+logger = logging.getLogger(__name__)
 
 
 def _iterations(n: int) -> Iterable[int]:
@@ -300,13 +303,14 @@ _ROW_STRATEGIES: dict[str, Callable[..., NDArray[np.int8]]] = {
 }
 
 
-def solve(
+def solve(  # noqa: PLR0913
     instance: Instance,
     *,
     starts: Solution | int = 1,
     strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"] = "greedy_sweep",
     max_iterations: int = -1,
     time_limit: float = float("inf"),
+    rng: np.random.Generator | None = None,
 ) -> Solution:
     """Improve every bitstring in `starts` via single-bit-flip local search.
 
@@ -321,12 +325,8 @@ def solve(
         instance: The instance used to evaluate bitstring costs.
         starts: Either the [`Solution`][] to refine, or an ``int`` giving
             the number of uniformly random candidate bitstrings to draw
-            via [`random_sampling.solve`][],
-            which may return fewer than requested after deduplication. This
-            random draw is *not* reproducible via a caller-supplied `rng`;
-            callers who need reproducibility should sample their own
-            [`Solution`][] (e.g. with a seeded [`random_sampling.solve`][])
-            and pass it in directly.
+            via [`random_sampling.solve`][] with `rng`,
+            which may return fewer than requested after deduplication.
         strategy: Which local-search strategy to use: ``"best_improvement"``,
             ``"first_improvement"``, or ``"greedy_sweep"``.
         max_iterations: For ``"first_improvement"`` and ``"greedy_sweep"``,
@@ -339,6 +339,8 @@ def solve(
             `-1`, i.e. no limit.
         time_limit: Maximum total time in seconds for the whole batch.
             Defaults to `float('inf')`, i.e. no limit.
+        rng: NumPy random number generator drawing the random starts
+            when `starts` is an ``int``.
 
     Returns:
         A new solution with updated `bitstrings`, `costs`, `counts`,
@@ -353,8 +355,12 @@ def solve(
         raise ValueError(msg)
 
     if isinstance(starts, int):
-        solution = random_sampling_solve(instance, max_bitstrings=starts)
+        solution = random_sampling_solve(instance, max_bitstrings=starts, rng=rng)
     else:
+        if rng is not None:
+            logger.warning(
+                "iterative_bitflip_local_search: rng is ignored when starts are given explicitly."
+            )
         solution = deepcopy(starts)
 
     # If there are no bitstrings, return the solution unchanged.

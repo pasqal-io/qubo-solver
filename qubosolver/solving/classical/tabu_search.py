@@ -11,6 +11,7 @@ explores bit-flip moves in parallel across multiple starting points.
 
 from __future__ import annotations
 
+import logging
 import time
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,8 @@ import numpy as np
 
 from qubosolver.types import Instance, Solution, bitstrings
 from qubosolver.utils._costs import _flip_deltas
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -28,7 +31,7 @@ if TYPE_CHECKING:
 _REFRESH_EVERY = 128
 
 
-def solve(  # noqa: PLR0913
+def solve(  # noqa: PLR0913, PLR0915
     instance: Instance,
     *,
     starts: NDArray[np.int8] | int = 1,
@@ -36,6 +39,7 @@ def solve(  # noqa: PLR0913
     tabu_tenure: int = 7,
     max_no_improve: int = 20,
     time_limit: float = float("inf"),
+    rng: np.random.Generator | None = None,
 ) -> Solution:
     """Perform Tabu Search on a QUBO instance to find low-cost bitstrings.
 
@@ -50,11 +54,7 @@ def solve(  # noqa: PLR0913
         instance: The QUBO instance providing the cost matrix.
         starts: Either a batch of initial binary solutions, one row per
             independent run, each of length ``n``, or an ``int`` giving the
-            number of uniformly random starts to generate. This random draw
-            is *not* reproducible via a caller-supplied `rng`; callers who
-            need reproducibility should sample their own bitstrings
-            (e.g. with a seeded [`bitstrings.rand`][]) and pass it in
-            directly.
+            number of uniformly random starts to generate with `rng`.
         max_iter: Maximum number of search iterations.
         tabu_tenure: Number of iterations a bit-flip move stays tabu.
         max_no_improve: Maximum consecutive iterations without improvement
@@ -62,6 +62,8 @@ def solve(  # noqa: PLR0913
             **all** independent runs have stagnated.
         time_limit: Wall-clock time budget in seconds. Defaults to
             ``float('inf')`` (no limit).
+        rng: NumPy random number generator drawing the random starts
+            when `starts` is an ``int``.
 
     Returns:
         Deduplicated best bitstrings found across all runs, together with their objective
@@ -71,7 +73,9 @@ def solve(  # noqa: PLR0913
         ValueError: If `starts` bitstrings do not have length `instance.size`.
     """
     if isinstance(starts, int):
-        starts = bitstrings.rand(starts, instance.size)
+        starts = bitstrings.rand(starts, instance.size, rng=rng)
+    elif rng is not None:
+        logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
 
     if starts.shape[1] != instance.size:
         msg = (

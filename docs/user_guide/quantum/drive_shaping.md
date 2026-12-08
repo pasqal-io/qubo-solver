@@ -134,7 +134,7 @@ This dual role means it is more expensive than the other two heuristics, but abl
 - Tutorial: [Bayesian search notebook](../../tutorials/04-drive-shaping/03-bayesian-search.ipynb)
 - Under the hood: [Bayesian search](../../under_the_hood/driveshaping/bayesian_search.md)
 
-The example below uses a small `n_evaluations` for a quick, self-contained doc run; see [`solving.drive_bayesian_search.Config`](../../api/quantum_solving.md) for the full set of parameters, including the initial waveform knots, the random seed, and the objective function.
+The example below uses a small `n_evaluations` for a quick, self-contained doc run; see [`solving.drive_bayesian_search.Config`](../../api/quantum_solving.md) for the full set of parameters, including the initial waveform knots and the objective function.
 
 ### Code example
 ```python exec="on" source="tabbed-left" session="drive_shaping_bayesian_search" result="text"
