@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 from qubosolver._io import utils as io_utils
 
-from . import bitstring
+from . import bitstring, bitstrings
 
 logger = logging.getLogger(__name__)
 
@@ -718,3 +718,30 @@ class Solution:
             probabilities=np.asarray([1.0]),
             costs=np.asarray([0.0]),
         )
+
+    @staticmethod
+    def random(
+        num_candidates: int, length: int, *, rng: np.random.Generator | None = None
+    ) -> Solution:
+        """Build a solution of independent uniformly random bitstrings.
+
+        Only `bitstrings` is set, e.g. to use as solver starts. Chain
+        [`count_once`][qubosolver.types.solution.Solution.count_once] and
+        [`update`][qubosolver.types.solution.Solution.update] to get a
+        consistent solution.
+
+        Example:
+            ```python
+            starts = Solution.random(5, instance.size, rng=numpy_rng(15))
+            solution = Solution.random(5, instance.size).count_once().update(instance)
+            ```
+
+        Args:
+            num_candidates: Number of bitstrings.
+            length: Number of variables in each bitstring.
+            rng: NumPy random number generator controlling the sampling.
+
+        Returns:
+            A `Solution` holding `num_candidates` random bitstrings.
+        """
+        return Solution(bitstrings=bitstrings.rand(num_candidates, length, rng=rng))

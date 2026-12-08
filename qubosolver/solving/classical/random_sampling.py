@@ -7,9 +7,12 @@
 
 from __future__ import annotations
 
-import numpy as np
+from typing import TYPE_CHECKING
 
-from qubosolver.types import Instance, Solution, bitstrings, numpy_rng
+from qubosolver.types import Instance, Solution
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 def solve(
@@ -41,11 +44,5 @@ def solve(
     Returns:
         A solution with unique bitstrings, their QUBO costs, draw counts, and probabilities.
     """
-    rng = rng or numpy_rng()
-    solution = Solution(
-        bitstrings=bitstrings.rand(max_bitstrings, instance.size, rng=rng),
-        costs=np.zeros(max_bitstrings),
-        counts=np.ones(max_bitstrings, dtype=np.int64),
-        probabilities=np.zeros(max_bitstrings),
-    )
-    return solution.deduplicate(update=False).update(instance)
+    solution = Solution.random(max_bitstrings, instance.size, rng=rng)
+    return solution.count_once().update(instance).deduplicate()

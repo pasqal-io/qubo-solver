@@ -967,6 +967,22 @@ def test_zeros_length_zero() -> None:
     check.equal(solution[0].string, "")
 
 
+def test_random_sets_only_bitstrings() -> None:
+    solution = Solution.random(4, 3, rng=numpy_rng(4712))
+
+    expected = bitstrings.rand(4, 3, rng=numpy_rng(4712))
+    np.testing.assert_array_equal(solution.bitstrings, expected, strict=True)
+    check.equal(solution.costs.size, 0)
+    check.equal(solution.counts.size, 0)
+    check.equal(solution.probabilities.size, 0)
+
+
+def test_random_then_count_once_and_update_is_valid(instance: Instance) -> None:
+    solution = Solution.random(6, instance.size, rng=numpy_rng(8093))
+    solution.count_once().update(instance)
+    _assert_valid(solution, instance)
+
+
 def test_concat_mixed_populated_and_empty_counts_raises() -> None:
     a = Solution(
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
