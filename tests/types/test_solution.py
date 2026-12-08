@@ -639,69 +639,124 @@ def test_concat_mixed_populated_and_empty_costs_raises() -> None:
         Solution.concat([a, b])
 
 
-def test_truncate_keeps_first_k_rows(instance: Instance) -> None:
-    solution = Solution(
-        bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
-        costs=np.asarray([1.0, 2.0]),
-        counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
-    )
-    solution.truncate(1)
-    _assert_valid(solution, instance)
-    assert len(solution) == 1
-
-    s0 = solution[0]
-    check.equal(s0.string, "10")
-    check.equal(s0.cost, 1.0)
-    check.equal(s0.count, 3)
-    check.equal(s0.probability, 1.0)
-
-
-def test_truncate_recomputes_probabilities_from_counts() -> None:
+def test_slice_keeps_selected_rows_in_a_new_solution() -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
         probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
-    solution.truncate(2)
-    assert len(solution) == 2
-    check.almost_equal(solution[0].probability, 0.75)
-    check.almost_equal(solution[1].probability, 0.25)
+    sliced = solution[:1]
+
+    check.is_not(sliced, solution)
+    check.equal(len(solution), 3)
+    check.equal(len(sliced), 1)
+
+    s0 = sliced[0]
+    check.equal(s0.string, "10")
+    check.equal(s0.cost, 1.0)
+    check.equal(s0.count, 3)
+    check.equal(s0.probability, 3 / 8)
 
 
-def test_truncate_k_greater_than_len_is_noop(instance: Instance) -> None:
-    solution = Solution(
-        bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
-        costs=np.asarray([1.0, 2.0]),
-        counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
-    )
-    solution.truncate(10)
-    _assert_valid(solution, instance)
-    assert len(solution) == 2
-
-
-def test_truncate_missing_costs_and_counts_is_invalid() -> None:
-    solution = Solution(bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8))
-    with pytest.raises(AssertionError):
-        solution.truncate(2)
-
-
-def test_truncate_empty_solution_is_noop() -> None:
-    solution = Solution()
-    solution.truncate(1)
-    _assert_valid(solution, Instance())
-    check.is_false(solution)
-
-
-def test_truncate_probabilities_without_counts_raises() -> None:
+def test_slice_does_not_renormalize_probabilities() -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
-        probabilities=np.asarray([0.375, 0.125, 0.5]),
+        costs=np.asarray([1.0, 2.0, 3.0]),
+        counts=np.asarray([3, 1, 4], dtype=np.int64),
+        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
-    with pytest.raises(AssertionError):
-        solution.truncate(2)
+    sliced = solution[:2]
+    np.testing.assert_allclose(sliced.probabilities, np.asarray([3 / 8, 1 / 8]), strict=True)
+
+
+def test_slice_with_negative_step_reverses_rows() -> None:
+    solution = Solution(
+        bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
+        costs=np.asarray([1.0, 2.0, 3.0]),
+        counts=np.asarray([3, 1, 4], dtype=np.int64),
+        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
+    )
+    reversed_solution = solution[::-1]
+    np.testing.assert_array_equal(reversed_solution.costs, np.asarray([3.0, 2.0, 1.0]), strict=True)
+    np.testing.assert_array_equal(
+        reversed_solution.counts, np.asarray([4, 1, 3], dtype=np.int64), strict=True
+    )
+
+
+def test_slice_beyond_len_keeps_everything() -> None:
+    solution = Solution(
+        bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
+        costs=np.asarray([1.0, 2.0, 3.0]),
+        counts=np.asarray([3, 1, 4], dtype=np.int64),
+        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
+    )
+    sliced = solution[:10]
+    np.testing.assert_array_equal(sliced.counts, solution.counts, strict=True)
+
+
+def test_slice_empty_solution() -> None:
+    sliced = Solution()[:1]
+    _assert_valid(sliced, Instance())
+    check.is_false(sliced)
+
+
+def test_slice_bare_solution_keeps_only_bitstrings() -> None:
+    solution = Solution(bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8))
+    sliced = solution[1:]
+    np.testing.assert_array_equal(
+        sliced.bitstrings, np.asarray([[0, 1], [0, 0]], dtype=np.int8), strict=True
+    )
+    check.equal(sliced.costs.size, 0)
+    check.equal(sliced.counts.size, 0)
+    check.equal(sliced.probabilities.size, 0)
+
+
+def test_boolean_mask_selects_rows_in_order() -> None:
+    solution = Solution(
+        bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
+        costs=np.asarray([1.0, 2.0, 3.0]),
+        counts=np.asarray([3, 1, 4], dtype=np.int64),
+        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
+    )
+    selected = solution[solution.costs != 2.0]
+
+    np.testing.assert_array_equal(
+        selected.bitstrings, np.asarray([[1, 0], [0, 0]], dtype=np.int8), strict=True
+    )
+    np.testing.assert_array_equal(selected.costs, np.asarray([1.0, 3.0]), strict=True)
+    np.testing.assert_array_equal(selected.counts, np.asarray([3, 4], dtype=np.int64), strict=True)
+    np.testing.assert_allclose(selected.probabilities, np.asarray([3 / 8, 4 / 8]), strict=True)
+
+
+def test_integer_array_index_reorders_and_repeats_rows() -> None:
+    solution = Solution(
+        bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
+        costs=np.asarray([1.0, 2.0, 3.0]),
+        counts=np.asarray([3, 1, 4], dtype=np.int64),
+        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
+    )
+    selected = solution[np.asarray([2, 0, 2], dtype=np.intp)]
+
+    np.testing.assert_array_equal(
+        selected.bitstrings, np.asarray([[0, 0], [1, 0], [0, 0]], dtype=np.int8), strict=True
+    )
+    np.testing.assert_array_equal(selected.costs, np.asarray([3.0, 1.0, 3.0]), strict=True)
+    np.testing.assert_array_equal(
+        selected.counts, np.asarray([4, 3, 4], dtype=np.int64), strict=True
+    )
+    np.testing.assert_allclose(
+        selected.probabilities, np.asarray([4 / 8, 3 / 8, 4 / 8]), strict=True
+    )
+
+
+def test_int_index_on_bare_solution_returns_default_candidate() -> None:
+    solution = Solution(bitstrings=np.asarray([[1, 0]], dtype=np.int8))
+    candidate = solution[0]
+    check.equal(candidate.string, "10")
+    check.equal(candidate.count, 0)
+    check.equal(candidate.cost, float("inf"))
+    check.equal(candidate.probability, 0.0)
 
 
 def test_compute_costs_mutates_in_place(instance: Instance) -> None:

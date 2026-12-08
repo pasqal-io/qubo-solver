@@ -524,7 +524,7 @@ def _run_vectorized(  # noqa: PLR0913
         # Every recorded state starts as its own candidate counting a single
         # visit; `deduplicate` then collapses repeats of the same bitstring,
         # summing those visits into its count and keeping its energy. Since it
-        # leaves the result sorted by ascending cost, `truncate` reduces it to
+        # leaves the result sorted by ascending cost, slicing reduces it to
         # the top_k lowest-energy ones. This loop runs once per run rather than
         # once per iteration, so it stays off the hot path.
         solution = Solution(
@@ -537,12 +537,13 @@ def _run_vectorized(  # noqa: PLR0913
         # by up to _REFRESH_EVERY steps of rounding error. `deduplicate` picks
         # the row to keep per bitstring based on that drifted cost, so skip its
         # own recompute (`update=False`) and instead recompute exactly via
-        # `update` right after, before `truncate` selects on it.
-        solution.deduplicate(update=False).update(instance).truncate(top_k)
+        # `update` right after, before slicing selects on it.
+        solution = solution.deduplicate(update=False).update(instance)[:top_k]
+        # Slicing keeps the probabilities over all the visited states.
+        solution._compute_probabilities()
 
         if stats == "per_run":
-            solution.counts = np.ones_like(solution.counts)
-            solution._compute_probabilities()
+            solution.count_once()
 
         solutions.append(solution)
 

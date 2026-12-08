@@ -635,7 +635,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
     """merge=True, top_k=1, stats='per_run' must be equivalent to a manual condensed run.
 
     Equivalent to running with merge=False, top_k>1, stats='full' (the default), then per
-    start keeping only the best bitstring (truncate(1) -- each per-start Solution
+    start keeping only the best bitstring (solution[:1] -- each per-start Solution
     is already sorted by cost, so its first row is its best), concatenating
     with count_once() (each surviving bitstring counts as a single vote,
     matching stats='per_run'), and deduplicating.
@@ -670,7 +670,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
         stats="full",
         vectorized=vectorized,
     )
-    best_per_run = [solution.truncate(1) for solution in solutions]
+    best_per_run = [solution[:1] for solution in solutions]
     manually_equivalent = Solution.concat(best_per_run).count_once().deduplicate()
 
     np.testing.assert_allclose(

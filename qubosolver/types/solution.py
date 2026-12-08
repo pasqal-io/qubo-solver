@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, overload
 
 import numpy as np
 import pandas as pd
@@ -146,23 +146,68 @@ class Solution:
     counts: NDArray[np.int64] = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     probabilities: NDArray[np.float64] = field(default_factory=lambda: np.zeros(0))
 
-    def __getitem__(self, idx: int) -> Candidate:
-        """Return the candidate at position `idx` as a [`Candidate`][].
+    @overload
+    def __getitem__(self, idx: int) -> Candidate: ...
+
+    @overload
+    def __getitem__(
+        self, idx: slice | NDArray[np.bool_] | NDArray[np.integer[Any]]
+    ) -> Solution: ...
+
+    def __getitem__(
+        self, idx: int | slice | NDArray[np.bool_] | NDArray[np.integer[Any]]
+    ) -> Candidate | Solution:
+        """Return one candidate, or a new solution with a subset of the candidates.
+
+        An integer index returns the candidate at that position as a
+        [`Candidate`][]. A slice, a boolean mask or an integer array returns a
+        new [`Solution`][] holding the selected candidates, with every field
+        indexed like a NumPy array. The new solution may share memory with this
+        one, like a NumPy slice.
+
+        `probabilities` are not renormalized, so they no longer sum to 1 when
+        candidates are dropped. A slice with a positive step or a boolean mask
+        keeps the candidates in their current order. A negative step or an
+        integer array can reorder candidates, and an integer array can repeat
+        them. Call [`update`][qubosolver.types.solution.Solution.update] to
+        sort the result again and recompute its `probabilities`, and
+        [`deduplicate`][qubosolver.types.solution.Solution.deduplicate] to
+        merge repeated candidates.
+
+        Example:
+            ```python
+            best = solution[0]  # Candidate
+            top_3 = solution[:3]  # Solution, probabilities not renormalized
+            low_cost = solution[solution.costs < threshold]  # Solution
+            picked = solution[np.asarray([2, 0], dtype=np.intp)]  # Solution, unsorted
+            ```
 
         Args:
-            idx: Zero-based index into the ``num_solutions`` axis.
+            idx: Zero-based index, slice, boolean mask of length
+                ``num_solutions``, or array of zero-based indices.
 
         Returns:
-            Snapshot of the candidate at `idx`.
+            The candidate at `idx`, or a new [`Solution`][] holding the
+                selected candidates.
         """
-        candidate = Candidate(self.bitstrings[idx])
-        candidate.count = int(self.counts[idx])
-        if self.costs.size > 0:
-            candidate.cost = float(self.costs[idx])
-        if self.probabilities.size > 0:
-            candidate.probability = float(self.probabilities[idx])
+        if isinstance(idx, int | np.integer):
+            candidate = Candidate(self.bitstrings[idx])
+            if self.counts.size > 0:
+                candidate.count = int(self.counts[idx])
+            if self.costs.size > 0:
+                candidate.cost = float(self.costs[idx])
+            if self.probabilities.size > 0:
+                candidate.probability = float(self.probabilities[idx])
+            return candidate
 
-        return candidate
+        return Solution(
+            bitstrings=self.bitstrings[idx],
+            costs=self.costs[idx] if self.costs.size > 0 else self.costs,
+            counts=self.counts[idx] if self.counts.size > 0 else self.counts,
+            probabilities=(
+                self.probabilities[idx] if self.probabilities.size > 0 else self.probabilities
+            ),
+        )
 
     def __len__(self) -> int:
         """Return the number of candidate solutions (``num_solutions``)."""
@@ -311,39 +356,6 @@ class Solution:
             )
             raise ValueError(msg)
         return self._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
-
-    def truncate(self, k: int) -> Self:
-        """Keep only the first `k` candidates in-place.
-
-        Recomputes `probabilities` so they still sum to 1. Does not sort
-        first; assumes `solution` is already sorted by ascending cost.
-
-        Example:
-            ```python
-            # Keep only the best candidate (lowest cost).
-            solution.truncate(1)
-            ```
-
-        Args:
-            k: Number of candidates to keep. When ``k >= len(self)``, this
-                is a no-op.
-
-        Returns:
-            The same [`Solution`][] instance, allowing method chaining.
-
-        Raises:
-            AssertionError: If this solution is non-empty and `costs`,
-                `counts`, or `probabilities` is not populated (checked
-                via [`check_consistency(full=False)`][check_consistency]).
-        """
-        self.check_consistency(throw=True, full=False)
-
-        self.bitstrings = self.bitstrings[:k]
-        self.costs = self.costs[:k]
-        self.counts = self.counts[:k]
-        self._compute_probabilities()
-
-        return self
 
     def deduplicate(self, update: bool = True) -> Self:
         """Collapse duplicate bitstrings in-place, summing their counts.
