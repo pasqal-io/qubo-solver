@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import io
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pytest
@@ -262,11 +262,14 @@ def test_lift_of_plain_instance_returns_a_copy() -> None:
     _assert_same_solution(lifted, solution)
 
 
-def test_lift_undoes_a_chain_of_transforms_down_to_the_root() -> None:
+@pytest.mark.parametrize("strategy", ["drop", "absorb"])
+def test_lift_undoes_a_chain_of_transforms_down_to_the_root(
+    strategy: Literal["drop", "absorb"],
+) -> None:
     root = _chainable_instance()
     reduced = transforms.variable_fixing.apply_recursively(root)
     flipped = transforms.negative_bitflip.apply(reduced)
-    chained = transforms.zeroing.apply(flipped)
+    chained = transforms.zeroing.apply(flipped, strategy=strategy)
     # Every transform of the chain must change something for the test to be meaningful.
     assert reduced.fixed_variables  # nosec B101
     assert flipped.flips.any()  # nosec B101
@@ -284,11 +287,14 @@ def test_lift_undoes_a_chain_of_transforms_down_to_the_root() -> None:
     np.testing.assert_allclose(lifted.costs, root_costs, strict=True)
 
 
-def test_lift_non_recursive_undoes_one_transform_at_a_time() -> None:
+@pytest.mark.parametrize("strategy", ["drop", "absorb"])
+def test_lift_non_recursive_undoes_one_transform_at_a_time(
+    strategy: Literal["drop", "absorb"],
+) -> None:
     root = _chainable_instance()
     reduced = transforms.variable_fixing.apply_recursively(root)
     flipped = transforms.negative_bitflip.apply(reduced)
-    chained = transforms.zeroing.apply(flipped)
+    chained = transforms.zeroing.apply(flipped, strategy=strategy)
     solution = solving.brute_force.solve(chained)
 
     unzeroed = chained.lift(solution, recursive=False)
@@ -322,13 +328,16 @@ def test_subclass_inheriting_a_lift_override_is_accepted() -> None:
     check.is_(Instance._registry.pop(_InheritsLift._tag()), _InheritsLift)
 
 
-def test_lift_of_a_loaded_chain_matches_the_original_chain() -> None:
+@pytest.mark.parametrize("strategy", ["drop", "absorb"])
+def test_lift_of_a_loaded_chain_matches_the_original_chain(
+    strategy: Literal["drop", "absorb"],
+) -> None:
     # The recursion goes through `_parent_instance`, which `load` must restore
     # with its own transform type at every level of the chain.
     root = _chainable_instance()
     reduced = transforms.variable_fixing.apply_recursively(root)
     flipped = transforms.negative_bitflip.apply(reduced)
-    chained = transforms.zeroing.apply(flipped)
+    chained = transforms.zeroing.apply(flipped, strategy=strategy)
     buffer = io.BytesIO()
     chained.save(buffer)
     buffer.seek(0)

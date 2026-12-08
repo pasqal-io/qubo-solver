@@ -6,12 +6,14 @@
 from __future__ import annotations
 
 import io
+import itertools
+from typing import Literal
 
 import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, Solution, bitstrings, transforms
+from qubosolver import Instance, Solution, bitstrings, numpy_rng, transforms
 from qubosolver.transforms.negative_bitflip import _has_negative_offdiagonal
 
 
@@ -65,6 +67,7 @@ def test_init_preserves_the_parent_instance_type() -> None:
     flipped_parent = transforms.negative_bitflip.apply(instance)
 
     wrapped = transforms.zeroing.Instance(flipped_parent)
+    check.is_not_in("zeroing", wrapped._metadata)
 
     check.is_instance(wrapped._parent_instance, transforms.negative_bitflip.Instance)
 
@@ -74,6 +77,7 @@ def test_apply_removes_all_negative_offdiagonals() -> None:
     check.is_true(_has_negative_offdiagonal(instance.matrix))
 
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     check.is_instance(zeroed, transforms.zeroing.Instance)
     check.is_false(_has_negative_offdiagonal(zeroed.matrix))
@@ -87,6 +91,7 @@ def test_negative_matrix_holds_the_removed_coefficients() -> None:
     removed_values = instance.matrix[negative_offdiag_before].copy()
 
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     # negative_matrix carries the original values exactly at the zeroed positions...
     np.testing.assert_allclose(
@@ -116,6 +121,7 @@ def test_zeroed_edges_is_nx2_and_counts_symmetric_pairs_once() -> None:
 def test_empty_when_nothing_to_zero() -> None:
     instance = positive_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     np.testing.assert_allclose(
         zeroed.negative_matrix,
@@ -131,11 +137,14 @@ def test_empty_when_nothing_to_zero() -> None:
 def test_lift_keeps_bitstrings_and_recomputes_costs_against_pre_zeroing() -> None:
     instance = non_bipartisable_negative_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
+    # "0011" costs 0 on the zeroed matrix but -4 on the pre-zeroing one; "0101" costs 2 on
+    # both, so the order is the same on both matrices.
     solution = Solution(
-        bitstrings=bitstrings.from_strings(["1111", "0101"]),
+        bitstrings=bitstrings.from_strings(["0011", "0101"]),
         counts=np.asarray([3, 2], dtype=np.int64),
-    )
+    ).update(zeroed)
 
     restored = transforms.zeroing.lift(solution, zeroed)
 
@@ -143,39 +152,39 @@ def test_lift_keeps_bitstrings_and_recomputes_costs_against_pre_zeroing() -> Non
     np.testing.assert_allclose(restored.bitstrings, solution.bitstrings, rtol=0, strict=True)
     np.testing.assert_allclose(restored.counts, solution.counts, rtol=0, strict=True)
     # Costs are evaluated against the pre-zeroing matrix, not the zeroed one.
-    for sol in restored:
-        expected_cost = instance.cost(sol.bitstring)
-        check.almost_equal(sol.cost, expected_cost)
+    check.is_true(restored.check_consistency(instance=instance, throw=True))
 
 
 def test_lift_sorts_by_pre_zeroing_cost() -> None:
     instance = non_bipartisable_negative_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     # Sorted against the zeroed matrix: "0000" (cost 0) before "1110" (cost 2).
     # Against the pre-zeroing matrix "1110" costs -6, so the order must flip.
     solution = Solution(
         bitstrings=bitstrings.from_strings(["1110", "0000"]),
-        counts=np.asarray([1, 1], dtype=np.int64),
-    ).update(zeroed)
+    ).update(zeroed, unit_counts=True)
 
     restored = transforms.zeroing.lift(solution, zeroed)
 
     np.testing.assert_allclose(
         restored.bitstrings, bitstrings.from_strings(["1110", "0000"]), rtol=0, strict=True
     )
-    np.testing.assert_allclose(restored.costs, np.sort(restored.costs), strict=True)
+    check.is_true(restored.check_consistency(instance=instance, throw=True))
 
 
 def test_lift_is_identity_when_nothing_zeroed() -> None:
     zeroed = transforms.zeroing.apply(positive_qubo())
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     sol = Solution(
-        bitstrings=bitstrings.from_strings(["101"]), counts=np.asarray([1], dtype=np.int64)
-    )
+        bitstrings=bitstrings.from_strings(["101"]),
+    ).update(zeroed, unit_counts=True)
     restored = transforms.zeroing.lift(sol, zeroed)
 
     np.testing.assert_allclose(restored.bitstrings, sol.bitstrings, rtol=0, strict=True)
+    check.is_true(restored.check_consistency(instance=zeroed, throw=True))
 
 
 def test_save_load_roundtrips_zeroing_state() -> None:
@@ -184,6 +193,7 @@ def test_save_load_roundtrips_zeroing_state() -> None:
     # Instance.save/load.
     instance = non_bipartisable_negative_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     buffer = io.BytesIO()
     zeroed.save(buffer)
@@ -203,6 +213,7 @@ def test_load_of_saved_zeroing_instance_can_be_lifted() -> None:
     # _parent_instance and zeroed_edges to be restored correctly.
     instance = non_bipartisable_negative_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     buffer = io.BytesIO()
     zeroed.save(buffer)
@@ -212,7 +223,7 @@ def test_load_of_saved_zeroing_instance_can_be_lifted() -> None:
     sol = Solution(
         bitstrings=bitstrings.from_strings(["1111", "0101"]),
         counts=np.asarray([3, 2], dtype=np.int64),
-    )
+    ).update(zeroed)
     restored = transforms.zeroing.lift(sol, loaded)
     expected = transforms.zeroing.lift(sol, zeroed)
 
@@ -220,6 +231,7 @@ def test_load_of_saved_zeroing_instance_can_be_lifted() -> None:
     np.testing.assert_allclose(restored.costs, expected.costs, strict=True)
     np.testing.assert_allclose(restored.counts, expected.counts, rtol=0, strict=True)
     np.testing.assert_allclose(restored.probabilities, expected.probabilities, strict=True)
+    check.is_true(restored.check_consistency(instance=instance, throw=True))
 
 
 def test_save_load_roundtrips_zeroing_over_negative_bitflip_parent() -> None:
@@ -231,6 +243,7 @@ def test_save_load_roundtrips_zeroing_over_negative_bitflip_parent() -> None:
     instance = non_bipartisable_negative_qubo_for_bitflip()
     flipped_parent = transforms.negative_bitflip.apply(instance)
     zeroed = transforms.zeroing.apply(flipped_parent)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     buffer = io.BytesIO()
     zeroed.save(buffer)
@@ -253,6 +266,7 @@ def test_base_instance_load_dispatches_to_zeroing_instance() -> None:
     # plain base Instance.
     instance = non_bipartisable_negative_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     buffer = io.BytesIO()
     zeroed.save(buffer)
@@ -284,13 +298,165 @@ def test_apply_does_not_alias_the_parent_instance() -> None:
     # against, or costs silently drift from the true pre-zeroing objective.
     instance = non_bipartisable_negative_qubo()
     zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
     instance._matrix.fill(0.0)
 
     sol = Solution(
-        bitstrings=bitstrings.from_strings(["1111"]), counts=np.asarray([1], dtype=np.int64)
-    )
+        bitstrings=bitstrings.from_strings(["1111"]),
+    ).update(zeroed, unit_counts=True)
     restored = transforms.zeroing.lift(sol, zeroed)
 
     check.not_equal(restored[0].cost, 0.0)
-    check.almost_equal(restored[0].cost, zeroed._parent_instance.cost(sol[0].bitstring))
+    check.is_true(restored.check_consistency(instance=zeroed._parent_instance, throw=True))
+
+
+def test_absorb_moves_removed_coefficients_onto_the_diagonal() -> None:
+    instance = non_bipartisable_negative_qubo()
+
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    # Negative pairs (0,1), (1,2), (2,3), each -2: Q_ii += Q_ij at both endpoints.
+    expected = np.asarray(
+        [
+            [-2.0, 0.0, 1.0, 1.0],
+            [0.0, -4.0, 0.0, 1.0],
+            [1.0, 0.0, -4.0, 0.0],
+            [1.0, 1.0, 0.0, -2.0],
+        ]
+    )
+    np.testing.assert_allclose(absorbed.matrix, expected, strict=True)
+    check.is_false(_has_negative_offdiagonal(absorbed.matrix))
+    # The removed coefficients are recorded exactly as with plain zeroing.
+    zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
+    np.testing.assert_allclose(absorbed.negative_matrix, zeroed.negative_matrix, strict=True)
+
+
+@pytest.mark.parametrize("seed", [2091213853, 2396264088, 1903182387, 3703400358, 3743456871])
+def test_absorbed_cost_is_exact_when_negatively_coupled_bits_agree(seed: int) -> None:
+    # For every x: cost_absorbed(x) = cost(x) + sum_{i<j, Q_ij<0} Q_ij * [x_i != x_j].
+    n = 6
+    rng = numpy_rng(seed)
+    instance = Instance(rng.standard_normal((n, n)), symmetrize=True)
+
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    check.is_false(_has_negative_offdiagonal(absorbed.matrix))
+    edges = absorbed.zeroed_edges.tolist()
+    for bits in itertools.product([0, 1], repeat=n):
+        x = np.asarray(bits, dtype=np.int8)
+        penalty = sum(instance.matrix[i, j] for i, j in edges if x[i] != x[j])
+        check.almost_equal(absorbed.cost(x), instance.cost(x) + penalty, abs=1e-9)
+
+
+def test_absorbed_cost_lower_bounds_the_original_cost() -> None:
+    instance = non_bipartisable_negative_qubo()
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    for bits in itertools.product([0, 1], repeat=instance.size):
+        x = np.asarray(bits, dtype=np.int8)
+        check.less_equal(absorbed.cost(x), instance.cost(x) + 1e-9)
+
+
+def test_zeroed_cost_upper_bounds_the_original_cost() -> None:
+    instance = non_bipartisable_negative_qubo()
+    zeroed = transforms.zeroing.apply(instance)
+    check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
+
+    for bits in itertools.product([0, 1], repeat=instance.size):
+        x = np.asarray(bits, dtype=np.int8)
+        check.greater_equal(zeroed.cost(x), instance.cost(x) - 1e-9)
+
+
+def test_absorb_adds_to_an_existing_diagonal() -> None:
+    instance = Instance(np.asarray([[-1.0, -2.0], [-2.0, 3.0]]))
+
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    expected = np.asarray([[-3.0, 0.0], [0.0, 1.0]])
+    np.testing.assert_allclose(absorbed.matrix, expected, strict=True)
+
+
+def test_absorb_sums_every_removed_coefficient_of_a_row() -> None:
+    # Variable 0 is negatively coupled to all the others.
+    instance = Instance(
+        np.asarray(
+            [
+                [0.0, -1.0, -2.0, -3.0],
+                [-1.0, 0.0, 1.0, 1.0],
+                [-2.0, 1.0, 0.0, 1.0],
+                [-3.0, 1.0, 1.0, 0.0],
+            ]
+        )
+    )
+
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    expected = np.asarray(
+        [
+            [-6.0, 0.0, 0.0, 0.0],
+            [0.0, -1.0, 1.0, 1.0],
+            [0.0, 1.0, -2.0, 1.0],
+            [0.0, 1.0, 1.0, -3.0],
+        ]
+    )
+    np.testing.assert_allclose(absorbed.matrix, expected, strict=True)
+
+
+def test_absorb_of_an_empty_instance() -> None:
+    instance = Instance(np.zeros((0, 0)))
+
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    check.equal(absorbed.matrix.shape, (0, 0))
+    check.equal(absorbed.zeroed_edges.shape, (0, 2))
+
+
+@pytest.mark.parametrize("strategy", ["drop", "absorb"])
+def test_save_load_roundtrips_the_metadata(strategy: Literal["drop", "absorb"]) -> None:
+    instance = non_bipartisable_negative_qubo()
+    zeroed = transforms.zeroing.apply(instance, strategy=strategy)
+
+    buffer = io.BytesIO()
+    zeroed.save(buffer)
+    buffer.seek(0)
+    loaded = transforms.zeroing.Instance.load(buffer)
+
+    check.equal(loaded._metadata, zeroed._metadata)
+    np.testing.assert_allclose(loaded.matrix, zeroed.matrix, strict=True)
+
+
+def test_apply_rejects_an_unknown_strategy() -> None:
+    with pytest.raises(ValueError, match="Unknown zeroing strategy 'shift'"):
+        transforms.zeroing.apply(positive_qubo(), strategy="shift")  # type: ignore[arg-type]
+
+
+def test_absorb_is_a_no_op_when_nothing_to_zero() -> None:
+    instance = positive_qubo()
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    np.testing.assert_allclose(absorbed.matrix, instance.matrix, strict=True)
+
+
+def test_lift_of_absorbed_solution_uses_the_original_costs() -> None:
+    instance = non_bipartisable_negative_qubo()
+    absorbed = transforms.zeroing.apply(instance, strategy="absorb")
+    check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
+
+    # Sorted by absorbed cost (-8 < -6), but the original costs are -4 and -6.
+    sol = Solution(
+        bitstrings=bitstrings.from_strings(["0110", "1111"]),
+    ).update(absorbed, unit_counts=True)
+    restored = transforms.zeroing.lift(sol, absorbed)
+
+    expected = bitstrings.from_strings(["1111", "0110"])
+    np.testing.assert_array_equal(restored.bitstrings, expected)
+    check.is_true(restored.check_consistency(instance=instance, throw=True))

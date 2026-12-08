@@ -12,7 +12,10 @@ the problem is not fully bipartisable. Quantum (Rydberg) solvers cannot embed
 such coefficients, so this module offers a last-resort approximation:
 [`apply`][] sets every remaining negative
 off-diagonal coefficient to zero and records which positions were zeroed in a
-zeroing [`Instance`][qubosolver.transforms.zeroing.Instance].
+zeroing [`Instance`][qubosolver.transforms.zeroing.Instance]. With
+``strategy="absorb"``, each removed coefficient is instead absorbed into the diagonal
+of both of its variables, which keeps the objective exact whenever the two variables
+take the same value.
 
 ```python
 from qubosolver.transforms import negative_bitflip, zeroing
@@ -21,13 +24,16 @@ reduced_instance = negative_bitflip.apply(instance, time_limit_s=60.0)
 # drop any negative coefficient bit flips could not remove
 zeroed_instance = zeroing.apply(reduced_instance)
 print(zeroed_instance.zeroed_edges)       # (N, 2) array of zeroed (i, j) index pairs
+# or move each removed coefficient onto the diagonal of its two variables
+absorbed_instance = zeroing.apply(reduced_instance, strategy="absorb")
 ```
 """
 
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -49,7 +55,9 @@ class Instance(qubosolver.Instance):
     removed negative coefficients ([`negative_matrix`][]) rather than a single
     flag.  Because the QUBO matrix is symmetric, each zeroed interaction appears
     twice in [`negative_matrix`][] but once in
-    [`zeroed_edges`][].
+    [`zeroed_edges`][].  When created with ``strategy="absorb"``, the diagonal
+    of the matrix also differs from the parent's: each removed coefficient was added to
+    the diagonal entries of both of its variables.
     """
 
     def __init__(self, parent_instance: qubosolver.Instance) -> None:
@@ -63,6 +71,10 @@ class Instance(qubosolver.Instance):
         self.negative_matrix: NDArray[np.float64] = np.zeros_like(self._matrix)
         """Matrix of removed negative coefficients: same (symmetric) shape as the
         QUBO matrix, holding the original values at zeroed positions and 0 elsewhere."""
+        # How the transform was applied, as JSON-serializable values keyed by transform
+        # name, e.g. ``{"zeroing": {"strategy": "absorb"}}``. Could move to the base
+        # Instance if other transforms need to record their options too.
+        self._metadata: dict[str, Any] = {}
 
     def lift(self, solution: Solution, *, recursive: bool = True) -> Solution:
         """Map a solution of this instance back onto the original problem.
@@ -90,10 +102,11 @@ class Instance(qubosolver.Instance):
         return self._parent_instance.lift(parent_solution)
 
     def _write_body(self, f: Stream[bytes]) -> None:
-        """Write the matrix, removed-coefficients matrix, and parent instance to `f`."""
+        """Write the matrix, removed-coefficients matrix, metadata and parent instance."""
         super()._write_body(f)
 
         io_utils.save_array(f, self.negative_matrix)
+        io_utils.save_string(f, json.dumps(self._metadata))
 
         self._parent_instance.save(f)
 
@@ -103,6 +116,7 @@ class Instance(qubosolver.Instance):
         instance = Instance(qubosolver.Instance._read_body(f))
 
         instance.negative_matrix = io_utils.load_array(f)
+        instance._metadata = json.loads(io_utils.load_string(f))
 
         instance._parent_instance = qubosolver.Instance.load(f)
         return instance
@@ -118,22 +132,42 @@ class Instance(qubosolver.Instance):
         return np.argwhere(upper).astype(np.int64)
 
 
-def apply(instance: qubosolver.Instance) -> Instance:
+def apply(
+    instance: qubosolver.Instance, *, strategy: Literal["drop", "absorb"] = "drop"
+) -> Instance:
     """Set remaining negative off-diagonal coefficients to zero.
 
     Approximates the QUBO by dropping any negative off-diagonal coefficient that
-    bit flips could not remove, so a quantum solver can embed it.  Returns a
+    bit flips could not remove, so a quantum solver can embed it.
+
+    With ``strategy="absorb"``, each removed ``Q_ij < 0`` is added to both ``Q_ii`` and
+    ``Q_jj`` instead of being discarded.  Since
+    ``2 Q_ij x_i x_j = Q_ij (x_i + x_j) - Q_ij (x_i - x_j)^2``, absorption keeps the
+    first term: it is exact when ``x_i == x_j`` and lowers the cost by ``|Q_ij|``
+    otherwise.  The zeroed cost is thus a lower bound of the original cost with
+    ``"absorb"``, and an upper bound with ``"drop"``, since the removed coefficients
+    are negative.  Returns a
     [`Instance`][qubosolver.transforms.zeroing.Instance] whose
     [`negative_matrix`][qubosolver.transforms.zeroing.Instance.negative_matrix]
     holds the removed coefficients (an all-zero matrix when nothing was zeroed).
 
     Args:
         instance: The QUBO instance to zero.
+        strategy: What to do with each removed coefficient: ``"drop"`` (default)
+            discards it, ``"absorb"`` adds it to the diagonal of both of its variables.
 
     Returns:
         A zeroing instance.
+
+    Raises:
+        ValueError: If `strategy` is unknown.
     """
+    if strategy not in ("drop", "absorb"):
+        msg = f"Unknown zeroing strategy {strategy!r}."
+        raise ValueError(msg)
+
     zeroed_instance = Instance(instance)
+    zeroed_instance._metadata["zeroing"] = {"strategy": strategy}
 
     Q = instance.matrix
     n = Q.shape[0]
@@ -142,6 +176,11 @@ def apply(instance: qubosolver.Instance) -> Instance:
 
     zeroed_instance.negative_matrix[negative_mask] = Q[negative_mask]
     zeroed_instance._matrix[negative_mask] = 0.0
+    if strategy == "absorb":
+        # negative_matrix holds both Q_ij and Q_ji (up to the symmetry tolerance of
+        # Instance), so each row sum adds Q_ij once per endpoint.
+        diagonal = np.diag_indices(n)
+        zeroed_instance._matrix[diagonal] += zeroed_instance.negative_matrix.sum(axis=1)
 
     return zeroed_instance
 
@@ -149,7 +188,8 @@ def apply(instance: qubosolver.Instance) -> Instance:
 def lift(zeroed_solution: Solution, zeroed_instance: Instance) -> Solution:
     """Map a solution of the zeroed QUBO back onto the pre-zeroing problem.
 
-    Zeroing only drops coefficients; it does not rename or remove variables, so
+    Zeroing only changes coefficients (dropping them, or with ``strategy="absorb"``
+    moving them onto the diagonal); it does not rename or remove variables, so
     the bitstrings themselves are kept.  Costs are recomputed against the
     pre-zeroing matrix (``_parent_instance``) so they reflect the true, non-
     approximated objective rather than the zeroed one, and the candidates are
