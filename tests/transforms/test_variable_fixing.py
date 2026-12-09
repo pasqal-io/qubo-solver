@@ -243,7 +243,7 @@ def test_hansen_fixing_of_a_lower_tie_needs_a_symmetrized_instance(
     fixed = hansen_fixing(instance, strategy=strategy)
 
     check.not_equal(fixed.get(0), 0)
-    reduced = transforms.variable_fixing.apply(instance, (lambda _: fixed,))
+    reduced = transforms.variable_fixing.apply(instance, rules=(lambda _: fixed,))
     reduced_solution = solving.brute_force.solve(reduced)
     solution = reduced.lift(reduced_solution)
     bf_solution = solving.brute_force.solve(instance)
@@ -267,7 +267,7 @@ def test_hansen_fixing_of_a_positive_lower_bound_needs_a_symmetrized_instance(
     fixed = hansen_fixing(instance, strategy=strategy)
 
     check.not_equal(fixed.get(0), 0)
-    reduced = transforms.variable_fixing.apply(instance, (lambda _: fixed,))
+    reduced = transforms.variable_fixing.apply(instance, rules=(lambda _: fixed,))
     reduced_solution = solving.brute_force.solve(reduced)
     solution = reduced.lift(reduced_solution)
     bf_solution = solving.brute_force.solve(instance)
@@ -437,7 +437,7 @@ def test_apply_recursively_aggressive_solves_a_chain_of_ties() -> None:
     instance = Instance(np.asarray([[0.0, 0.0, 3.0], [0.0, 0.0, -2.0], [3.0, -2.0, 1.0]]))
 
     rule = functools.partial(hansen_fixing, strategy="aggressive")
-    reduced = transforms.variable_fixing.apply_recursively(instance, (rule,))
+    reduced = transforms.variable_fixing.apply_recursively(instance, rules=(rule,))
 
     check.equal(reduced.size, 0)
     check.equal(hansen_fixing(instance), {})
@@ -453,7 +453,7 @@ def test_apply_recursively_aggressive_keeps_an_optimum(seed: int) -> None:
         Q = scale * rng.integers(-2, 3, (size, size)).astype(np.float64)
         instance = Instance(Q, symmetrize=True)
 
-        reduced = transforms.variable_fixing.apply_recursively(instance, (rule,))
+        reduced = transforms.variable_fixing.apply_recursively(instance, rules=(rule,))
         reduced_solution = solving.brute_force.solve(reduced)
         solution = reduced.lift(reduced_solution)
         bf_solution = solving.brute_force.solve(instance)
@@ -608,7 +608,7 @@ def test_apply_recursively_with_a_wrapped_rule_only_fixes_to_zero() -> None:
         transforms.variable_fixing.apply_recursively(fixable_qubo()).fixed_history,
         [{0: 0}, {3: 1, 4: 1}],
     )
-    reduced = transforms.variable_fixing.apply_recursively(fixable_qubo(), (zeros_only,))
+    reduced = transforms.variable_fixing.apply_recursively(fixable_qubo(), rules=(zeros_only,))
     check.equal(reduced.fixed_history, [{0: 0}])
 
 
@@ -864,7 +864,7 @@ def test_apply_rejects_out_of_range_indices(fixed: dict[int, int]) -> None:
     matrix = instance.matrix.copy()
 
     with pytest.raises(ValueError, match="outside range"):
-        transforms.variable_fixing.apply(instance, (lambda _: fixed,), inplace=True)
+        transforms.variable_fixing.apply(instance, rules=(lambda _: fixed,), inplace=True)
     np.testing.assert_allclose(instance.matrix, matrix, strict=True)
     check.equal(instance.fixed_history, [])
 
@@ -872,7 +872,7 @@ def test_apply_rejects_out_of_range_indices(fixed: dict[int, int]) -> None:
 def test_apply_recursively_rejects_only_out_of_range_indices() -> None:
     # Used to loop forever: each pass appended an empty dict to the history.
     with pytest.raises(ValueError, match="outside range"):
-        transforms.variable_fixing.apply_recursively(fixable_qubo(), (lambda _: {7: 1},))
+        transforms.variable_fixing.apply_recursively(fixable_qubo(), rules=(lambda _: {7: 1},))
 
 
 def test_fixed_history_is_a_copy() -> None:

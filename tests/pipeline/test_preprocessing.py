@@ -88,7 +88,7 @@ def test_apply_rule() -> None:
     )
     qubo = Instance(Q)
     reduced_qubo = transforms.variable_fixing.apply(
-        qubo, [transforms.variable_fixing.hansen_fixing]
+        qubo, rules=[transforms.variable_fixing.hansen_fixing]
     )
 
     expected_coefficients = np.asarray([[22, 20], [20, 6]], dtype=np.float64)

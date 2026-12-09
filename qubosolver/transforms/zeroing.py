@@ -20,7 +20,7 @@ take the same value.
 ```python
 from qubosolver.transforms import negative_bitflip, zeroing
 
-reduced_instance = negative_bitflip.apply(instance, time_limit_s=60.0)
+reduced_instance = negative_bitflip.apply(instance, time_limit=60.0)
 # drop any negative coefficient bit flips could not remove
 zeroed_instance = zeroing.apply(reduced_instance)
 print(zeroed_instance.zeroed_edges)       # (N, 2) array of zeroed (i, j) index pairs

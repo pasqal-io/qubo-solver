@@ -160,7 +160,7 @@ Q_hard = Instance(
 )
 
 reduced_hard = transforms.negative_bitflip.apply(
-    Q_hard, time_limit_s=60.0, rng=numpy_rng(223130196)
+    Q_hard, time_limit=60.0, rng=numpy_rng(223130196)
 )
 
 print(f"Flip vector: {reduced_hard.flips}")
@@ -200,7 +200,7 @@ Q_hard = Instance(
 )
 
 reduced_hard = transforms.negative_bitflip.apply(
-    Q_hard, time_limit_s=60.0, rng=numpy_rng(223130196)
+    Q_hard, time_limit=60.0, rng=numpy_rng(223130196)
 )
 zeroed_hard = transforms.zeroing.apply(reduced_hard)
 

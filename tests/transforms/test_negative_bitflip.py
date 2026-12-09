@@ -373,8 +373,8 @@ def test_apply_rejects_unknown_method(has_negative_offdiagonal: bool) -> None:
 
 def test_solve_bitflip_returns_trivial_solution() -> None:
     instance, _ = bipartisable_negative_qubo()
-    # Every off-diagonal coefficient is below `eps`, so no flip is needed.
-    solution = _solve_bitflip(instance, method="local_search", time_limit=1.0, eps=10.0, rng=None)
+    # Every off-diagonal coefficient is below `atol`, so no flip is needed.
+    solution = _solve_bitflip(instance, method="local_search", time_limit=1.0, atol=10.0, rng=None)
     check.equal(solution[0].string, "0000")
 
 

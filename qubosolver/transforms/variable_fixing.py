@@ -289,18 +289,18 @@ def _reduce_qubo(
 
 def apply(
     instance: qubosolver.Instance,
-    fixation_rules: Sequence[Rule] = (hansen_fixing,),
     *,
+    rules: Sequence[Rule] = (hansen_fixing,),
     inplace: bool = False,
 ) -> Instance:
     """Apply each fixation rule once and reduce the QUBO matrix accordingly.
 
-    Each rule in `fixation_rules` is called in order; variables it identifies
+    Each rule in `rules` is called in order; variables it identifies
     are immediately fixed and the matrix is reduced before the next rule runs.
 
     Args:
         instance: The QUBO instance to reduce.
-        fixation_rules: Ordered sequence of [`Rule`][] callables.
+        rules: Ordered sequence of [`Rule`][] callables.
         inplace: If ``False`` (default), wraps `instance` in a new
             variable-fixing [`Instance`][] before modifying it.
 
@@ -315,7 +315,7 @@ def apply(
 
     instance = instance.variable_fixing
 
-    for rule in fixation_rules:
+    for rule in rules:
         fixed = rule(instance)
         _reduce_qubo(instance, fixed, inplace=True)
 
@@ -327,8 +327,8 @@ def apply(
 
 def apply_recursively(
     instance: qubosolver.Instance,
-    fixation_rules: Sequence[Rule] = (hansen_fixing,),
     *,
+    rules: Sequence[Rule] = (hansen_fixing,),
     inplace: bool = False,
 ) -> Instance:
     """Apply fixation rules repeatedly until no further variables can be fixed.
@@ -338,7 +338,7 @@ def apply_recursively(
 
     Args:
         instance: The QUBO instance to reduce.
-        fixation_rules: Ordered sequence of [`Rule`][] callables.
+        rules: Ordered sequence of [`Rule`][] callables.
         inplace: If ``False`` (default), wraps `instance` in a new
             variable-fixing [`Instance`][] before modifying it.
 
@@ -355,7 +355,7 @@ def apply_recursively(
 
     while True:
         prev_n_fixations = len(instance._fixed_history)
-        apply(instance, fixation_rules, inplace=True)
+        apply(instance, rules=rules, inplace=True)
         n_fixations = len(instance._fixed_history)
         assert n_fixations >= prev_n_fixations  # nosec B101
         if n_fixations == prev_n_fixations:
