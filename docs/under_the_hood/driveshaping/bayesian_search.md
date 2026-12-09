@@ -84,7 +84,7 @@ solution, drive = solving.drive_bayesian_search.solve(
     register,
     backend=LocalEmulator(),
     device=device,
-    config=solving.drive_bayesian_search.Config(n_evaluations=25),
+    config=solving.drive_bayesian_search.Config(num_evaluations=25),
 )
 print(solution)
 ```

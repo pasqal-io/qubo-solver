@@ -170,7 +170,7 @@ def test_quantum_solve(
             backend=emulator,
             device=device,
             dmm=False,
-            config=solving.drive_bayesian_search.Config(n_evaluations=11),
+            config=solving.drive_bayesian_search.Config(num_evaluations=11),
             rng=numpy_rng(seed),
         )
     else:  # no cov

@@ -86,7 +86,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
     print(f"All expected optimal bitstrings: {[s.string for s in expected_optimal_solutions]}")
     print(f"Number of expected optimal solutions: {len(expected_optimal_solutions)}\n")
 
-    config = solving.drive_bayesian_search.Config(n_evaluations=11)
+    config = solving.drive_bayesian_search.Config(num_evaluations=11)
     if use_probability_based_objective:
         config.objective_fn = probability_based_ojective
 
@@ -158,7 +158,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
     print(f"All expected optimal bitstrings: {[s.bitstring for s in expected_optimal_solutions]}")
     print(f"Number of expected optimal solutions: {len(expected_optimal_solutions)}\n")
 
-    config = solving.drive_bayesian_search.Config(n_evaluations=20)
+    config = solving.drive_bayesian_search.Config(num_evaluations=20)
     if use_probability_based_objective:
         config.objective_fn = probability_based_ojective
 
@@ -217,7 +217,7 @@ def test_errors(raise_exception: bool) -> None:
     mock_error = MagicMock(wraps=error)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
         objective_fn=mock_error,
     )
 
@@ -252,7 +252,7 @@ def test_callback_fn() -> None:
     def callback(info: solving.drive_bayesian_search._CallbackInfo) -> None:
         seen.append(info)
 
-    bs_config = solving.drive_bayesian_search.Config(n_evaluations=11)
+    bs_config = solving.drive_bayesian_search.Config(num_evaluations=11)
     bs_config._callback_fn = callback
 
     solving.drive_bayesian_search.solve(
@@ -281,7 +281,7 @@ def test_failed_simulation() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
     )
 
     with patch("qoolqit.QuantumProgram.compile_to", side_effect=RuntimeError()):
@@ -308,7 +308,7 @@ def test_failed_simulation_2() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
     )
     with patch(
         "qubosolver.solving.drive_bayesian_search._run_simulation",
@@ -338,7 +338,7 @@ def test_failed_skopt() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
     )
 
     with patch("qubosolver.solving.drive_bayesian_search.gp_minimize", return_value=None):
@@ -390,7 +390,7 @@ def test_dmm_requested_on_device_without_dmm(caplog: pytest.LogCaptureFixture) -
             backend=LocalEmulator(),
             device=AnalogDevice(),
             dmm=True,
-            config=solving.drive_bayesian_search.Config(n_evaluations=11),
+            config=solving.drive_bayesian_search.Config(num_evaluations=11),
         )
 
     check.is_none(drive.dmm)

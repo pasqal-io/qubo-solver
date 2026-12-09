@@ -29,8 +29,8 @@ logger = logging.getLogger(__name__)
 def build_drive(  # noqa: PLR0915
     instance: Instance,
     register: qoolqit.Register,
-    *,
     device: qoolqit.Device,
+    *,
     dmm: bool = True,
     kappa: float = 1.0,
 ) -> qoolqit.Drive:

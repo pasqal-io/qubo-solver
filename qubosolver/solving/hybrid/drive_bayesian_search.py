@@ -68,7 +68,7 @@ class Config:
             three interior knots, each normalized in `[0, 1]`.
         initial_detuning_knots: Initial guess for the detuning waveform's
             three knots, each normalized in `[-1, 1]`.
-        n_evaluations: Number of Bayesian optimization evaluations.
+        num_evaluations: Number of Bayesian optimization evaluations.
         objective_fn: Function to minimize: takes a [`Solution`][] and returns a number.
             Defaults to the minimum cost among the sampled bitstrings; override to
             minimize something else, e.g. the average cost.
@@ -78,7 +78,7 @@ class Config:
 
     initial_amplitude_knots: list[float] = field(default_factory=lambda: [0.5, 0.9, 0.5])
     initial_detuning_knots: list[float] = field(default_factory=lambda: [-0.8, 0.0, 0.8])
-    n_evaluations: int = 20
+    num_evaluations: int = 20
     objective_fn: Callable[[Solution], float] = _default_objective
     _callback_fn: Callable[[_CallbackInfo], None] = field(
         default_factory=lambda: lambda _data: None, init=False
@@ -232,9 +232,9 @@ def _run_simulation(  # noqa: PLR0913
 def solve(  # noqa: PLR0913
     instance: Instance,
     register: qoolqit.Register,
-    *,
-    backend: protocols.Backend,
     device: qoolqit.Device,
+    backend: protocols.Backend,
+    *,
     dmm: bool = True,
     config: Config | None = None,
     rng: np.random.Generator | None = None,
@@ -251,8 +251,8 @@ def solve(  # noqa: PLR0913
     Args:
         instance: The QUBO [`Instance`][] to solve.
         register: The physical atom register.
-        backend: Execution backend for running simulations during optimization.
         device: Target quantum device.
+        backend: Execution backend for running simulations during optimization.
         dmm: Whether to use the Detuning Map Modulator.
         config: Optimization parameters, including the initial waveform knots,
             number of evaluations, and objective function.
@@ -332,7 +332,7 @@ def solve(  # noqa: PLR0913
         objective,
         bounds,
         x0=initial_params,
-        n_calls=config.n_evaluations,
+        n_calls=config.num_evaluations,
         random_state=random_state,
     )
 
