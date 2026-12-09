@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import copy
 import io
 from unittest.mock import Mock
 
@@ -901,14 +900,14 @@ def test_count_once_then_update_on_empty_solution(instance: Instance) -> None:
     check.equal(solution.probabilities.size, 0)
 
 
-def test_deepcopy_is_independent_of_original() -> None:
+def test_copy_is_independent_of_original() -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
         probabilities=np.asarray([0.75, 0.25]),
     )
-    cloned = copy.deepcopy(solution)
+    cloned = solution.copy()
 
     cloned.bitstrings[0, 0] = 0
     cloned.costs[0] = 999.0

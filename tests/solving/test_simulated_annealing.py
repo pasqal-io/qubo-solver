@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import copy
 import inspect
 from typing import assert_type, get_overloads
 
@@ -158,7 +157,7 @@ def test_simulated_annealing_costs_match_bitstrings(instance: Instance, vectoriz
         vectorized=vectorized,
     )
 
-    true_solution = copy.deepcopy(solution)._compute_costs(instance.matrix)
+    true_solution = solution.copy()._compute_costs(instance.matrix)
 
     np.testing.assert_allclose(solution.costs, true_solution.costs, strict=True)
     np.testing.assert_allclose(

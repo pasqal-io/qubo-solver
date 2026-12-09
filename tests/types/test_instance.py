@@ -57,6 +57,25 @@ def test_len_matches_size() -> None:
     check.is_true(bool(qi))
 
 
+def test_copy_is_independent_of_original() -> None:
+    instance = Instance(np.eye(2))
+    cloned = instance.copy()
+
+    cloned.matrix[0, 0] = 5.0
+
+    np.testing.assert_array_equal(instance.matrix, np.eye(2), strict=True)
+
+
+def test_copy_keeps_the_subclass_and_its_state() -> None:
+    parent = Instance(np.asarray([[-1.0, 2.0], [2.0, -3.0]]))
+    zeroed = transforms.zeroing.Instance(parent)
+    cloned = zeroed.copy()
+
+    check.is_instance(cloned, transforms.zeroing.Instance)
+    check.is_not(cloned._parent_instance, zeroed._parent_instance)
+    np.testing.assert_array_equal(cloned.matrix, zeroed.matrix, strict=True)
+
+
 def test_len_zero_is_falsy() -> None:
     qi = Instance(np.zeros((0, 0)))
     check.equal(len(qi), 0)

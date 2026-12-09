@@ -23,7 +23,6 @@ from __future__ import annotations
 import itertools
 import logging
 import time
-from copy import deepcopy
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -361,7 +360,7 @@ def solve(  # noqa: PLR0913
             logger.warning(
                 "iterative_bitflip_local_search: rng is ignored when starts are given explicitly."
             )
-        solution = deepcopy(starts)
+        solution = starts.copy()
 
     # If there are no bitstrings, return the solution unchanged.
     if not solution:

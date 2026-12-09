@@ -158,7 +158,7 @@ class Instance(qubosolver.Instance):
         super().__init__(
             parent_instance.matrix.copy(),
         )
-        self._parent_instance = copy.deepcopy(parent_instance)
+        self._parent_instance = parent_instance.copy()
         self._fixed_history: list[dict[int, int]] = []
 
     @property
@@ -391,7 +391,7 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
     assert len(fixed) + reduced_solution.num_variables == parent_size  # nosec B101
 
     if not fixed:
-        return copy.deepcopy(reduced_solution)
+        return reduced_solution.copy()
 
     full = np.zeros((len(reduced_solution), parent_size), dtype=np.int8)
     full[:, list(fixed)] = np.asarray([list(fixed.values())], dtype=np.int8)

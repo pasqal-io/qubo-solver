@@ -13,6 +13,7 @@ extracted from it.
 
 from __future__ import annotations
 
+import copy
 import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, overload
@@ -221,6 +222,10 @@ class Solution:
         """
         for i in range(len(self)):
             yield self[i]
+
+    def copy(self) -> Self:
+        """Return a deep copy of this solution."""
+        return copy.deepcopy(self)
 
     @property
     def num_variables(self) -> int:

@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
-
 import numpy as np
 import pytest_check as check
 
@@ -72,7 +70,7 @@ def test_reduce_qubo() -> None:
         [[-98, 2, 13, 1], [2, -12, 20, 15], [13, 20, -34, 7], [1, 15, 7, -57]], dtype=np.float64
     )
     qubo = Instance(Q)
-    reduced_qubo = deepcopy(qubo)
+    reduced_qubo = qubo.copy()
 
     reduced_qubo = transforms.variable_fixing._reduce_qubo(qubo, {0: 1, 3: 1})
 

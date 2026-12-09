@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import copy
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -37,7 +36,7 @@ def test_tabu_search_costs_match_bitstrings() -> None:
 
     solution = solving.tabu_search.solve(instance, starts=start, max_iter=200)
 
-    true_solution = copy.deepcopy(solution)._compute_costs(instance.matrix)
+    true_solution = solution.copy()._compute_costs(instance.matrix)
 
     np.testing.assert_allclose(solution.costs, true_solution.costs, strict=True)
     np.testing.assert_allclose(

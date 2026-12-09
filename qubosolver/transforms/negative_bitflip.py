@@ -33,7 +33,6 @@ solution = negative_bitflip.lift(flipped_solution, flipped_instance)
 
 from __future__ import annotations
 
-import copy
 import json
 import time
 from dataclasses import dataclass
@@ -250,7 +249,7 @@ class Instance(qubosolver.Instance):
                 A deep copy is kept internally for later reconstruction.
         """
         super().__init__(parent_instance.matrix.copy())
-        self._parent_instance = copy.deepcopy(parent_instance)
+        self._parent_instance = parent_instance.copy()
 
         self.flips: NDArray[np.int8] = np.zeros(parent_instance.size, dtype=np.int8)
         """Flip vector applied to the parent matrix, all-zero until [`apply`][] populates it."""
@@ -390,7 +389,7 @@ def lift(flipped_solution: Solution, flipped_instance: Instance) -> Solution:
     """
     flipped = np.any(flipped_instance.flips != 0)
     if not flipped:
-        return copy.deepcopy(flipped_solution)
+        return flipped_solution.copy()
 
     solution = Solution()
     solution.bitstrings = _apply_bitflips(flipped_solution.bitstrings, flipped_instance.flips)

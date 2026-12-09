@@ -31,7 +31,6 @@ absorbed_instance = zeroing.apply(reduced_instance, strategy="absorb")
 
 from __future__ import annotations
 
-import copy
 import json
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -67,7 +66,7 @@ class Instance(qubosolver.Instance):
             parent_instance: The QUBO instance to extend with zeroing state.
         """
         super().__init__(parent_instance.matrix.copy())
-        self._parent_instance = copy.deepcopy(parent_instance)
+        self._parent_instance = parent_instance.copy()
         self.negative_matrix: NDArray[np.float64] = np.zeros_like(self._matrix)
         """Matrix of removed negative coefficients: same (symmetric) shape as the
         QUBO matrix, holding the original values at zeroed positions and 0 elsewhere."""
@@ -205,7 +204,7 @@ def lift(zeroed_solution: Solution, zeroed_instance: Instance) -> Solution:
             sorted by ascending cost.
     """
     if not zeroed_instance.zeroed_edges.size:
-        return copy.deepcopy(zeroed_solution)
+        return zeroed_solution.copy()
 
     solution = Solution()
     solution.bitstrings = zeroed_solution.bitstrings
