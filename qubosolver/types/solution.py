@@ -740,15 +740,17 @@ class Solution:
     ) -> Solution:
         """Build a solution of independent uniformly random bitstrings.
 
-        Only `bitstrings` is set, e.g. to use as solver starts. Chain
-        [`count_once`][qubosolver.types.solution.Solution.count_once] and
-        [`update`][qubosolver.types.solution.Solution.update] to get a
-        consistent solution.
+        Each bitstring counts once, so the result can be used directly as
+        solver starts. Costs and probabilities are not set, and the same
+        bitstring can be drawn more than once. Chain
+        [`update`][qubosolver.types.solution.Solution.update] and
+        [`deduplicate`][qubosolver.types.solution.Solution.deduplicate] to get
+        a consistent solution.
 
         Example:
             ```python
             starts = Solution.random(instance.size, 5, rng=numpy_rng(15))
-            solution = Solution.random(instance.size, 5).count_once().update(instance)
+            solution = Solution.random(instance.size, 5).update(instance).deduplicate()
             ```
 
         Args:
@@ -757,6 +759,7 @@ class Solution:
             rng: NumPy random number generator controlling the sampling.
 
         Returns:
-            A `Solution` holding `num_candidates` random bitstrings.
+            A `Solution` holding `num_candidates` random bitstrings, each
+                counted once.
         """
         return Solution(bitstrings=bitstrings.rand(length, num_candidates, rng=rng)).count_once()

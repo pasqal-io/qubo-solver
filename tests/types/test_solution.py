@@ -1021,19 +1021,19 @@ def test_zeros_length_zero() -> None:
     check.equal(solution[0].string, "")
 
 
-def test_random_sets_only_bitstrings() -> None:
+def test_random_counts_each_bitstring_once() -> None:
     solution = Solution.random(3, 4, rng=numpy_rng(4712))
 
     expected = bitstrings.rand(3, 4, rng=numpy_rng(4712))
     np.testing.assert_array_equal(solution.bitstrings, expected, strict=True)
+    np.testing.assert_array_equal(solution.counts, np.ones(4, dtype=np.int64), strict=True)
     check.equal(solution.costs.size, 0)
-    check.equal(solution.counts.size, 0)
     check.equal(solution.probabilities.size, 0)
 
 
-def test_random_then_count_once_and_update_is_valid(instance: Instance) -> None:
+def test_random_then_update_and_deduplicate_is_valid(instance: Instance) -> None:
     solution = Solution.random(instance.size, 6, rng=numpy_rng(8093))
-    solution.count_once().update(instance)
+    solution.update(instance).deduplicate()
     _assert_valid(solution, instance)
 
 
