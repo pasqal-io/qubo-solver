@@ -30,8 +30,6 @@ import numpy as np
 from qubosolver import Instance, Solution, bitstring, bitstrings
 from qubosolver.utils._costs import _flip_deltas
 
-from .random_sampling import solve as random_sampling_solve
-
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
@@ -354,10 +352,10 @@ def solve(  # noqa: PLR0913
 
     Args:
         instance: The instance used to evaluate bitstring costs.
-        starts: Either the [`Solution`][] to refine, or an ``int`` giving
-            the number of uniformly random candidate bitstrings to draw
-            via [`random_sampling.solve`][] with `rng`,
-            which may return fewer than requested after deduplication.
+        starts: Either the [`Solution`][] to refine, one search per row,
+            or an ``int`` giving the number of uniformly random starts to
+            generate with `rng`. Bitstrings reaching the same local minimum
+            sum their counts. Its costs are ignored.
         strategy: Which local-search strategy to use: ``"best_improvement"``,
             ``"first_improvement"``, or ``"greedy_sweep"``.
         max_iterations: For ``"first_improvement"`` and ``"greedy_sweep"``,
@@ -386,7 +384,7 @@ def solve(  # noqa: PLR0913
         raise ValueError(msg)
 
     if isinstance(starts, int):
-        solution = random_sampling_solve(instance, max_bitstrings=starts, rng=rng)
+        solution = Solution.random(starts, instance.size, rng=rng)
     else:
         if rng is not None:
             logger.warning(
@@ -406,7 +404,7 @@ def solve(  # noqa: PLR0913
         raise ValueError(msg)
 
     if instance.size == 0:
-        return Solution.zeros(0, count=len(solution))
+        return Solution.zeros(0, count=int(solution.counts.sum()))
 
     if strategy == "best_improvement":
         # best_improvement is batched over every row at once instead of

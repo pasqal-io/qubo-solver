@@ -151,10 +151,10 @@ def solve(  # noqa: PLR0913
 
     Example:
         Running from explicit bitstrings requires wrapping them in a
-        [`Solution`][]:
+        [`Solution`][] with counts:
 
         ```python
-        starts = Solution(bitstrings=start_bitstrings)
+        starts = Solution(bitstrings=start_bitstrings).count_once()
         solution = solving.simulated_annealing.solve(instance, starts=starts)
         ```
 
@@ -169,9 +169,10 @@ def solve(  # noqa: PLR0913
         instance: The QUBO instance to solve.  Its coefficient matrix is
             symmetrised internally as ``(Q + Qᵀ) / 2``.
         starts: Either a [`Solution`][] whose bitstrings are the starting
-            points, one independent run per row (its costs and counts are
-            ignored), or an ``int`` giving the number of uniformly random
-            starts to generate with `rng`.
+            points, one independent run per row, or an ``int`` giving the
+            number of uniformly random starts to generate with `rng`. A start
+            with count ``c`` stands for ``c`` runs: the counts of its run are
+            multiplied by ``c``. Its costs are ignored.
         merge: When ``True`` (default), merge the per-start results into a
             single [`Solution`][]. When ``False``, return the unmerged list of one
             [`Solution`][] per starting point (same order as `starts`).
@@ -265,10 +266,9 @@ def solve(  # noqa: PLR0913
         raise ValueError(msg)
 
     if instance.size == 0:
-        count = len(starts)
-        return (
-            Solution.zeros(0, count=count) if merge else [Solution.zeros(0) for _ in range(count)]
-        )
+        if merge:
+            return Solution.zeros(0, count=int(starts.counts.sum()))
+        return [Solution.zeros(0, count=int(count)) for count in starts.counts]
 
     runner = _run_vectorized if vectorized else _run_sequential
     solutions = runner(
@@ -282,6 +282,10 @@ def solve(  # noqa: PLR0913
         rng=rng,
         stats=stats,
     )
+
+    # Rescaling every count of a run leaves its probabilities unchanged.
+    for run_solution, count in zip(solutions, starts.counts, strict=True):
+        run_solution.counts = run_solution.counts * count
 
     if merge:
         return Solution.concat(solutions).deduplicate()

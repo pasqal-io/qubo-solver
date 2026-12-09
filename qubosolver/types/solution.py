@@ -761,4 +761,4 @@ class Solution:
         Returns:
             A `Solution` holding `num_candidates` random bitstrings.
         """
-        return Solution(bitstrings=bitstrings.rand(num_candidates, length, rng=rng))
+        return Solution(bitstrings=bitstrings.rand(num_candidates, length, rng=rng)).count_once()

@@ -82,8 +82,8 @@ def test_strategy_selection_improves_solution(
 def test_int_starts_generates_that_many_random_starts() -> None:
     """Passing an int for `starts` must draw that many uniformly random starting bitstrings.
 
-    They are drawn via random_sampling.solve and each is locally optimized, instead of
-    requiring a pre-built Solution.
+    Each is locally optimized and counts once, so the counts of the result sum to the
+    number of starts.
     """
     Q = np.asarray([[-10.0, 1.0], [1.0, -10.0]])
     instance = Instance(Q)
@@ -93,9 +93,9 @@ def test_int_starts_generates_that_many_random_starts() -> None:
     )
 
     check.is_true(result.check_consistency(instance=instance, throw=True))
-    check.less_equal(len(result), 5)
-    for sol in result:
-        check.equal(sol.string, "11")
+    check.equal(len(result), 1)
+    check.equal(result[0].string, "11")
+    check.equal(result[0].count, 5)
 
 
 def test_int_starts_are_reproducible_with_rng() -> None:
@@ -140,6 +140,21 @@ def test_default_starts_is_one_random_start() -> None:
     check.is_true(result.check_consistency(instance=instance, throw=True))
     check.equal(len(result), 1)
     check.equal(result[0].string, "11")
+
+
+@pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement", "greedy_sweep"])
+def test_explicit_starts_without_counts_count_once(
+    strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"],
+) -> None:
+    instance = Instance(np.asarray([[-1.0, 2.0], [2.0, -3.0]]))
+    starts = Solution(bitstrings=np.asarray([[0, 0], [1, 1]], dtype=np.int8))
+
+    result = solving.iterative_bitflip_local_search.solve(
+        instance, starts=starts, strategy=strategy
+    )
+
+    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.equal(int(result.counts.sum()), 2)
 
 
 def test_unknown_strategy_raises() -> None:

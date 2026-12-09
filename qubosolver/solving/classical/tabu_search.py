@@ -50,9 +50,9 @@ def solve(  # noqa: PLR0913, PLR0915
     Args:
         instance: The QUBO instance providing the cost matrix.
         starts: Either a [`Solution`][] whose bitstrings are the starting
-            points, one independent run per row (its costs and counts are
-            ignored), or an ``int`` giving the number of uniformly random
-            starts to generate with `rng`.
+            points, one independent run per row, or an ``int`` giving the
+            number of uniformly random starts to generate with `rng`. Each
+            start weighs its result by its count; its costs are ignored.
         max_iter: Maximum number of search iterations.
         tabu_tenure: Number of iterations a bit-flip move stays tabu.
         max_no_improve: Maximum consecutive iterations without improvement
@@ -86,7 +86,7 @@ def solve(  # noqa: PLR0913, PLR0915
         raise ValueError(msg)
 
     if instance.size == 0:
-        return Solution.zeros(0, count=len(starts))
+        return Solution.zeros(0, count=int(starts.counts.sum()))
 
     Q = instance.matrix
     n = starts.num_variables
@@ -178,7 +178,6 @@ def solve(  # noqa: PLR0913, PLR0915
     solution = Solution(
         bitstrings=np.asarray(x_best, dtype=np.int8),
         costs=f_best,
-        counts=np.ones(n_bitstrings, dtype=np.int64),
-        probabilities=np.full(n_bitstrings, 1.0 / n_bitstrings),
-    )
+        counts=starts.counts,
+    )._compute_probabilities()
     return solution.deduplicate(update=False).update(instance)

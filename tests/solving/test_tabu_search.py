@@ -32,7 +32,7 @@ instance = Instance(
 
 def test_tabu_search_costs_match_bitstrings() -> None:
     """Every reported cost must correspond to x^T Q x of its own bitstring."""
-    start = Solution(bitstrings=np.zeros((3, instance.size), dtype=np.int8))
+    start = Solution(bitstrings=np.zeros((3, instance.size), dtype=np.int8)).count_once()
 
     solution = solving.tabu_search.solve(instance, starts=start, max_iter=200)
 
@@ -50,7 +50,7 @@ def test_tabu_search_stays_consistent_across_refresh_boundary() -> None:
     See `_REFRESH_EVERY` in `tabu_search.py`; this bounds rounding drift. Run past several
     refreshes and check the result is still fully internally consistent.
     """
-    start = Solution(bitstrings=np.zeros((3, instance.size), dtype=np.int8))
+    start = Solution(bitstrings=np.zeros((3, instance.size), dtype=np.int8)).count_once()
 
     solution = solving.tabu_search.solve(instance, starts=start, max_iter=300)
 
@@ -65,7 +65,9 @@ def test_tabu_search_runs_start_from_given_bitstrings() -> None:
     one run per start and zero iterations, the result must equal the inputs
     (after dedup and cost sort), not a repetition of a single start.
     """
-    start = Solution(bitstrings=bitstrings.from_strings(["000000", "111111", "101010", "000000"]))
+    start = Solution(
+        bitstrings=bitstrings.from_strings(["000000", "111111", "101010", "000000"])
+    ).count_once()
 
     solution = solving.tabu_search.solve(instance, starts=start, max_iter=0)
 
@@ -78,7 +80,7 @@ def test_tabu_search_runs_start_from_given_bitstrings() -> None:
 
 
 def test_tabu_search_is_deterministic_given_same_start() -> None:
-    start = Solution(bitstrings=bitstrings.from_strings(["000000", "111111"]))
+    start = Solution(bitstrings=bitstrings.from_strings(["000000", "111111"])).count_once()
 
     solution_a = solving.tabu_search.solve(instance, starts=start, max_iter=100)
     solution_b = solving.tabu_search.solve(instance, starts=start, max_iter=100)
@@ -125,7 +127,7 @@ def test_int_starts_are_reproducible_with_rng() -> None:
 
 def test_rng_with_explicit_starts_logs_a_warning(caplog: pytest.LogCaptureFixture) -> None:
     """Passing `rng` along with explicit starts must warn that `rng` is ignored."""
-    starts = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8))
+    starts = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
 
     with caplog.at_level("WARNING", logger="qubosolver.solving.classical.tabu_search"):
         solving.tabu_search.solve(instance, starts=starts, max_iter=50, rng=numpy_rng())
@@ -158,7 +160,7 @@ def test_tabu_search_never_lets_f_current_go_inf(
     """
     n = 2
     small_instance = Instance(matrix=np.asarray([[-3.0, 1.0], [1.0, -3.0]]))
-    starts = Solution(bitstrings=np.zeros((1, n), dtype=np.int8))
+    starts = Solution(bitstrings=np.zeros((1, n), dtype=np.int8)).count_once()
 
     real_where = np.where
     saw_all_tabu_iteration = False
@@ -200,6 +202,21 @@ def test_tabu_search_empty_starts_returns_empty_solution() -> None:
     solution = solving.tabu_search.solve(instance, starts=Solution())
 
     check.equal(len(solution), 0)
+
+
+def test_tabu_search_start_counts_weigh_like_repeated_starts() -> None:
+    """A start with count ``c`` must weigh its result like ``c`` copies of that start."""
+    rows = bitstrings.from_strings(["000000", "111111"])
+    weighted = Solution(bitstrings=rows, counts=np.asarray([3, 1], dtype=np.int64))
+    repeated = Solution(bitstrings=rows[[0, 0, 0, 1]]).count_once()
+
+    weighted_solution = solving.tabu_search.solve(instance, starts=weighted)
+    repeated_solution = solving.tabu_search.solve(instance, starts=repeated)
+
+    np.testing.assert_array_equal(
+        weighted_solution.bitstrings, repeated_solution.bitstrings, strict=True
+    )
+    np.testing.assert_array_equal(weighted_solution.counts, repeated_solution.counts, strict=True)
 
 
 def test_tabu_search_raises_on_starts_length_mismatch() -> None:
@@ -253,7 +270,7 @@ def test_tabu_search_still_finds_optimum_when_all_moves_become_tabu() -> None:
 
     solution = solving.tabu_search.solve(
         instance,
-        starts=Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)),
+        starts=Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once(),
         max_iter=100,
         tabu_tenure=7,
         max_no_improve=1000,
@@ -268,6 +285,6 @@ def test_tabu_search_still_finds_optimum_when_all_moves_become_tabu() -> None:
 
 def test_tabu_search_zero_time_limit_returns_start() -> None:
     instance = Instance(matrix=np.asarray([[-3.0, 1.0], [1.0, -3.0]]))
-    starts = Solution(bitstrings=np.zeros((1, 2), dtype=np.int8))
+    starts = Solution(bitstrings=np.zeros((1, 2), dtype=np.int8)).count_once()
     solution = solving.tabu_search.solve(instance, starts=starts, time_limit=0.0)
     check.equal(solution[0].string, "00")
