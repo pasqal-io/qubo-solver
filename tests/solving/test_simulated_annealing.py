@@ -143,7 +143,7 @@ def test_shrink_noop_when_already_within_top_k() -> None:
 def test_simulated_annealing_costs_match_bitstrings(instance: Instance, vectorized: bool) -> None:
     """Every reported cost must correspond to x^T Q x of its own bitstring."""
     skip_if_sequential_too_slow(vectorized, n_starts=1, max_iter=3000)
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -197,7 +197,7 @@ def test_simulated_annealing_solution_is_internally_consistent(
     and probabilities matching normalised counts.
     """
     skip_if_sequential_too_slow(vectorized, n_starts=1, max_iter=3000)
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -221,7 +221,7 @@ def test_simulated_annealing_counts_sum_to_visits(instance: Instance, vectorized
 
     Their total must be at least the number of returned bitstrings.
     """
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -243,7 +243,7 @@ def test_simulated_annealing_counts_sum_to_visits(instance: Instance, vectorized
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_respects_top_k(instance: Instance, vectorized: bool) -> None:
     """The number of returned solutions never exceeds top_k."""
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -266,7 +266,7 @@ def test_simulated_annealing_deterministic_with_seeded_rng(
     instance: Instance, vectorized: bool
 ) -> None:
     """Two runs with the same seed must produce identical solutions."""
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
 
     solution_a = solving.simulated_annealing.solve(
         instance,
@@ -303,7 +303,7 @@ def test_simulated_annealing_zero_max_iter_returns_start(
     instance: Instance, vectorized: bool
 ) -> None:
     """With max_iter=0, only the starting bitstring is returned."""
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -328,7 +328,7 @@ def test_simulated_annealing_zero_time_limit_returns_start(
     instance: Instance, vectorized: bool
 ) -> None:
     """An exhausted time budget stops the loop before any iteration runs."""
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -356,7 +356,7 @@ def test_simulated_annealing_explicit_cooling_rate_used(
 
     No error is raised even if final_temp is invalid (<= 0).
     """
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -390,7 +390,7 @@ def test_simulated_annealing_explicit_cooling_rate_used(
     ],
 )
 def test_simulated_annealing_raises_on_invalid_arguments(kwargs: dict, match: str) -> None:
-    start = Solution(bitstrings=np.zeros((1, instance_symmetric.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance_symmetric.size)
 
     with pytest.raises(ValueError, match=match):
         solving.simulated_annealing.solve(
@@ -400,8 +400,8 @@ def test_simulated_annealing_raises_on_invalid_arguments(kwargs: dict, match: st
 
 def test_simulated_annealing_raises_on_starts_length_mismatch() -> None:
     """`starts` bitstrings shorter or longer than `instance.size` must raise, not crash."""
-    short_start = Solution(bitstrings=np.zeros((1, instance_symmetric.size - 1), dtype=np.int8))
-    long_start = Solution(bitstrings=np.zeros((1, instance_symmetric.size + 1), dtype=np.int8))
+    short_start = Solution.zeros(instance_symmetric.size - 1)
+    long_start = Solution.zeros(instance_symmetric.size + 1)
 
     with pytest.raises(ValueError, match=r"instance\.size"):
         solving.simulated_annealing.solve(instance_symmetric, starts=short_start)
@@ -580,7 +580,7 @@ def test_simulated_annealing_stats_per_run_sets_single_run_counts_to_one(
     uniformly 1 -- see
     test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement.
     """
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
     solution = solving.simulated_annealing.solve(
@@ -694,7 +694,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_stats_per_run_is_default(instance: Instance, vectorized: bool) -> None:
     """Omitting stats must be equivalent to passing stats='per_run' explicitly."""
-    start = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance.size)
 
     default_solution = solving.simulated_annealing.solve(
         instance,
@@ -730,7 +730,7 @@ def test_simulated_annealing_stats_per_run_top_k_above_one_logs_info(
 
     The log notes that merged counts won't simply be 1 per run.
     """
-    start = Solution(bitstrings=np.zeros((1, instance_symmetric.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance_symmetric.size)
 
     with caplog.at_level("INFO", logger="qubosolver.solving.classical.simulated_annealing"):
         solving.simulated_annealing.solve(
@@ -754,7 +754,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_does_not_log(
 
     It must not emit the top_k > 1 caveat log.
     """
-    start = Solution(bitstrings=np.zeros((1, instance_symmetric.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance_symmetric.size)
 
     with caplog.at_level("INFO", logger="qubosolver.solving.classical.simulated_annealing"):
         solving.simulated_annealing.solve(
@@ -813,7 +813,7 @@ def test_simulated_annealing_overload_return_types_are_statically_correct() -> N
     This function's body never actually executes assertions at runtime --
     assert_type is a no-op there -- its only purpose is to be type-checked.
     """
-    start = Solution(bitstrings=np.zeros((1, instance_symmetric.size), dtype=np.int8)).count_once()
+    start = Solution.zeros(instance_symmetric.size)
 
     default_result = solving.simulated_annealing.solve(instance_symmetric, starts=start)
     assert_type(default_result, Solution)
@@ -834,7 +834,7 @@ def test_simulated_annealing_full_stats_counts_iterations(instance: Instance) ->
     """With `stats="full"`, counts are the number of iterations spent at each bitstring."""
     solution = solving.simulated_annealing.solve(
         instance,
-        starts=Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once(),
+        starts=Solution.zeros(instance.size),
         max_iter=500,
         rng=numpy_rng(1916666555),
         stats="full",

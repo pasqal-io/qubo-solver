@@ -127,7 +127,7 @@ def test_int_starts_are_reproducible_with_rng() -> None:
 
 def test_rng_with_explicit_starts_logs_a_warning(caplog: pytest.LogCaptureFixture) -> None:
     """Passing `rng` along with explicit starts must warn that `rng` is ignored."""
-    starts = Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once()
+    starts = Solution.zeros(instance.size)
 
     with caplog.at_level("WARNING", logger="qubosolver.solving.classical.tabu_search"):
         solving.tabu_search.solve(instance, starts=starts, max_iter=50, rng=numpy_rng())
@@ -160,7 +160,7 @@ def test_tabu_search_never_lets_f_current_go_inf(
     """
     n = 2
     small_instance = Instance(matrix=np.asarray([[-3.0, 1.0], [1.0, -3.0]]))
-    starts = Solution(bitstrings=np.zeros((1, n), dtype=np.int8)).count_once()
+    starts = Solution.zeros(n)
 
     real_where = np.where
     saw_all_tabu_iteration = False
@@ -221,8 +221,8 @@ def test_tabu_search_start_counts_weigh_like_repeated_starts() -> None:
 
 def test_tabu_search_raises_on_starts_length_mismatch() -> None:
     """`starts` bitstrings shorter or longer than `instance.size` must raise, not crash."""
-    short_start = Solution(bitstrings=np.zeros((1, instance.size - 1), dtype=np.int8))
-    long_start = Solution(bitstrings=np.zeros((1, instance.size + 1), dtype=np.int8))
+    short_start = Solution.zeros(instance.size - 1)
+    long_start = Solution.zeros(instance.size + 1)
 
     with pytest.raises(ValueError, match=r"instance\.size"):
         solving.tabu_search.solve(instance, starts=short_start)
@@ -270,7 +270,7 @@ def test_tabu_search_still_finds_optimum_when_all_moves_become_tabu() -> None:
 
     solution = solving.tabu_search.solve(
         instance,
-        starts=Solution(bitstrings=np.zeros((1, instance.size), dtype=np.int8)).count_once(),
+        starts=Solution.zeros(instance.size),
         max_iter=100,
         tabu_tenure=7,
         max_no_improve=1000,
@@ -285,6 +285,6 @@ def test_tabu_search_still_finds_optimum_when_all_moves_become_tabu() -> None:
 
 def test_tabu_search_zero_time_limit_returns_start() -> None:
     instance = Instance(matrix=np.asarray([[-3.0, 1.0], [1.0, -3.0]]))
-    starts = Solution(bitstrings=np.zeros((1, 2), dtype=np.int8)).count_once()
+    starts = Solution.zeros(2)
     solution = solving.tabu_search.solve(instance, starts=starts, time_limit=0.0)
     check.equal(solution[0].string, "00")
