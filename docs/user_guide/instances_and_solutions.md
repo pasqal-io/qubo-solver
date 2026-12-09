@@ -79,7 +79,7 @@ print(analysis.to_dataframe([solution]))
 
 ### Features
 
-- Store candidate `bitstrings`, their `costs`, `counts`, and `probabilities`.
+- Store candidate `bitstrings`, their `costs` and `counts`, and derive `probabilities` from the counts.
 - Iterable: iterating (or indexing) a `Solution` yields [`Candidate`][qubosolver.types.solution.Candidate] objects, one per candidate.
 - Serialize to and from disk.
 

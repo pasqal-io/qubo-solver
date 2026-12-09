@@ -209,7 +209,6 @@ def lift(zeroed_solution: Solution, zeroed_instance: Instance) -> Solution:
     solution = Solution()
     solution.bitstrings = zeroed_solution.bitstrings
     solution.counts = zeroed_solution.counts
-    solution.probabilities = zeroed_solution.probabilities
     solution._compute_costs(zeroed_instance._parent_instance.matrix)._sort_by_cost()
 
     return solution

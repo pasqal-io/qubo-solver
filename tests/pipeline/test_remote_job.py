@@ -104,7 +104,7 @@ def _post_remote_job(
         instance = instance._parent_instance
     solution = solving.iterative_bitflip_local_search.solve(instance, starts=solution)
 
-    solution._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
+    solution._compute_costs(instance.matrix)._sort_by_cost()
 
     return solution
 

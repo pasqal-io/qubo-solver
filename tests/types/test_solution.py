@@ -39,7 +39,6 @@ def test_valid_solution_passes(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
     _assert_valid(solution, instance)
 
@@ -60,7 +59,6 @@ def test_single_zero_width_bitstring_against_empty_qubo_is_valid() -> None:
         bitstrings=np.asarray([[]], dtype=np.int8),
         costs=np.asarray([0.0]),
         counts=np.asarray([1], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     _assert_valid(solution, Instance())
 
@@ -73,7 +71,6 @@ def test_repeated_zero_width_bitstrings_is_invalid() -> None:
         bitstrings=np.asarray([[], []], dtype=np.int8),
         costs=np.asarray([0.0, 0.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     _assert_invalid(solution, Instance())
 
@@ -97,18 +94,16 @@ def test_wrong_bitstring_width_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0, 1], [0, 1, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     _assert_invalid(solution, instance)
 
 
-@pytest.mark.parametrize("missing", ["costs", "counts", "probabilities"])
+@pytest.mark.parametrize("missing", ["costs", "counts"])
 def test_missing_field_is_invalid(instance: Instance, missing: str) -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     setattr(solution, missing, np.array([], dtype=getattr(solution, missing).dtype))
     _assert_invalid(solution, instance)
@@ -119,7 +114,6 @@ def test_wrong_costs_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 999.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     _assert_invalid(solution, instance)
 
@@ -146,7 +140,6 @@ def test_tiny_cost_error_on_zero_cost_bitstring_is_tolerated() -> None:
             bitstrings=two_bitstrings,
             costs=np.asarray(costs, dtype=np.float64),
             counts=np.asarray([1, 1], dtype=np.int64),
-            probabilities=np.asarray([0.5, 0.5]),
         )
 
     # The same absolute error is tolerated on the cost-1.0 bitstring ...
@@ -166,7 +159,6 @@ def test_unsorted_costs_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8),
         costs=np.asarray([2.0, 1.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     _assert_invalid(solution, instance)
 
@@ -176,7 +168,6 @@ def test_duplicate_bitstrings_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [1, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 1.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     _assert_invalid(solution, instance)
 
@@ -186,17 +177,6 @@ def test_non_positive_counts_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([0, 1], dtype=np.int64),
-        probabilities=np.asarray([0.0, 1.0]),
-    )
-    _assert_invalid(solution, instance)
-
-
-def test_probabilities_inconsistent_with_counts_is_invalid(instance: Instance) -> None:
-    solution = Solution(
-        bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
-        costs=np.asarray([1.0, 2.0]),
-        counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     _assert_invalid(solution, instance)
 
@@ -206,7 +186,6 @@ def test_non_binary_bitstrings_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     solution.bitstrings[0, 0] = 2
     _assert_invalid(solution, instance)
@@ -217,7 +196,6 @@ def test_non_integer_counts_is_invalid(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([1, 1], dtype=np.int64),
-        probabilities=np.asarray([0.5, 0.5]),
     )
     solution.counts = np.array([1.5, 1.5])
     _assert_invalid(solution, instance)
@@ -228,7 +206,6 @@ def test_deduplicate_sums_counts_for_duplicate_bitstrings(instance: Instance) ->
         bitstrings=np.asarray([[1, 0], [0, 1], [1, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 1.0]),
         counts=np.asarray([2, 1, 3], dtype=np.int64),
-        probabilities=np.asarray([1 / 3, 1 / 6, 1 / 2]),
     )
     solution.deduplicate()
     _assert_valid(solution, instance)
@@ -247,18 +224,16 @@ def test_deduplicate_sums_counts_for_duplicate_bitstrings(instance: Instance) ->
     check.almost_equal(s1.probability, 1 / 6)
 
 
-def test_deduplicate_update_false_skips_sort_and_probabilities() -> None:
+def test_deduplicate_update_false_skips_sort() -> None:
     solution = Solution(
         bitstrings=np.asarray([[0, 1], [1, 0], [1, 0]], dtype=np.int8),
         costs=np.asarray([2.0, 1.0, 1.0]),
         counts=np.asarray([1, 2, 3], dtype=np.int64),
-        probabilities=np.asarray([1 / 6, 1 / 3, 1 / 2]),
     )
     solution.deduplicate(update=False)
     assert len(solution) == 2
 
-    # Merged, but left in original row order (not re-sorted by cost) and with
-    # stale probabilities (not recomputed from the merged counts).
+    # Merged, but left in original row order (not re-sorted by cost).
     s0 = solution[0]
     check.equal(s0.string, "01")
     check.equal(s0.cost, 2.0)
@@ -302,7 +277,6 @@ def test_deduplicate_keeps_first_appearance_order_for_ties(update: bool) -> None
         bitstrings=np.asarray(rows, dtype=np.int8),
         costs=np.zeros(len(rows)),
         counts=np.ones(len(rows), dtype=np.int64),
-        probabilities=np.full(len(rows), 1.0 / len(rows)),
     )
     solution.deduplicate(update=update)
 
@@ -319,7 +293,6 @@ def test_deduplicate_keeps_minimum_cost_for_duplicate_bitstrings() -> None:
         bitstrings=np.asarray([[1, 0], [1, 0], [1, 0]], dtype=np.int8),
         costs=np.asarray([3.0, 1.0, 2.0]),
         counts=np.asarray([1, 1, 1], dtype=np.int64),
-        probabilities=np.asarray([1 / 3, 1 / 3, 1 / 3]),
     )
     solution.deduplicate()
     assert len(solution) == 1
@@ -335,7 +308,6 @@ def test_deduplicate_no_duplicates_is_noop(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
     solution.deduplicate()
     _assert_valid(solution, instance)
@@ -410,13 +382,11 @@ def test_concat_disjoint_bitstrings_concatenates(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([3], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     b = Solution(
         bitstrings=np.asarray([[0, 1]], dtype=np.int8),
         costs=np.asarray([2.0]),
         counts=np.asarray([1], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     concatenated = Solution.concat([a, b]).deduplicate()
     _assert_valid(concatenated, instance)
@@ -440,19 +410,16 @@ def test_concat_three_solutions(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([3], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     b = Solution(
         bitstrings=np.asarray([[0, 1]], dtype=np.int8),
         costs=np.asarray([2.0]),
         counts=np.asarray([1], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     c = Solution(
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([2], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     concatenated = Solution.concat([a, b, c]).deduplicate()
     _assert_valid(concatenated, instance)
@@ -476,13 +443,11 @@ def test_concat_keeps_duplicate_bitstrings_as_separate_rows(instance: Instance) 
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
     b = Solution(
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([2], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     concatenated = Solution.concat([a, b])
     check.equal(len(concatenated), 3)
@@ -496,13 +461,11 @@ def test_concat_then_deduplicate_sums_counts_for_overlapping_bitstrings(
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
     b = Solution(
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([2], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     merged = Solution.concat([a, b]).deduplicate()
     _assert_valid(merged, instance)
@@ -526,13 +489,11 @@ def test_count_once_after_concat_counts_each_candidate_once(instance: Instance) 
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 7], dtype=np.int64),
-        probabilities=np.asarray([3 / 10, 7 / 10]),
     )
     b = Solution(
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([99], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     merged = Solution.concat([a, b]).count_once().deduplicate()
     _assert_valid(merged, instance)
@@ -561,13 +522,11 @@ def test_concat_accepts_generator(instance: Instance) -> None:
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         costs=np.asarray([1.0]),
         counts=np.asarray([3], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     b = Solution(
         bitstrings=np.asarray([[0, 1]], dtype=np.int8),
         costs=np.asarray([2.0]),
         counts=np.asarray([1], dtype=np.int64),
-        probabilities=np.asarray([1.0]),
     )
     concatenated = Solution.concat(s for s in (a, b)).deduplicate()
     _assert_valid(concatenated, instance)
@@ -604,7 +563,6 @@ def test_concat_one_empty_returns_other(instance: Instance, empty_first: bool) -
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
     a, b = (Solution(), nonempty) if empty_first else (nonempty, Solution())
     concatenated = Solution.concat([a, b])
@@ -643,7 +601,6 @@ def test_slice_keeps_selected_rows_in_a_new_solution() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
-        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
     sliced = solution[:1]
 
@@ -655,18 +612,17 @@ def test_slice_keeps_selected_rows_in_a_new_solution() -> None:
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 3 / 8)
+    check.equal(s0.probability, 1.0)
 
 
-def test_slice_does_not_renormalize_probabilities() -> None:
+def test_slice_renormalizes_probabilities() -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
-        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
     sliced = solution[:2]
-    np.testing.assert_allclose(sliced.probabilities, np.asarray([3 / 8, 1 / 8]), strict=True)
+    np.testing.assert_allclose(sliced.probabilities, np.asarray([3 / 4, 1 / 4]), strict=True)
 
 
 def test_slice_with_negative_step_reverses_rows() -> None:
@@ -674,7 +630,6 @@ def test_slice_with_negative_step_reverses_rows() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
-        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
     reversed_solution = solution[::-1]
     np.testing.assert_array_equal(reversed_solution.costs, np.asarray([3.0, 2.0, 1.0]), strict=True)
@@ -688,7 +643,6 @@ def test_slice_beyond_len_keeps_everything() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
-        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
     sliced = solution[:10]
     np.testing.assert_array_equal(sliced.counts, solution.counts, strict=True)
@@ -716,7 +670,6 @@ def test_boolean_mask_selects_rows_in_order() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
-        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
     selected = solution[solution.costs != 2.0]
 
@@ -725,7 +678,7 @@ def test_boolean_mask_selects_rows_in_order() -> None:
     )
     np.testing.assert_array_equal(selected.costs, np.asarray([1.0, 3.0]), strict=True)
     np.testing.assert_array_equal(selected.counts, np.asarray([3, 4], dtype=np.int64), strict=True)
-    np.testing.assert_allclose(selected.probabilities, np.asarray([3 / 8, 4 / 8]), strict=True)
+    np.testing.assert_allclose(selected.probabilities, np.asarray([3 / 7, 4 / 7]), strict=True)
 
 
 def test_integer_array_index_reorders_and_repeats_rows() -> None:
@@ -733,7 +686,6 @@ def test_integer_array_index_reorders_and_repeats_rows() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1], [0, 0]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0, 3.0]),
         counts=np.asarray([3, 1, 4], dtype=np.int64),
-        probabilities=np.asarray([3 / 8, 1 / 8, 4 / 8]),
     )
     selected = solution[np.asarray([2, 0, 2], dtype=np.intp)]
 
@@ -745,7 +697,7 @@ def test_integer_array_index_reorders_and_repeats_rows() -> None:
         selected.counts, np.asarray([4, 3, 4], dtype=np.int64), strict=True
     )
     np.testing.assert_allclose(
-        selected.probabilities, np.asarray([4 / 8, 3 / 8, 4 / 8]), strict=True
+        selected.probabilities, np.asarray([4 / 11, 3 / 11, 4 / 11]), strict=True
     )
 
 
@@ -773,7 +725,6 @@ def test_sort_by_cost_mutates_in_place() -> None:
         bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8),
         costs=np.asarray([2.0, 1.0]),
         counts=np.asarray([1, 3], dtype=np.int64),
-        probabilities=np.asarray([0.25, 0.75]),
     )
     result = solution._sort_by_cost()
     check.is_(result, solution)
@@ -781,17 +732,6 @@ def test_sort_by_cost_mutates_in_place() -> None:
     np.testing.assert_allclose(
         solution.bitstrings, np.asarray([[1, 0], [0, 1]], dtype=np.int8), rtol=0, strict=True
     )
-
-
-def test_compute_probabilities_mutates_in_place() -> None:
-    solution = Solution(
-        bitstrings=np.asarray([[0, 1], [1, 0]], dtype=np.int8),
-        costs=np.asarray([2.0, 1.0]),
-        counts=np.asarray([1, 3], dtype=np.int64),
-    )
-    result = solution._compute_probabilities()
-    check.is_(result, solution)
-    np.testing.assert_allclose(solution.probabilities, np.asarray([0.25, 0.75]), strict=True)
 
 
 def test_update_mutates_in_place(instance: Instance) -> None:
@@ -905,14 +845,12 @@ def test_copy_is_independent_of_original() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
     cloned = solution.copy()
 
     cloned.bitstrings[0, 0] = 0
     cloned.costs[0] = 999.0
     cloned.counts[0] = 42
-    cloned.probabilities[0] = 0.1
 
     check.equal(solution[0].string, "10")
     check.equal(solution[0].cost, 1.0)
@@ -920,7 +858,7 @@ def test_copy_is_independent_of_original() -> None:
     check.equal(solution[0].probability, 0.75)
 
 
-def test_getitem_without_costs_or_probabilities_uses_candidate_defaults() -> None:
+def test_getitem_without_costs_uses_candidate_default_cost() -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0]], dtype=np.int8),
         counts=np.asarray([3], dtype=np.int64),
@@ -930,7 +868,7 @@ def test_getitem_without_costs_or_probabilities_uses_candidate_defaults() -> Non
     check.equal(s0.string, "10")
     check.equal(s0.count, 3)
     check.equal(s0.cost, float("inf"))
-    check.equal(s0.probability, 0.0)
+    check.equal(s0.probability, 1.0)
 
 
 def test_save_load() -> None:
@@ -938,7 +876,6 @@ def test_save_load() -> None:
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
 
     buffer = io.BytesIO()
@@ -972,7 +909,6 @@ def test_default_constructed_solutions_do_not_share_tensors() -> None:
     check.is_not(a.bitstrings, b.bitstrings)
     check.is_not(a.costs, b.costs)
     check.is_not(a.counts, b.counts)
-    check.is_not(a.probabilities, b.probabilities)
 
 
 def test_mutating_one_default_constructed_solution_does_not_affect_another() -> None:
@@ -1028,7 +964,6 @@ def test_random_counts_each_bitstring_once() -> None:
     np.testing.assert_array_equal(solution.bitstrings, expected, strict=True)
     np.testing.assert_array_equal(solution.counts, np.ones(4, dtype=np.int64), strict=True)
     check.equal(solution.costs.size, 0)
-    check.equal(solution.probabilities.size, 0)
 
 
 def test_random_then_update_and_deduplicate_is_valid(instance: Instance) -> None:

@@ -398,6 +398,5 @@ def lift(flipped_solution: Solution, flipped_instance: Instance) -> Solution:
         [flipped_instance._parent_instance.cost(b) for b in solution.bitstrings], dtype=np.float64
     )
     solution.counts = flipped_solution.counts
-    solution.probabilities = flipped_solution.probabilities
 
     return solution

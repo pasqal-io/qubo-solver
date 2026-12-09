@@ -96,7 +96,6 @@ def basic_solution() -> Solution:
         bitstrings=np.asarray([[0, 1, 0], [1, 0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([15, 5], dtype=np.int64),
-        probabilities=np.asarray([0.75, 0.25]),
     )
 
 

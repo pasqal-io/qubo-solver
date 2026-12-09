@@ -179,5 +179,5 @@ def solve(  # noqa: PLR0913, PLR0915
         bitstrings=np.asarray(x_best, dtype=np.int8),
         costs=f_best,
         counts=starts.counts,
-    )._compute_probabilities()
+    )
     return solution.deduplicate(update=False).update(instance)

@@ -325,7 +325,6 @@ def solve(  # noqa: PLR0913
     runner = _run_vectorized if vectorized else _run_sequential
     solutions = runner(instance, starts.bitstrings, config=config, rng=rng)
 
-    # Rescaling every count of a run leaves its probabilities unchanged.
     for run_solution, count in zip(solutions, starts.counts, strict=True):
         run_solution.counts = run_solution.counts * count
 
@@ -362,7 +361,7 @@ def _run_sequential(
 
     Returns:
         One [`Solution`][] per row of `starts`, in the same order, each
-            sorted by ascending cost with probabilities computed.
+            sorted by ascending cost.
     """
     Q = instance.matrix
     n = Q.shape[0]
@@ -480,7 +479,7 @@ def _run_vectorized(
 
     Returns:
         One [`Solution`][] per row of `starts`, in the same order, each
-            sorted by ascending cost with probabilities computed.
+            sorted by ascending cost.
     """
     Q = instance.matrix
     n = Q.shape[0]
@@ -560,7 +559,6 @@ def _run_vectorized(
             bitstrings=np.asarray(visited_bits[:, r, :], dtype=np.int8),
             costs=visited_energy[:, r],
             counts=np.ones(visits, dtype=np.int64),
-            probabilities=np.full(visits, 1.0 / visits),
         )
         # `costs` was accumulated incrementally, drifting from the true x^T Q x
         # by up to _REFRESH_EVERY steps of rounding error. `deduplicate` picks
@@ -568,8 +566,6 @@ def _run_vectorized(
         # own recompute (`update=False`) and instead recompute exactly via
         # `update` right after, before slicing selects on it.
         solution = solution.deduplicate(update=False).update(instance)[: config.top_k]
-        # Slicing keeps the probabilities over all the visited states.
-        solution._compute_probabilities()
 
         if config.stats == "per_run":
             solution.count_once()

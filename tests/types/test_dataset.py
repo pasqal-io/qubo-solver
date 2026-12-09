@@ -37,7 +37,6 @@ def test_dataset_copies_input_solutions() -> None:
         bitstrings=np.zeros((1, 3), dtype=np.int8),
         costs=np.zeros(1),
         counts=np.zeros(1, dtype=np.int64),
-        probabilities=np.zeros(1),
     )
     dataset = Dataset(matrices, [solution])
 
@@ -55,7 +54,6 @@ def test_dataset_copy_false_aliases_input() -> None:
         bitstrings=np.zeros((1, 3), dtype=np.int8),
         costs=np.zeros(1),
         counts=np.zeros(1, dtype=np.int64),
-        probabilities=np.zeros(1),
     )
     dataset = Dataset(matrices, [solution], copy=False)
 
@@ -119,13 +117,11 @@ def test_save_load_to_a_path_preserves_nested_solutions(tmp_path: Path) -> None:
                 bitstrings=np.asarray([[1, 0]], dtype=np.int8),
                 costs=np.asarray([1.0]),
                 counts=np.asarray([2], dtype=np.int64),
-                probabilities=np.asarray([1.0]),
             ),
             Solution(
                 bitstrings=np.asarray([[0, 1]], dtype=np.int8),
                 costs=np.asarray([2.0]),
                 counts=np.asarray([5], dtype=np.int64),
-                probabilities=np.asarray([1.0]),
             ),
         ],
     )

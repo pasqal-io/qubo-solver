@@ -381,7 +381,7 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
     Returns:
         A new solution with full-length
             bitstrings and costs evaluated against the original QUBO matrix.
-            Counts and probabilities are carried over from `reduced_solution`.
+            Counts are carried over from `reduced_solution`.
     """
     if not reduced_solution:
         return Solution()
@@ -400,7 +400,6 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
     return Solution(
         bitstrings=full,
         counts=reduced_solution.counts,
-        probabilities=reduced_solution.probabilities,
     )._compute_costs(reduced_instance._parent_instance.matrix)
 
 

@@ -142,7 +142,7 @@ def test_quantum_solve_blade_proportional_diagonal(
     program = solving.analog_quantum_sampling.compile(register, drive, device)
     job = emulator.run(program)
     solution = Solution.from_results(job.results(), instance)
-    solution._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
+    solution._compute_costs(instance.matrix)._sort_by_cost()
 
     optimum_prob = check_solution(solution, instance)
     check.greater_equal(optimum_prob, expected_optimum_prob)
@@ -201,7 +201,7 @@ def test_quantum_solve_greedy_proportional_diagonal(
     program = solving.analog_quantum_sampling.compile(register, drive, device)
     job = emulator.run(program)
     solution = Solution.from_results(job.results(), instance)
-    solution._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
+    solution._compute_costs(instance.matrix)._sort_by_cost()
 
     expect_optimality = expected_optimum_prob > 0.0
     optimum_prob = check_solution(solution, instance, expect_optimality)

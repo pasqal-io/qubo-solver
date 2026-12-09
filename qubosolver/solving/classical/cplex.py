@@ -148,7 +148,7 @@ def _to_solution(cplex_solution: cplex.SolutionInterface) -> Solution:
 
     Returns:
         A [`Solution`][] holding the single incumbent bitstring, its cost,
-            and a count of 1, with probabilities computed.
+            and a count of 1.
 
     Raises:
         RuntimeError: If CPLEX has no incumbent to report (e.g. the time or
@@ -169,9 +169,7 @@ def _to_solution(cplex_solution: cplex.SolutionInterface) -> Solution:
     counts = np.asarray([1], dtype=np.int64)
     solution_costs = np.asarray([solution_cost], dtype=np.float64)
 
-    return Solution(
-        bitstrings=solution_bitstrings, counts=counts, costs=solution_costs
-    )._compute_probabilities()
+    return Solution(bitstrings=solution_bitstrings, counts=counts, costs=solution_costs)
 
 
 def solve(

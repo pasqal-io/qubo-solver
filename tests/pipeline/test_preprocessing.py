@@ -35,7 +35,6 @@ def test_apply_full_and_post_process_fixation() -> None:
         np.zeros((1, 0), dtype=np.int8),
         np.asarray([0.0]),
         np.asarray([1], dtype=np.int64),
-        np.asarray([1.0]),
     )
 
     solution = transforms.variable_fixing.lift(reduced_solution, reduced_instance)

@@ -116,7 +116,7 @@ def solve(
             bitstrings=np.zeros((0, n), dtype=np.int8),
             costs=np.zeros(0),
             counts=np.zeros(0, dtype=np.int64),
-        )._compute_probabilities()
+        )
     if n == 0:
         return Solution.zeros(0)
 
@@ -203,4 +203,4 @@ def solve(
         costs=best_costs,
         counts=np.ones(best_idx.shape[0], dtype=np.int64),
     )
-    return solution._sort_by_cost()._compute_probabilities()
+    return solution._sort_by_cost()

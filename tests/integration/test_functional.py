@@ -69,7 +69,7 @@ def simple_qubo() -> tuple[Instance, list[Candidate]]:
         list(itertools.product([0, 1], repeat=n_qubits)), dtype=np.int8
     )
     solutions.counts = np.full(solutions.bitstrings.shape[0], 1, dtype=np.int64)
-    solutions._compute_costs(Q)._sort_by_cost()._compute_probabilities()
+    solutions._compute_costs(Q)._sort_by_cost()
 
     # Get all bitstrings with minimum cost
     expected_optimal_solutions = gather_optimal_solutions(solutions)
