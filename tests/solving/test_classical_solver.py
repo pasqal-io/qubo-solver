@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, Solution, solving
+from qubosolver import Instance, Solution, bitstrings, solving
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -79,3 +79,57 @@ def test_classical_solve_empty_instance(solve_module: ModuleType) -> None:
     check.equal(solution[0].cost, 0.0)
     check.equal(solution[0].count, 1)
     check.equal(solution.probabilities[0], 1.0)
+
+
+@pytest.mark.parametrize(
+    "solve_module",
+    [solving.tabu_search, solving.iterative_bitflip_local_search, solving.simulated_annealing],
+)
+def test_zero_variable_instance_sums_start_counts(solve_module: ModuleType) -> None:
+    """On a zero-variable instance, the single empty bitstring carries every start's count."""
+    instance = Instance()
+    starts = Solution(
+        bitstrings=np.zeros((2, 0), dtype=np.int8), counts=np.asarray([2, 3], dtype=np.int64)
+    )
+
+    solution = solve_module.solve(instance, starts=starts)
+
+    np.testing.assert_array_equal(solution.bitstrings, np.zeros((1, 0), dtype=np.int8), strict=True)
+    np.testing.assert_array_equal(solution.counts, np.asarray([5], dtype=np.int64), strict=True)
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
+
+
+@pytest.mark.parametrize(
+    "solve_module",
+    [solving.tabu_search, solving.iterative_bitflip_local_search, solving.simulated_annealing],
+)
+def test_zero_start_counts_give_zero_counts(solve_module: ModuleType) -> None:
+    """Starts weighted zero are still searched, and their results weigh zero."""
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -2.0]]))
+    rows = bitstrings.from_strings(["00", "11"])
+    starts = Solution(bitstrings=rows, counts=np.zeros(2, dtype=np.int64))
+
+    solution = solve_module.solve(instance, starts=starts)
+
+    check.greater(len(solution), 0)
+    np.testing.assert_array_equal(
+        solution.counts, np.zeros(len(solution), dtype=np.int64), strict=True
+    )
+    np.testing.assert_array_equal(solution.probabilities, np.zeros(len(solution)), strict=True)
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
+
+
+@pytest.mark.parametrize(
+    "solve_module",
+    [solving.tabu_search, solving.iterative_bitflip_local_search, solving.simulated_annealing],
+)
+@pytest.mark.parametrize("counts", [[-1, 2], [0.5, 0.5]])
+def test_invalid_start_counts_raise(solve_module: ModuleType, counts: list[float]) -> None:
+    """Start counts are weights: they must be non-negative integers."""
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -2.0]]))
+    rows = bitstrings.from_strings(["00", "11"])
+    # Float counts are one of the invalid inputs under test.
+    starts = Solution(bitstrings=rows, counts=np.asarray(counts))  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="counts"):
+        solve_module.solve(instance, starts=starts)

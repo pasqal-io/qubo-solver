@@ -16,6 +16,7 @@ import time
 
 import numpy as np
 
+from qubosolver.solving.classical._starts import check_starts
 from qubosolver.types import Instance, Solution
 from qubosolver.utils._costs import _flip_deltas
 
@@ -28,52 +29,7 @@ logger = logging.getLogger(__name__)
 _REFRESH_EVERY = 128
 
 
-def _resolve_starts(
-    instance: Instance,
-    starts: Solution | int,
-    rng: np.random.Generator | None,
-) -> Solution:
-    """Return the starting points of a tabu search on `instance`.
-
-    Args:
-        instance: The QUBO instance the search runs on.
-        starts: Either a [`Solution`][] whose bitstrings are the starting
-            points, or an ``int`` giving the number of uniformly random
-            starts to draw with `rng`.
-        rng: NumPy random number generator drawing the random starts.
-            Ignored, with a warning, when `starts` is a [`Solution`][].
-
-    Returns:
-        `starts` itself when it is a [`Solution`][], else the random starts.
-
-    Raises:
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
-        ValueError: If `starts` is a non-empty [`Solution`][] without counts.
-    """
-    if isinstance(starts, int):
-        return Solution.random(instance.size, starts, rng=rng)
-
-    if rng is not None:
-        logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
-
-    if not starts:
-        return starts
-
-    if starts.num_variables != instance.size:
-        msg = (
-            f"starts has bitstrings of length {starts.num_variables}, "
-            f"but instance.size is {instance.size}."
-        )
-        raise ValueError(msg)
-
-    if starts.counts.size != len(starts):
-        msg = "starts has no counts: call count_once() to count each start once."
-        raise ValueError(msg)
-
-    return starts
-
-
-def solve(  # noqa: PLR0913
+def solve(  # noqa: PLR0913, PLR0915
     instance: Instance,
     *,
     starts: Solution | int = 1,
@@ -113,12 +69,18 @@ def solve(  # noqa: PLR0913
             values and occurrence counts, sorted by ascending cost.
 
     Raises:
+        TypeError: If `starts` has any other type.
         ValueError: If `starts` bitstrings do not have length `instance.size`.
-        ValueError: If `starts` is a [`Solution`][] without counts.
+        ValueError: If `starts` does not have one non-negative integer count per start.
     """
-    starts = _resolve_starts(instance, starts, rng)
+    if isinstance(starts, int | np.integer):
+        starts = Solution.random(instance.size, int(starts), rng=rng)
+    else:
+        if rng is not None:
+            logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
+        starts = check_starts(instance, starts)
     if not starts:
-        return Solution()
+        return starts
 
     if instance.size == 0:
         return Solution.zeros(0, count=int(starts.counts.sum()))

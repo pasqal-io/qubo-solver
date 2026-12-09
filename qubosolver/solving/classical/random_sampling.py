@@ -42,7 +42,7 @@ def solve(
         rng: NumPy random number generator controlling the sampling.
 
     Returns:
-        A solution with unique bitstrings, their QUBO costs, draw counts, and probabilities.
+        A solution with unique bitstrings, their QUBO costs and draw counts.
     """
     solution = Solution.random(instance.size, num_samples, rng=rng)
     return solution.update(instance).deduplicate()

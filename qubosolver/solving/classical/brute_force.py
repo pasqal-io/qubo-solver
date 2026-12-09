@@ -108,15 +108,17 @@ def solve(
 
     Returns:
         A solution with up to ``top_k`` bitstrings, their QUBO costs,
-            and probabilities, sorted by ascending cost.
+            and a count of 1 each, sorted by ascending cost.
+
+    Raises:
+        ValueError: If ``top_k < 0``.
     """
     n: int = instance.size
+    if top_k is not None and top_k < 0:
+        msg = "top_k must be >= 0, or None for all bitstrings."
+        raise ValueError(msg)
     if top_k == 0:
-        return Solution(
-            bitstrings=np.zeros((0, n), dtype=np.int8),
-            costs=np.zeros(0),
-            counts=np.zeros(0, dtype=np.int64),
-        )
+        return Solution.empty(n)
     if n == 0:
         return Solution.zeros(0)
 

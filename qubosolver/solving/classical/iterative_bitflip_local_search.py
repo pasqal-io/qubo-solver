@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 
 from qubosolver import Instance, Solution, bitstring, bitstrings
+from qubosolver.solving.classical._starts import check_starts
 from qubosolver.utils._costs import _flip_deltas
 
 if TYPE_CHECKING:
@@ -333,53 +334,6 @@ _ROW_STRATEGIES: dict[str, Callable[..., NDArray[np.int8]]] = {
 }
 
 
-def _resolve_starts(
-    instance: Instance,
-    starts: Solution | int,
-    rng: np.random.Generator | None,
-) -> Solution:
-    """Return the starting points of an iterative bitflip local search on `instance`.
-
-    Args:
-        instance: The QUBO instance the search runs on.
-        starts: Either a [`Solution`][] whose bitstrings are the starting
-            points, or an ``int`` giving the number of uniformly random
-            starts to draw with `rng`.
-        rng: NumPy random number generator drawing the random starts.
-            Ignored, with a warning, when `starts` is a [`Solution`][].
-
-    Returns:
-        A copy of `starts` when it is a [`Solution`][], else the random starts.
-
-    Raises:
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
-        ValueError: If `starts` is a non-empty [`Solution`][] without counts.
-    """
-    if isinstance(starts, int):
-        return Solution.random(instance.size, starts, rng=rng)
-
-    if rng is not None:
-        logger.warning(
-            "iterative_bitflip_local_search: rng is ignored when starts are given explicitly."
-        )
-
-    if not starts:
-        return starts.copy()
-
-    if starts.num_variables != instance.size:
-        msg = (
-            f"starts has bitstrings of length {starts.num_variables}, "
-            f"but instance.size is {instance.size}."
-        )
-        raise ValueError(msg)
-
-    if starts.counts.size != len(starts):
-        msg = "starts has no counts: call count_once() to count each start once."
-        raise ValueError(msg)
-
-    return starts.copy()
-
-
 def solve(  # noqa: PLR0913
     instance: Instance,
     *,
@@ -408,8 +362,9 @@ def solve(  # noqa: PLR0913
             their counts.
         strategy: Which local-search strategy to use: ``"best_improvement"``,
             ``"first_improvement"``, or ``"greedy_sweep"``.
-        max_iter: For ``"first_improvement"`` and ``"greedy_sweep"``,
-            the maximum number of accepted flips per bitstring. For
+        max_iter: For ``"first_improvement"``, the maximum number of
+            accepted flips per bitstring. For ``"greedy_sweep"``, the
+            maximum number of sweeps over all bits of a bitstring. For
             ``"best_improvement"``, the maximum number of *batch rounds*:
             each round applies one flip to every bitstring that still has
             an improving one, so a bitstring may converge in fewer rounds
@@ -422,19 +377,27 @@ def solve(  # noqa: PLR0913
             when `starts` is an ``int``.
 
     Returns:
-        A new solution with updated `bitstrings`, `costs`, `counts`,
-            and `probabilities` reflecting the locally optimal results.
+        A new solution with updated `bitstrings`, `costs` and `counts`
+            reflecting the locally optimal results.
 
     Raises:
         ValueError: If `strategy` is not one of the supported strategies.
+        TypeError: If `starts` has any other type.
         ValueError: If `starts` bitstrings do not have length `instance.size`.
-        ValueError: If `starts` is a [`Solution`][] without counts.
+        ValueError: If `starts` does not have one non-negative integer count per start.
     """
     if strategy != "best_improvement" and strategy not in _ROW_STRATEGIES:
         msg = f"Unknown postprocessing strategy: {strategy}"
         raise ValueError(msg)
 
-    solution = _resolve_starts(instance, starts, rng)
+    if isinstance(starts, int | np.integer):
+        solution = Solution.random(instance.size, int(starts), rng=rng)
+    else:
+        if rng is not None:
+            logger.warning(
+                "iterative_bitflip_local_search: rng is ignored when starts are given explicitly."
+            )
+        solution = check_starts(instance, starts).copy()
 
     # If there are no bitstrings, return the solution unchanged.
     if not solution:

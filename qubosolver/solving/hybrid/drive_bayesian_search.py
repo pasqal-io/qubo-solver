@@ -225,7 +225,7 @@ def _run_simulation(  # noqa: PLR0913
     except Exception as e:
         logger.warning("Simulation failed (%r); returning an empty Solution.", e)
         logger.debug("Simulation failure traceback", exc_info=True)
-        return Solution()
+        return Solution.empty(Q.shape[0])
     return solution
 
 

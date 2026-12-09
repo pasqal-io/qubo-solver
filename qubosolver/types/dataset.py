@@ -93,7 +93,7 @@ class Dataset:
         instance = Instance(self.matrices[idx])
         if self.solutions:
             return instance, self.solutions[idx]
-        return instance, Solution()
+        return instance, Solution.empty(instance.size)
 
     def __iter__(self) -> Iterator[tuple[Instance, Solution]]:
         """Iterate over all ``(matrix, solution)`` pairs in order.

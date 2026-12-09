@@ -198,8 +198,8 @@ def test_tabu_search_never_lets_f_current_go_inf(
 
 
 def test_tabu_search_empty_starts_returns_empty_solution() -> None:
-    """An empty `starts` must return an empty solution instead of failing the length check."""
-    solution = solving.tabu_search.solve(instance, starts=Solution())
+    """An empty `starts` must return an empty solution."""
+    solution = solving.tabu_search.solve(instance, starts=Solution.empty(instance.size))
 
     check.equal(len(solution), 0)
 
@@ -295,3 +295,16 @@ def test_tabu_search_zero_time_limit_returns_start() -> None:
     starts = Solution.zeros(2)
     solution = solving.tabu_search.solve(instance, starts=starts, time_limit=0.0)
     check.equal(solution[0].string, "00")
+
+
+def test_tabu_search_zero_max_iter_merges_duplicate_starts_and_sums_counts() -> None:
+    """With no iteration, duplicate starts merge and their counts add up."""
+    rows = bitstrings.from_strings(["000000", "111111", "000000"])
+    starts = Solution(bitstrings=rows, counts=np.asarray([2, 3, 5], dtype=np.int64))
+
+    solution = solving.tabu_search.solve(instance, starts=starts, max_iter=0)
+
+    solution.check_consistency(instance=instance, raise_on_failure=True)
+    check.equal(len(solution), 2)
+    check.equal(solution.counts.sum().item(), 10)
+    np.testing.assert_array_equal(starts.counts, np.asarray([2, 3, 5], dtype=np.int64), strict=True)

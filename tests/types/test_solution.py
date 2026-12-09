@@ -172,11 +172,11 @@ def test_duplicate_bitstrings_is_invalid(instance: Instance) -> None:
     _assert_invalid(solution, instance)
 
 
-def test_non_positive_counts_is_invalid(instance: Instance) -> None:
+def test_negative_counts_is_invalid(instance: Instance) -> None:
     solution = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),
-        counts=np.asarray([0, 1], dtype=np.int64),
+        counts=np.asarray([-1, 1], dtype=np.int64),
     )
     _assert_invalid(solution, instance)
 
@@ -551,6 +551,21 @@ def test_concat_both_empty_is_empty() -> None:
     check.equal(len(concatenated), 0)
 
 
+def test_concat_all_empty_keeps_num_variables() -> None:
+    concatenated = Solution.concat([Solution.empty(3), Solution.empty(3)])
+
+    check.equal(concatenated.bitstrings.shape, (0, 3))
+
+
+@pytest.mark.parametrize("other_length", [0, 3])
+def test_concat_different_num_variables_raises(other_length: int) -> None:
+    """Empty solutions count too: their number of variables must match the others."""
+    solutions = [Solution.zeros(2), Solution.empty(other_length)]
+
+    with pytest.raises(ValueError, match="numbers of variables"):
+        Solution.concat(solutions)
+
+
 def test_concat_empty_sequence_is_empty() -> None:
     concatenated = Solution.concat([])
     _assert_valid(concatenated, Instance())
@@ -564,7 +579,8 @@ def test_concat_one_empty_returns_other(instance: Instance, empty_first: bool) -
         costs=np.asarray([1.0, 2.0]),
         counts=np.asarray([3, 1], dtype=np.int64),
     )
-    a, b = (Solution(), nonempty) if empty_first else (nonempty, Solution())
+    empty = Solution.empty(2)
+    a, b = (empty, nonempty) if empty_first else (nonempty, empty)
     concatenated = Solution.concat([a, b])
     _assert_valid(concatenated, instance)
     assert len(concatenated) == 2
@@ -1053,3 +1069,35 @@ def test_parse_results_string_counts_to_integer_tensor() -> None:
 
     np.testing.assert_allclose(solution.bitstrings, expected_bitstrings, rtol=0, strict=True)
     np.testing.assert_allclose(solution.counts, expected_counts, rtol=0, strict=True)
+
+
+def test_probabilities_are_zero_when_counts_sum_to_zero() -> None:
+    solution = Solution(
+        bitstrings=bitstrings.from_strings(["00", "11"]), counts=np.zeros(2, dtype=np.int64)
+    )
+
+    np.testing.assert_array_equal(solution.probabilities, np.zeros(2), strict=True)
+
+
+def test_probabilities_follow_counts_edited_in_place() -> None:
+    zero = Solution.zeros(2, count=1)
+    other = Solution(
+        bitstrings=bitstrings.from_strings(["11"]),
+        costs=np.asarray([1.0]),
+        counts=np.asarray([1], dtype=np.int64),
+    )
+    merged = Solution.concat([zero, other])
+
+    merged.counts[0] = 3
+
+    np.testing.assert_allclose(merged.probabilities, np.asarray([0.75, 0.25]), strict=True)
+
+
+class _SubSolution(Solution):
+    pass
+
+
+def test_random_returns_the_calling_class() -> None:
+    solution = _SubSolution.random(3, 2, rng=numpy_rng(5301))
+
+    check.is_instance(solution, _SubSolution)

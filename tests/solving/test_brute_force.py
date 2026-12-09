@@ -169,3 +169,11 @@ def test_small_instance_with_no_time_limit_does_not_log_warning(
         solving.brute_force.solve(sample_qubo(), top_k=1, time_limit=float("inf"))
 
     check.equal(len(caplog.records), 0)
+
+
+@pytest.mark.parametrize("top_k", [-1, -3])
+def test_negative_top_k_raises(top_k: int) -> None:
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -2.0]]))
+
+    with pytest.raises(ValueError, match="top_k"):
+        solving.brute_force.solve(instance, top_k=top_k)

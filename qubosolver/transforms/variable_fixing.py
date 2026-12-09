@@ -384,7 +384,7 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
             Counts are carried over from `reduced_solution`.
     """
     if not reduced_solution:
-        return Solution()
+        return Solution.empty(reduced_instance._parent_instance.size)
 
     fixed = reduced_instance.fixed_variables
     parent_size = reduced_instance._parent_instance.size

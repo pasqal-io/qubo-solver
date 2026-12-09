@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Literal, overload
 import numpy as np
 
 from qubosolver import Instance, Solution, numpy_rng
+from qubosolver.solving.classical._starts import check_starts
 from qubosolver.utils._costs import _flip_deltas, batched_quadratic_cost
 
 if TYPE_CHECKING:
@@ -124,47 +125,6 @@ class _Config:
 # well below the tolerance of `Solution.check_consistency`, large enough that
 # the extra matmul stays negligible against the per-iteration cost.
 _REFRESH_EVERY = 128
-
-
-def _resolve_starts(
-    instance: Instance,
-    starts: Solution | int,
-    rng: np.random.Generator,
-) -> Solution:
-    """Return the starting points of a simulated annealing on `instance`.
-
-    Args:
-        instance: The QUBO instance the search runs on.
-        starts: Either a [`Solution`][] whose bitstrings are the starting
-            points, or an ``int`` giving the number of uniformly random
-            starts to draw with `rng`.
-        rng: NumPy random number generator drawing the random starts.
-
-    Returns:
-        `starts` itself when it is a [`Solution`][], else the random starts.
-
-    Raises:
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
-        ValueError: If `starts` is a non-empty [`Solution`][] without counts.
-    """
-    if isinstance(starts, int):
-        return Solution.random(instance.size, starts, rng=rng)
-
-    if not starts:
-        return starts
-
-    if starts.num_variables != instance.size:
-        msg = (
-            f"starts has bitstrings of length {starts.num_variables}, "
-            f"but instance.size is {instance.size}."
-        )
-        raise ValueError(msg)
-
-    if starts.counts.size != len(starts):
-        msg = "starts has no counts: call count_once() to count each start once."
-        raise ValueError(msg)
-
-    return starts
 
 
 @overload
@@ -325,15 +285,16 @@ def solve(  # noqa: PLR0913
             results.  When ``merge=False``, one [`Solution`][] per starting
             point (same order as `starts`).  Either way, each [`Solution`][]
             contains up to `top_k` unique bitstrings sorted by ascending energy,
-            with their costs, counts (see `stats`), and probabilities.
+            with their costs and counts (see `stats`).
 
     Raises:
         ValueError: If ``top_k < 1``.
         ValueError: If ``initial_temp <= 0``.
         ValueError: If ``cooling_rate`` is ``None`` and ``final_temp <= 0``.
         ValueError: If ``cooling_rate`` is provided but not in ``(0, 1)``.
+        TypeError: If `starts` has any other type.
         ValueError: If `starts` bitstrings do not have length `instance.size`.
-        ValueError: If `starts` is a [`Solution`][] without counts.
+        ValueError: If `starts` does not have one non-negative integer count per start.
     """
     config = _Config(
         top_k=top_k,
@@ -347,9 +308,12 @@ def solve(  # noqa: PLR0913
     if rng is None:
         rng = numpy_rng()
 
-    starts = _resolve_starts(instance, starts, rng)
+    if isinstance(starts, int | np.integer):
+        starts = Solution.random(instance.size, int(starts), rng=rng)
+    else:
+        starts = check_starts(instance, starts)
     if not starts:
-        return Solution() if merge else []
+        return starts if merge else []
 
     if instance.size == 0:
         if merge:

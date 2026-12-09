@@ -193,7 +193,7 @@ def test_simulated_annealing_solution_is_internally_consistent(
 ) -> None:
     """The returned Solution must pass the full consistency check.
 
-    Checks shapes, costs, sortedness, no duplicate bitstrings, positive integer counts,
+    Checks shapes, costs, sortedness, no duplicate bitstrings, non-negative integer counts,
     and probabilities matching normalised counts.
     """
     skip_if_sequential_too_slow(vectorized, n_starts=1, max_iter=3000)
@@ -554,7 +554,7 @@ def test_simulated_annealing_empty_start_merge_false_returns_empty_list() -> Non
 
     No runs are performed.
     """
-    start = Solution(bitstrings=np.zeros((0, instance_symmetric.size), dtype=np.int8)).count_once()
+    start = Solution.empty(instance_symmetric.size)
 
     solutions = solving.simulated_annealing.solve(
         instance_symmetric, starts=start, merge=False, rng=numpy_rng(0)
@@ -568,7 +568,7 @@ def test_simulated_annealing_empty_start_merge_true_returns_empty_solution() -> 
 
     No runs are performed.
     """
-    start = Solution(bitstrings=np.zeros((0, instance_symmetric.size), dtype=np.int8)).count_once()
+    start = Solution.empty(instance_symmetric.size)
 
     solution = solving.simulated_annealing.solve(instance_symmetric, starts=start, rng=numpy_rng(0))
 

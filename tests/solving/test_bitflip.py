@@ -520,7 +520,7 @@ def test_no_solution() -> None:
     # fmt: on
 
     instance = Instance(matrix=Q)
-    solution = Solution()
+    solution = Solution.empty(instance.size)
     check.equal(len(solution), 0)
 
     # Bitflip doesn't find new solutions if there were none to begin with
@@ -570,3 +570,28 @@ def test_greedy_sweep_stops_after_max_iter_while_still_improving() -> None:
 
     np.testing.assert_allclose(one_sweep, np.asarray([0, 1], dtype=np.int8), rtol=0, strict=True)
     np.testing.assert_allclose(converged, np.asarray([1, 1], dtype=np.int8), rtol=0, strict=True)
+
+
+@pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement", "greedy_sweep"])
+def test_start_counts_weigh_like_repeated_starts(
+    strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"],
+) -> None:
+    """A start with count ``c`` must weigh its result like ``c`` copies of that start."""
+    instance = Instance(np.asarray([[-1.0, 0.5, 0.2], [0.5, -2.0, 0.3], [0.2, 0.3, -3.0]]))
+    rows = bitstrings.from_strings(["000", "111", "010"])
+    weighted = Solution(bitstrings=rows, counts=np.asarray([3, 1, 2], dtype=np.int64))
+    repeated = Solution(bitstrings=rows[[0, 0, 0, 1, 2, 2]]).count_once()
+
+    weighted_solution = solving.iterative_bitflip_local_search.solve(
+        instance, starts=weighted, strategy=strategy
+    )
+    repeated_solution = solving.iterative_bitflip_local_search.solve(
+        instance, starts=repeated, strategy=strategy
+    )
+
+    np.testing.assert_array_equal(
+        weighted_solution.bitstrings, repeated_solution.bitstrings, strict=True
+    )
+    np.testing.assert_array_equal(weighted_solution.counts, repeated_solution.counts, strict=True)
+    check.equal(weighted_solution.counts.sum().item(), 6)
+    check.is_true(weighted_solution.check_consistency(instance=instance, raise_on_failure=True))

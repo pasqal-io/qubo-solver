@@ -161,18 +161,18 @@ class Solution:
 
     @overload
     def __getitem__(
-        self, idx: slice | NDArray[np.bool_] | NDArray[np.integer[Any]]
+        self, idx: slice | list[int] | NDArray[np.bool_] | NDArray[np.integer[Any]]
     ) -> Solution: ...
 
     def __getitem__(
-        self, idx: int | slice | NDArray[np.bool_] | NDArray[np.integer[Any]]
+        self, idx: int | slice | list[int] | NDArray[np.bool_] | NDArray[np.integer[Any]]
     ) -> Candidate | Solution:
         """Return one candidate, or a new solution with a subset of the candidates.
 
         An integer index returns the candidate at that position as a
-        [`Candidate`][]. A slice, a boolean mask or an integer array returns a
-        new [`Solution`][] holding the selected candidates, with every field
-        indexed like a NumPy array. The new solution may share memory with this
+        [`Candidate`][]. A slice, a boolean mask, or a list or array of
+        integers returns a new [`Solution`][] holding the selected candidates,
+        with every field indexed like a NumPy array. The new solution may share memory with this
         one, like a NumPy slice.
 
         `probabilities` are computed from the selected `counts`, so they sum
@@ -194,7 +194,7 @@ class Solution:
 
         Args:
             idx: Zero-based index, slice, boolean mask of length
-                ``num_solutions``, or array of zero-based indices.
+                ``num_solutions``, or list or array of zero-based indices.
 
         Returns:
             The candidate at `idx`, or a new [`Solution`][] holding the
@@ -424,16 +424,22 @@ class Solution:
         `deduplicate` on the result to collapse them.
 
         Args:
-            solutions: Solutions to concatenate. Empty solutions (no
-                bitstrings) are skipped. Each remaining solution must have
+            solutions: Solutions to concatenate, all with the same number of
+                variables. Empty solutions (no bitstrings) are skipped. Each
+                remaining solution must have
                 `costs` and `counts` populated (checked
                 via [`check_consistency(full=False)`][check_consistency], which raises
                 `AssertionError` otherwise).
 
         Returns:
             A new [`Solution`][] containing every candidate from every
-                solution, sorted by ascending cost, or an empty [`Solution`][] if
-                `solutions` is empty or contains only empty solutions.
+                solution, sorted by ascending cost. When every solution is empty,
+                an empty solution with their number of variables, or
+                `Solution()` when `solutions` is empty.
+
+        Raises:
+            ValueError: If the solutions, empty ones included, do not all have
+                the same number of variables.
 
         Example:
             ```python
@@ -444,9 +450,18 @@ class Solution:
             merged = Solution.concat([a, b]).count_once().deduplicate()
             ```
         """
+        solutions = list(solutions)
+        if not solutions:
+            return cls()
+
+        widths = {solution.num_variables for solution in solutions}
+        if len(widths) > 1:
+            msg = f"Solutions have different numbers of variables: {sorted(widths)}."
+            raise ValueError(msg)
+
         non_empty = [solution for solution in solutions if solution]
         if not non_empty:
-            return cls()
+            return cls.empty(solutions[0].num_variables)
 
         for s in non_empty:
             s.check_consistency(instance=None, raise_on_failure=True, full=False)
@@ -468,20 +483,20 @@ class Solution:
                 `costs`.
 
         Returns:
-            A new solution with all four fields populated, sorted by
+            A new solution with all three fields populated, sorted by
                 ascending cost.
 
         Note:
-            When ``final_bitstrings`` is empty (no samples recorded),
-            ``bitstrings`` is set to a ``(0, 0)`` array rather than the
-            default shape inferred from an empty list, avoiding shape ambiguity.
+            When ``final_bitstrings`` is empty (no samples recorded), the
+            result is [`empty`][qubosolver.types.solution.Solution.empty], with
+            bitstrings of shape ``(0, instance.size)``.
         """
         counter = results.final_bitstrings
+        if not counter:
+            return cls.empty(instance.size)
         bitstrings = np.asarray(
             [list(map(int, list(b))) for b in list(counter.keys())], dtype=np.int8
         )
-        if bitstrings.size == 0:
-            bitstrings = np.zeros((0, 0), dtype=np.int8)
         counts = np.asarray(list(map(int, list(counter.values()))), dtype=np.int64)
 
         return cls(bitstrings=bitstrings, counts=counts).update(instance)
@@ -572,7 +587,7 @@ class Solution:
           ``instance.matrix`` (when `instance` is given; otherwise this
           check is skipped).
         * `costs` is sorted in non-decreasing order.
-        * `counts` are strictly positive integers.
+        * `counts` are non-negative integers.
         * `bitstrings` contains no duplicate rows.
         * `bitstrings` entries are all ``0`` or ``1``.
 
@@ -663,8 +678,8 @@ class Solution:
             f"counts {self.counts.tolist()} contains non-integer values",
         )
         valid &= check(
-            bool(np.all(self.counts > 0)),
-            f"counts {self.counts.tolist()} contains non-positive entries",
+            bool(np.all(self.counts >= 0)),
+            f"counts {self.counts.tolist()} contains negative entries",
         )
 
         return valid
@@ -686,10 +701,26 @@ class Solution:
             costs=np.asarray([0.0]),
         )
 
-    @staticmethod
+    @classmethod
+    def empty(cls, length: int) -> Self:
+        """Build a solution with no candidates.
+
+        Unlike the default `Solution()`, whose bitstrings have shape
+        ``(0, 0)``, the bitstrings keep the number of variables.
+
+        Args:
+            length: Number of variables in each bitstring.
+
+        Returns:
+            A `Solution` with bitstrings of shape ``(0, length)`` and empty
+                costs and counts.
+        """
+        return cls(bitstrings=np.zeros((0, length), dtype=np.int8))
+
+    @classmethod
     def random(
-        length: int, num_candidates: int = 1, *, rng: np.random.Generator | None = None
-    ) -> Solution:
+        cls, length: int, num_candidates: int = 1, *, rng: np.random.Generator | None = None
+    ) -> Self:
         """Build a solution of independent uniformly random bitstrings.
 
         Each bitstring counts once, so the result can be used directly as
@@ -714,4 +745,4 @@ class Solution:
             A `Solution` holding `num_candidates` random bitstrings, each
                 counted once.
         """
-        return Solution(bitstrings=bitstrings.rand(length, num_candidates, rng=rng)).count_once()
+        return cls(bitstrings=bitstrings.rand(length, num_candidates, rng=rng)).count_once()
