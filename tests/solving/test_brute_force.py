@@ -91,7 +91,7 @@ def test_empty_instance_returns_zero_length_solution() -> None:
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)
     check.equal(solution[0].count, 1)
-    check.equal(solution[0].probability, 1.0)
+    check.equal(solution.probabilities[0], 1.0)
 
 
 @pytest.mark.parametrize("size", [0, 4])

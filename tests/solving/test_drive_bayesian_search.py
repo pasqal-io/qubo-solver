@@ -36,7 +36,8 @@ def probability_based_ojective(
     optimal_solutions = gather_optimal_solutions(solution)
     check.is_not(optimal_solutions, [])
     min_cost = optimal_solutions[0].cost
-    total_prob = sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(solution.costs, min_cost)
+    total_prob = float(solution.probabilities[optimal].sum())
     # Weight in % of cost
     w = math.copysign(0.5, min_cost)
     weighted_cost = min_cost * (1.0 + w * (1.0 - total_prob))
@@ -113,7 +114,8 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
         check.is_in(solution.string, expected_optimal_bitstrings)
 
     if use_probability_based_objective:
-        total_optimal_probability = sum(s.probability for s in optimal_solutions)
+        optimal = np.isclose(qubo_solution.costs, min_cost)
+        total_optimal_probability = float(qubo_solution.probabilities[optimal].sum())
         check.greater(total_optimal_probability, 0.3)
 
     print(f"\nMinimum cost: {min_cost}")
@@ -185,7 +187,8 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
         check.is_in(solution.string, expected_optimal_bitstrings)
 
     if use_probability_based_objective:
-        total_optimal_probability = sum(s.probability for s in optimal_solutions)
+        optimal = np.isclose(qubo_solution.costs, min_cost)
+        total_optimal_probability = float(qubo_solution.probabilities[optimal].sum())
         check.greater(total_optimal_probability, 0.1)
 
     print(f"\nMinimum cost: {min_cost}")

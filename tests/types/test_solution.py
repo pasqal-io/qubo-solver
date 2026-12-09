@@ -86,7 +86,7 @@ def test_repeated_zero_width_bitstrings_is_invalid() -> None:
     check.equal(s0.string, "")
     check.equal(s0.cost, 0.0)
     check.equal(s0.count, 2)
-    check.almost_equal(s0.probability, 1.0)
+    check.almost_equal(solution.probabilities[0], 1.0)
 
 
 def test_wrong_bitstring_width_is_invalid(instance: Instance) -> None:
@@ -215,13 +215,13 @@ def test_deduplicate_sums_counts_for_duplicate_bitstrings(instance: Instance) ->
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 5)
-    check.almost_equal(s0.probability, 5 / 6)
+    check.almost_equal(solution.probabilities[0], 5 / 6)
 
     s1 = solution[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.almost_equal(s1.probability, 1 / 6)
+    check.almost_equal(solution.probabilities[1], 1 / 6)
 
 
 def test_deduplicate_update_false_skips_sort() -> None:
@@ -238,7 +238,7 @@ def test_deduplicate_update_false_skips_sort() -> None:
     check.equal(s0.string, "01")
     check.equal(s0.cost, 2.0)
     check.equal(s0.count, 1)
-    check.almost_equal(s0.probability, 1 / 6)
+    check.almost_equal(solution.probabilities[0], 1 / 6)
 
     s1 = solution[1]
     check.equal(s1.string, "10")
@@ -317,13 +317,13 @@ def test_deduplicate_no_duplicates_is_noop(instance: Instance) -> None:
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 0.75)
+    check.equal(solution.probabilities[0], 0.75)
 
     s1 = solution[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.equal(s1.probability, 0.25)
+    check.equal(solution.probabilities[1], 0.25)
 
 
 @pytest.mark.parametrize("n", [0, 1, 8, 63, 64, 65, 128])
@@ -396,13 +396,13 @@ def test_concat_disjoint_bitstrings_concatenates(instance: Instance) -> None:
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 0.75)
+    check.equal(concatenated.probabilities[0], 0.75)
 
     s1 = concatenated[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.equal(s1.probability, 0.25)
+    check.equal(concatenated.probabilities[1], 0.25)
 
 
 def test_concat_three_solutions(instance: Instance) -> None:
@@ -429,13 +429,13 @@ def test_concat_three_solutions(instance: Instance) -> None:
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 5)
-    check.almost_equal(s0.probability, 5 / 6)
+    check.almost_equal(concatenated.probabilities[0], 5 / 6)
 
     s1 = concatenated[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.almost_equal(s1.probability, 1 / 6)
+    check.almost_equal(concatenated.probabilities[1], 1 / 6)
 
 
 def test_concat_keeps_duplicate_bitstrings_as_separate_rows(instance: Instance) -> None:
@@ -475,13 +475,13 @@ def test_concat_then_deduplicate_sums_counts_for_overlapping_bitstrings(
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 5)
-    check.almost_equal(s0.probability, 5 / 6)
+    check.almost_equal(merged.probabilities[0], 5 / 6)
 
     s1 = merged[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.almost_equal(s1.probability, 1 / 6)
+    check.almost_equal(merged.probabilities[1], 1 / 6)
 
 
 def test_count_once_after_concat_counts_each_candidate_once(instance: Instance) -> None:
@@ -502,12 +502,12 @@ def test_count_once_after_concat_counts_each_candidate_once(instance: Instance) 
     s0 = merged[0]
     check.equal(s0.string, "10")
     check.equal(s0.count, 2)
-    check.almost_equal(s0.probability, 2 / 3)
+    check.almost_equal(merged.probabilities[0], 2 / 3)
 
     s1 = merged[1]
     check.equal(s1.string, "01")
     check.equal(s1.count, 1)
-    check.almost_equal(s1.probability, 1 / 3)
+    check.almost_equal(merged.probabilities[1], 1 / 3)
 
 
 def test_concat_without_counts_is_invalid() -> None:
@@ -536,13 +536,13 @@ def test_concat_accepts_generator(instance: Instance) -> None:
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 0.75)
+    check.equal(concatenated.probabilities[0], 0.75)
 
     s1 = concatenated[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.equal(s1.probability, 0.25)
+    check.equal(concatenated.probabilities[1], 0.25)
 
 
 def test_concat_both_empty_is_empty() -> None:
@@ -573,13 +573,13 @@ def test_concat_one_empty_returns_other(instance: Instance, empty_first: bool) -
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 0.75)
+    check.equal(concatenated.probabilities[0], 0.75)
 
     s1 = concatenated[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.equal(s1.probability, 0.25)
+    check.equal(concatenated.probabilities[1], 0.25)
 
 
 def test_concat_mixed_populated_and_empty_costs_raises() -> None:
@@ -612,7 +612,7 @@ def test_slice_keeps_selected_rows_in_a_new_solution() -> None:
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 1.0)
+    check.equal(sliced.probabilities[0], 1.0)
 
 
 def test_slice_renormalizes_probabilities() -> None:
@@ -707,7 +707,7 @@ def test_int_index_on_bare_solution_returns_default_candidate() -> None:
     check.equal(candidate.string, "10")
     check.equal(candidate.count, 0)
     check.equal(candidate.cost, float("inf"))
-    check.equal(candidate.probability, 0.0)
+    check.equal(solution.probabilities.size, 0)
 
 
 def test_compute_costs_mutates_in_place(instance: Instance) -> None:
@@ -763,13 +763,13 @@ def test_update_computes_costs_sorts_and_computes_probabilities(instance: Instan
     check.equal(s0.string, "10")
     check.equal(s0.cost, 1.0)
     check.equal(s0.count, 3)
-    check.equal(s0.probability, 0.75)
+    check.equal(solution.probabilities[0], 0.75)
 
     s1 = solution[1]
     check.equal(s1.string, "01")
     check.equal(s1.cost, 2.0)
     check.equal(s1.count, 1)
-    check.equal(s1.probability, 0.25)
+    check.equal(solution.probabilities[1], 0.25)
 
 
 def test_count_once_sets_unit_counts_and_uniform_probabilities_only() -> None:
@@ -855,7 +855,7 @@ def test_copy_is_independent_of_original() -> None:
     check.equal(solution[0].string, "10")
     check.equal(solution[0].cost, 1.0)
     check.equal(solution[0].count, 3)
-    check.equal(solution[0].probability, 0.75)
+    check.equal(solution.probabilities[0], 0.75)
 
 
 def test_getitem_without_costs_uses_candidate_default_cost() -> None:
@@ -868,7 +868,7 @@ def test_getitem_without_costs_uses_candidate_default_cost() -> None:
     check.equal(s0.string, "10")
     check.equal(s0.count, 3)
     check.equal(s0.cost, float("inf"))
-    check.equal(s0.probability, 1.0)
+    check.equal(solution.probabilities[0], 1.0)
 
 
 def test_save_load() -> None:
@@ -932,7 +932,7 @@ def test_zeros_default_count() -> None:
     check.equal(s0.string, "000")
     check.equal(s0.cost, 0.0)
     check.equal(s0.count, 1)
-    check.almost_equal(s0.probability, 1.0)
+    check.almost_equal(solution.probabilities[0], 1.0)
 
 
 def test_zeros_custom_count() -> None:

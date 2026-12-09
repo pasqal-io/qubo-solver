@@ -651,7 +651,7 @@ def test_lift_when_every_variable_gets_fixed() -> None:
     check.equal(reduced_solution[0].string, "")
     check.equal(reduced_solution[0].cost, 0.0)
     check.equal(reduced_solution[0].count, 1)
-    check.equal(reduced_solution[0].probability, 1.0)
+    check.equal(reduced_solution.probabilities[0], 1.0)
     check.is_true(reduced_solution.check_consistency(instance=reduced, raise_on_failure=True))
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)

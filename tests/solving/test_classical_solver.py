@@ -78,4 +78,4 @@ def test_classical_solve_empty_instance(solve_module: ModuleType) -> None:
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)
     check.equal(solution[0].count, 1)
-    check.equal(solution[0].probability, 1.0)
+    check.equal(solution.probabilities[0], 1.0)

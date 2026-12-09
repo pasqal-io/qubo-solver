@@ -298,7 +298,6 @@ def test_load_of_saved_bitflip_instance_can_be_lifted() -> None:
         check.equal(restored.string, expected.string)
         check.equal(restored.count, expected.count)
         check.almost_equal(restored.cost, expected.cost)
-        check.almost_equal(restored.probability, expected.probability)
 
 
 def test_base_instance_load_dispatches_to_negative_bitflip_instance() -> None:

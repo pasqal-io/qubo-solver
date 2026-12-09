@@ -108,7 +108,8 @@ def test_with_perfect_embedding(
     for solution in optimal_solutions:
         check.is_in(solution.string, expected_optimal_bitstrings)
 
-    cumulated_probability = sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(quantum_solution.costs, min_cost)
+    cumulated_probability = float(quantum_solution.probabilities[optimal].sum())
     check.greater(cumulated_probability, 0.5)
 
 

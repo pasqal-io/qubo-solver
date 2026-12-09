@@ -100,7 +100,7 @@ print(f"Best bitstring: {best.string}, cost: {best.cost}")
 
 # Iterate over every candidate
 for candidate in solution:
-    print(candidate.string, candidate.cost, candidate.probability)
+    print(candidate.string, candidate.cost, candidate.count)
 ```
 
 ### Save / Load

@@ -196,5 +196,5 @@ def test_quantum_remote_job(
             s = solution[i]
             check.is_in(s.string, expected_solutions)
             check.almost_equal(s.cost, -27.288260)
-        cumulative_probability = sum(solution[i].probability for i in range(N))
+        cumulative_probability = float(solution.probabilities[:N].sum())
         check.greater(cumulative_probability, 0.9)

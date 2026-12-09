@@ -105,14 +105,14 @@ class Candidate:
             constructed without one.
         count: Number of times this bitstring was sampled.  Defaults
             to ``0`` when constructed without one.
-        probability: Sampling probability of this bitstring.  Defaults
-            to ``0.0`` when constructed without one.
+
+    The sampling probability of a candidate depends on the whole solution:
+    read it from [`Solution.probabilities`][qubosolver.Solution.probabilities].
     """
 
     bitstring: NDArray[np.int8]
     cost: float = float("inf")
     count: int = 0
-    probability: float = 0.0
 
     @property
     def string(self) -> str:
@@ -206,10 +206,6 @@ class Solution:
                 candidate.cost = float(self.costs[idx])
             if self.counts.size > 0:
                 candidate.count = int(self.counts[idx])
-                # One entry of `probabilities`, without computing the whole array.
-                total = self.counts.sum()
-                if total > 0:
-                    candidate.probability = float(self.counts[idx] / total)
             return candidate
 
         return Solution(

@@ -568,6 +568,20 @@ def test_simulated_annealing_empty_start_merge_true_returns_empty_solution() -> 
     check.is_false(solution)
 
 
+def test_simulated_annealing_zero_variables_merge_false_keeps_start_counts() -> None:
+    """On a zero-variable instance, each start gives one empty bitstring with its count."""
+    starts = Solution(
+        bitstrings=np.zeros((2, 0), dtype=np.int8), counts=np.asarray([2, 3], dtype=np.int64)
+    )
+
+    runs = solving.simulated_annealing.solve(Instance(), starts=starts, merge=False)
+
+    check.equal(len(runs), 2)
+    for run, count in zip(runs, (2, 3), strict=True):
+        np.testing.assert_array_equal(run.bitstrings, np.zeros((1, 0), dtype=np.int8), strict=True)
+        np.testing.assert_array_equal(run.counts, np.asarray([count], dtype=np.int64), strict=True)
+
+
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_stats_per_run_sets_single_run_counts_to_one(

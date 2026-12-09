@@ -508,7 +508,7 @@ def test_iterative_bitflip_local_search_solve_empty_instance(
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)
     check.equal(solution[0].count, 1)
-    check.equal(solution[0].probability, 1.0)
+    check.equal(solution.probabilities[0], 1.0)
 
 
 def test_no_solution() -> None:

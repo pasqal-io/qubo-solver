@@ -60,7 +60,8 @@ def check_solution(
     for s in optimal_solutions:
         check.is_in(s.string, expected_optimal_bitstrings)
 
-    return sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(solution.costs, min_cost)
+    return float(solution.probabilities[optimal].sum())
 
 
 def _relative_norm(diff_norm: float, ref_norm: float) -> float:

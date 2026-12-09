@@ -112,7 +112,8 @@ def check_solution(
     for s in optimal_solutions:
         check.is_in(s.string, expected_optimal_bitstrings)
 
-    cumulated_probability = sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(solutions.costs, min_cost)
+    cumulated_probability = float(solutions.probabilities[optimal].sum())
     check.greater(cumulated_probability, expected_optimal_probability)
 
 
