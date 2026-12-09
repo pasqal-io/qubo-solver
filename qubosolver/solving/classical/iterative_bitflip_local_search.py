@@ -296,6 +296,38 @@ def _greedy_sweep_search(
     return bitstring.round(x)
 
 
+def _row_search_batch(
+    Q: NDArray[np.float64],
+    X: NDArray[np.int8],
+    search_fn: Callable[..., NDArray[np.int8]],
+    max_iterations: int = -1,
+    time_limit: float = float("inf"),
+) -> NDArray[np.int8]:
+    """Improve every row of `X` in-place with `search_fn`, one row at a time.
+
+    `time_limit` is a budget for the whole batch, so each row gets only what
+    is left of it, not a fresh full budget. Rows not reached before the
+    deadline are left unchanged.
+
+    Args:
+        Q: The QUBO matrix.
+        X: The bitstrings to improve, one per row. Modified in-place.
+        search_fn: The single-row search, e.g. `_first_improvement_search`.
+        max_iterations: Passed to `search_fn` for each row.
+        time_limit: Wall-clock budget in seconds for the whole batch.
+
+    Returns:
+        `X`, with each row reached before the deadline improved.
+    """
+    deadline = time.monotonic() + time_limit
+    for i in range(len(X)):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.0:
+            break
+        X[i] = search_fn(Q, X[i], rng=None, max_iterations=max_iterations, time_limit=remaining)
+    return X
+
+
 _ROW_STRATEGIES: dict[str, Callable[..., NDArray[np.int8]]] = {
     "first_improvement": _first_improvement_search,
     "greedy_sweep": _greedy_sweep_search,
@@ -366,9 +398,9 @@ def solve(  # noqa: PLR0913
     if not solution:
         return solution
 
-    if solution.bitstrings.shape[1] != instance.size:
+    if solution.num_variables != instance.size:
         msg = (
-            f"starts has bitstrings of length {solution.bitstrings.shape[1]}, "
+            f"starts has bitstrings of length {solution.num_variables}, "
             f"but instance.size is {instance.size}."
         )
         raise ValueError(msg)
@@ -386,27 +418,13 @@ def solve(  # noqa: PLR0913
             time_limit=time_limit,
         )
     else:
-        search_fn = _ROW_STRATEGIES[strategy]
-        deadline = time.monotonic() + time_limit
-
-        for i, sol in enumerate(solution):
-            # Get the current solution (row) as a numpy array of integers.
-            s_orig = sol.bitstring
-
-            # `time_limit` is a budget for the whole batch, so each row gets
-            # only what is left of it, not a fresh full budget.
-            remaining = deadline - time.monotonic()
-            if remaining <= 0.0:
-                break
-
-            # Apply bit-flip local search to improve the solution.
-            solution.bitstrings[i, :] = search_fn(
-                instance.matrix,
-                s_orig,
-                rng=None,
-                max_iterations=max_iterations,
-                time_limit=remaining,
-            )
+        solution.bitstrings = _row_search_batch(
+            instance.matrix,
+            solution.bitstrings,
+            _ROW_STRATEGIES[strategy],
+            max_iterations=max_iterations,
+            time_limit=time_limit,
+        )
 
     # The incremental deltas used above can drift from the true x^T Q x by a
     # few ULPs; recompute exactly rather than trusting the accumulated value.
