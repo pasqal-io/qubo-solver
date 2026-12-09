@@ -13,17 +13,14 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import TYPE_CHECKING
 
 import numpy as np
 
-from qubosolver.types import Instance, Solution, bitstrings
+from qubosolver.types import Instance, Solution
 from qubosolver.utils._costs import _flip_deltas
 
 logger = logging.getLogger(__name__)
 
-if TYPE_CHECKING:
-    from numpy.typing import NDArray
 
 # How often the incremental QX/f_current tracking is refreshed by an exact
 # recompute. Bounds the rounding drift accumulated by the incremental update
@@ -34,7 +31,7 @@ _REFRESH_EVERY = 128
 def solve(  # noqa: PLR0913, PLR0915
     instance: Instance,
     *,
-    starts: NDArray[np.int8] | int = 1,
+    starts: Solution | int = 1,
     max_iter: int = 100,
     tabu_tenure: int = 7,
     max_no_improve: int = 20,
@@ -52,9 +49,10 @@ def solve(  # noqa: PLR0913, PLR0915
 
     Args:
         instance: The QUBO instance providing the cost matrix.
-        starts: Either a batch of initial binary solutions, one row per
-            independent run, each of length ``n``, or an ``int`` giving the
-            number of uniformly random starts to generate with `rng`.
+        starts: Either a [`Solution`][] whose bitstrings are the starting
+            points, one independent run per row (its costs and counts are
+            ignored), or an ``int`` giving the number of uniformly random
+            starts to generate with `rng`.
         max_iter: Maximum number of search iterations.
         tabu_tenure: Number of iterations a bit-flip move stays tabu.
         max_no_improve: Maximum consecutive iterations without improvement
@@ -73,25 +71,29 @@ def solve(  # noqa: PLR0913, PLR0915
         ValueError: If `starts` bitstrings do not have length `instance.size`.
     """
     if isinstance(starts, int):
-        starts = bitstrings.rand(starts, instance.size, rng=rng)
+        starts = Solution.random(starts, instance.size, rng=rng)
     elif rng is not None:
         logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
 
-    if starts.shape[1] != instance.size:
+    if not starts:
+        return Solution()
+
+    if starts.num_variables != instance.size:
         msg = (
-            f"starts has bitstrings of length {starts.shape[1]}, "
+            f"starts has bitstrings of length {starts.num_variables}, "
             f"but instance.size is {instance.size}."
         )
         raise ValueError(msg)
 
     if instance.size == 0:
-        return Solution.zeros(0, count=starts.shape[0])
+        return Solution.zeros(0, count=len(starts))
 
     Q = instance.matrix
-    n_bitstrings, n = starts.shape
+    n = starts.num_variables
+    n_bitstrings = len(starts)
 
     # Repeat x0 for each parallel run
-    X = starts.astype(Q.dtype)
+    X = starts.bitstrings.astype(Q.dtype)
     QX = X @ Q
     f_current = (X * QX).sum(axis=1)
     x_best = X.copy()

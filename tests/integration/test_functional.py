@@ -229,18 +229,14 @@ def test_classical_solve(
         solution = solving.cplex.solve(effective_qubo)
     elif solving_method == "tabu":
         solution = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=3)
-        solution = solving.tabu_search.solve(effective_qubo, starts=solution.bitstrings)
+        solution = solving.tabu_search.solve(effective_qubo, starts=solution)
     elif solving_method == "sa":
         solution = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=1)
-        solution = solving.simulated_annealing.solve(
-            effective_qubo, starts=solution[0].bitstring[np.newaxis], top_k=1
-        )
+        solution = solving.simulated_annealing.solve(effective_qubo, starts=solution, top_k=1)
     elif solving_method == "sa+tabu":
         solution = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=1)
-        solution = solving.simulated_annealing.solve(
-            effective_qubo, starts=solution[0].bitstring[np.newaxis], top_k=1
-        )
-        solution = solving.tabu_search.solve(effective_qubo, starts=solution.bitstrings)
+        solution = solving.simulated_annealing.solve(effective_qubo, starts=solution, top_k=1)
+        solution = solving.tabu_search.solve(effective_qubo, starts=solution)
     elif solving_method == "random":
         solution = solving.random_sampling.solve(effective_qubo, rng=rng)
     else:  # no cov

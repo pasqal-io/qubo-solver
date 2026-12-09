@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Literal, overload
 
 import numpy as np
 
-from qubosolver import Instance, Solution, bitstrings, numpy_rng
+from qubosolver import Instance, Solution, numpy_rng
 from qubosolver.utils._costs import _flip_deltas, batched_quadratic_cost
 
 if TYPE_CHECKING:
@@ -89,7 +89,7 @@ _REFRESH_EVERY = 128
 def solve(
     instance: Instance,
     *,
-    starts: NDArray[np.int8] | int = 1,
+    starts: Solution | int = 1,
     merge: Literal[True] = True,
     top_k: int = 1,
     max_iter: int = 1000,
@@ -106,8 +106,8 @@ def solve(
 @overload
 def solve(
     instance: Instance,
-    starts: NDArray[np.int8] | int = 1,
     *,
+    starts: Solution | int = 1,
     merge: Literal[False],
     top_k: int = 1,
     max_iter: int = 1000,
@@ -123,8 +123,8 @@ def solve(
 
 def solve(  # noqa: PLR0913
     instance: Instance,
-    starts: NDArray[np.int8] | int = 1,
     *,
+    starts: Solution | int = 1,
     merge: bool = True,
     top_k: int = 1,
     max_iter: int = 1000,
@@ -150,27 +150,28 @@ def solve(  # noqa: PLR0913
     get back the unmerged, one-per-start list.
 
     Example:
-        Running a single explicit start requires promoting it to a batch of
-        size 1 first:
+        Running from explicit bitstrings requires wrapping them in a
+        [`Solution`][]:
 
         ```python
-        solution = simulated_annealing(instance, start[np.newaxis])
+        starts = Solution(bitstrings=start_bitstrings)
+        solution = solving.simulated_annealing.solve(instance, starts=starts)
         ```
 
         Passing ``merge=False`` returns the per-start results instead of a
         single merged `Solution`:
 
         ```python
-        solutions = simulated_annealing(instance, starts, merge=False)
+        solutions = solving.simulated_annealing.solve(instance, starts=starts, merge=False)
         ```
 
     Args:
         instance: The QUBO instance to solve.  Its coefficient matrix is
             symmetrised internally as ``(Q + Qᵀ) / 2``.
-        starts: Either a batch of initial binary solutions, an array of
-            shape ``(k, n)`` with values in ``{0, 1}`` (one independent run
-            is performed per row), or an ``int`` giving the number of
-            uniformly random starts to generate.
+        starts: Either a [`Solution`][] whose bitstrings are the starting
+            points, one independent run per row (its costs and counts are
+            ignored), or an ``int`` giving the number of uniformly random
+            starts to generate with `rng`.
         merge: When ``True`` (default), merge the per-start results into a
             single [`Solution`][]. When ``False``, return the unmerged list of one
             [`Solution`][] per starting point (same order as `starts`).
@@ -254,17 +255,17 @@ def solve(  # noqa: PLR0913
     )
 
     if isinstance(starts, int):
-        starts = bitstrings.rand(starts, n, rng=rng)
+        starts = Solution.random(starts, n, rng=rng)
 
-    if starts.shape[0] == 0:
+    if not starts:
         return Solution() if merge else []
 
-    if starts.shape[1] != n:
-        msg = f"starts has bitstrings of length {starts.shape[1]}, but instance.size is {n}."
+    if starts.num_variables != n:
+        msg = f"starts has bitstrings of length {starts.num_variables}, but instance.size is {n}."
         raise ValueError(msg)
 
     if instance.size == 0:
-        count = starts.shape[0]
+        count = len(starts)
         return (
             Solution.zeros(0, count=count) if merge else [Solution.zeros(0) for _ in range(count)]
         )
@@ -272,7 +273,7 @@ def solve(  # noqa: PLR0913
     runner = _run_vectorized if vectorized else _run_sequential
     solutions = runner(
         instance,
-        starts,
+        starts.bitstrings,
         top_k=top_k,
         max_iter=max_iter,
         initial_temp=initial_temp,

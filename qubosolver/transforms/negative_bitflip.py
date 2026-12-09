@@ -221,7 +221,7 @@ def _solve_bitflip(
 
     return solving.tabu_search.solve(
         bitflip_instance,
-        starts=solution.bitstrings,
+        starts=solution,
         max_iter=1000,
         max_no_improve=100,
         time_limit=max(0.0, deadline - time.monotonic()),
