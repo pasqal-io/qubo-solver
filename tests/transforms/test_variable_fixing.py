@@ -652,13 +652,13 @@ def test_lift_when_every_variable_gets_fixed() -> None:
     check.equal(reduced_solution[0].cost, 0.0)
     check.equal(reduced_solution[0].count, 1)
     check.equal(reduced_solution[0].probability, 1.0)
-    check.is_true(reduced_solution.check_consistency(instance=reduced, throw=True))
+    check.is_true(reduced_solution.check_consistency(instance=reduced, raise_on_failure=True))
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
 
     check.equal(len(restored), 1)
     check.equal(len(restored[0].string), instance.size)
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_is_noop_on_already_empty_instance_with_trivial_solution() -> None:
@@ -675,13 +675,13 @@ def test_lift_is_noop_on_already_empty_instance_with_trivial_solution() -> None:
     reduced_solution = solving.trivial_solution_search.solve(reduced)
     check.equal(len(reduced_solution), 1)
     check.equal(reduced_solution[0].string, "")
-    check.is_true(reduced_solution.check_consistency(instance=reduced, throw=True))
+    check.is_true(reduced_solution.check_consistency(instance=reduced, raise_on_failure=True))
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
 
     check.equal(len(restored), 1)
     check.equal(restored[0].string, "")
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_is_noop_on_already_empty_instance_with_empty_solution() -> None:
@@ -698,7 +698,7 @@ def test_lift_is_noop_on_already_empty_instance_with_empty_solution() -> None:
 
     check.equal(len(restored), 0)
     check.is_false(bool(restored))
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_of_empty_solution_stays_empty_even_when_variables_were_fixed() -> None:
@@ -729,7 +729,7 @@ def test_lift_reinserts_correctly_with_partial_fixation() -> None:
     reduced_solution = solving.brute_force.solve(reduced)
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
 
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
     for restored_item in restored:
         check.equal(len(restored_item.string), instance.size)
         check.almost_equal(restored_item.cost, instance.cost(restored_item.bitstring))

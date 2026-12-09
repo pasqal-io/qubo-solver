@@ -54,7 +54,7 @@ def test_tabu_search_stays_consistent_across_refresh_boundary() -> None:
 
     solution = solving.tabu_search.solve(instance, starts=start, max_iter=300)
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_tabu_search_runs_start_from_given_bitstrings() -> None:
@@ -98,7 +98,7 @@ def test_int_starts_generates_that_many_random_runs() -> None:
 
     solution = solving.tabu_search.solve(instance, starts=n_starts, max_iter=50)
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.less_equal(len(solution), n_starts)
 
 
@@ -106,7 +106,7 @@ def test_default_starts_is_one_random_start() -> None:
     """Omitting `starts` must default to a single uniformly random start."""
     solution = solving.tabu_search.solve(instance, max_iter=50)
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(solution), 1)
 
 

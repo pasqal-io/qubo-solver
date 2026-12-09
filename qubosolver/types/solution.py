@@ -362,7 +362,7 @@ class Solution:
             raise ValueError(msg)
         return self._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
 
-    def deduplicate(self, update: bool = True) -> Self:
+    def deduplicate(self, *, update: bool = True) -> Self:
         """Collapse duplicate bitstrings in-place, summing their counts.
 
         Rows sharing the same bitstring are merged into a single row:
@@ -410,7 +410,7 @@ class Solution:
         if not self:
             return self
 
-        self.check_consistency(throw=True, full=False)
+        self.check_consistency(raise_on_failure=True, full=False)
 
         m = len(self.bitstrings)
         # `inverse` maps each of the `m` current rows to its row in the deduplicated
@@ -438,8 +438,8 @@ class Solution:
 
         return self
 
-    @staticmethod
-    def concat(solutions: Iterable[Solution]) -> Solution:
+    @classmethod
+    def concat(cls, solutions: Iterable[Solution]) -> Self:
         """Concatenate several solutions into a new one, without deduplication.
 
         Concatenates `bitstrings`, `costs`, `counts`, and
@@ -473,13 +473,13 @@ class Solution:
         """
         non_empty = [solution for solution in solutions if solution]
         if not non_empty:
-            return Solution()
+            return cls()
 
         for s in non_empty:
-            s.check_consistency(instance=None, throw=True, full=False)
+            s.check_consistency(instance=None, raise_on_failure=True, full=False)
 
         return (
-            Solution(
+            cls(
                 bitstrings=np.concatenate([s.bitstrings for s in non_empty], axis=0),
                 costs=np.concatenate([s.costs for s in non_empty], axis=0),
                 counts=np.concatenate([s.counts for s in non_empty], axis=0),
@@ -488,8 +488,8 @@ class Solution:
             ._compute_probabilities()
         )
 
-    @staticmethod
-    def from_results(results: Results, instance: Instance) -> Solution:
+    @classmethod
+    def from_results(cls, results: Results, instance: Instance) -> Self:
         """Build a [`Solution`][] from Pulser quantum-simulation results.
 
         Args:
@@ -515,7 +515,7 @@ class Solution:
             bitstrings = np.zeros((0, 0), dtype=np.int8)
         counts = np.asarray(list(map(int, list(counter.values()))), dtype=np.int64)
 
-        return Solution(bitstrings=bitstrings, counts=counts).update(instance)
+        return cls(bitstrings=bitstrings, counts=counts).update(instance)
 
     def save(self, file_like: FileLike[bytes]) -> None:
         """Serialize this solution to `file_like`.
@@ -540,8 +540,8 @@ class Solution:
             for array in (self.costs, self.counts, self.probabilities):
                 io_utils.save_array(f, array)
 
-    @staticmethod
-    def load(file_like: FileLike[bytes]) -> Solution:
+    @classmethod
+    def load(cls, file_like: FileLike[bytes]) -> Self:
         """Deserialize a [`Solution`][] previously saved with [`save`][].
 
         Args:
@@ -574,15 +574,13 @@ class Solution:
             costs, counts, probabilities = (io_utils.load_array(f) for _ in range(3))
         bitstrings = np.unpackbits(packed, axis=1, count=width).astype(np.int8)
 
-        return Solution(
-            bitstrings=bitstrings, costs=costs, counts=counts, probabilities=probabilities
-        )
+        return cls(bitstrings=bitstrings, costs=costs, counts=counts, probabilities=probabilities)
 
     def check_consistency(
         self,
         *,
         instance: Instance | None = None,
-        throw: bool = False,
+        raise_on_failure: bool = False,
         full: bool = True,
         rtol: float = 1e-5,
         atol: float = 1e-8,
@@ -612,7 +610,7 @@ class Solution:
 
         Args:
             instance: The QUBO instance this solution is expected to solve.
-            throw: When ``True``, raise an `AssertionError` on the first
+            raise_on_failure: When ``True``, raise an `AssertionError` on the first
                 failing check instead of returning ``False``.
             full: When ``True`` (default), run every check listed above.
                 When ``False``, only check array shapes (constant-time)
@@ -628,7 +626,7 @@ class Solution:
 
         Returns:
             ``True`` if all checks pass, ``False`` otherwise (unless
-                ``throw`` is ``True``, in which case an exception is raised).
+                `raise_on_failure` is ``True``, in which case an exception is raised).
         """
         num_solutions = len(self)
         bitstring_size = instance.size if instance is not None else self.bitstrings.shape[1]
@@ -637,7 +635,7 @@ class Solution:
             if condition:
                 return True
             logger.warning(message)
-            if throw:
+            if raise_on_failure:
                 raise AssertionError(message)
             return False
 
@@ -718,8 +716,8 @@ class Solution:
 
         return valid
 
-    @staticmethod
-    def zeros(length: int, *, count: int = 1) -> Solution:
+    @classmethod
+    def zeros(cls, length: int, *, count: int = 1) -> Self:
         """Build a single all-zero candidate solution of zero cost.
 
         Args:
@@ -729,7 +727,7 @@ class Solution:
         Returns:
             A `Solution` holding one all-zero candidate.
         """
-        return Solution(
+        return cls(
             bitstrings=np.zeros((1, length), dtype=np.int8),
             counts=np.asarray([count], dtype=np.int64),
             probabilities=np.asarray([1.0]),

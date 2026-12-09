@@ -221,7 +221,7 @@ def _run_simulation(  # noqa: PLR0913
         )
         job = backend.run(program)
         solution = Solution.from_results(job.results(), Instance(Q))
-        solution.check_consistency(throw=True, full=False)
+        solution.check_consistency(raise_on_failure=True, full=False)
     except Exception as e:
         logger.warning("Simulation failed (%r); returning an empty Solution.", e)
         logger.debug("Simulation failure traceback", exc_info=True)

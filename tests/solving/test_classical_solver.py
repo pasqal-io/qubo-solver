@@ -29,7 +29,7 @@ def test_random() -> None:
     check.is_instance(solution, Solution)
     check.equal(solution.num_variables, 2)  # two variables
     check.less_equal(len(solution), 3)
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
 
 
 @pytest.mark.parametrize("solve_module", [solving.tabu_search, solving.simulated_annealing])
@@ -73,7 +73,7 @@ def test_classical_solve_empty_instance(solve_module: ModuleType) -> None:
     solution = solve_module.solve(instance)
 
     assert isinstance(solution, Solution)
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(solution), 1)
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)

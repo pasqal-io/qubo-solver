@@ -25,6 +25,7 @@ from .solution import Solution
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
+    from typing import Self
 
     from numpy.typing import NDArray
 
@@ -245,8 +246,8 @@ class Dataset:
             for s in self.solutions:
                 s.save(f)
 
-    @staticmethod
-    def load(file_like: FileLike[bytes]) -> Dataset:
+    @classmethod
+    def load(cls, file_like: FileLike[bytes]) -> Self:
         """Load a dataset previously saved with [`save`][].
 
         Args:
@@ -274,7 +275,7 @@ class Dataset:
             n = io_utils.load(f, ">I")
             solutions = [Solution.load(f) for _ in range(n)]
 
-        return Dataset(matrices, solutions, copy=False)
+        return cls(matrices, solutions, copy=False)
 
 
 def _generate_symmetric_mask(size: int, target: int, rng: np.random.Generator) -> NDArray[np.bool_]:

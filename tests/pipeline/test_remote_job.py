@@ -190,7 +190,7 @@ def test_quantum_remote_job(
     expected_solutions = ["00111", "01011"]
 
     for solution in (local_solution, remote_solution):
-        check.is_true(solution.check_consistency(instance=Instance(Q), throw=True))
+        check.is_true(solution.check_consistency(instance=Instance(Q), raise_on_failure=True))
         N = min(len(solution), 2)
         for i in range(N):
             s = solution[i]

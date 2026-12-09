@@ -183,7 +183,7 @@ def test_simulated_annealing_energy_does_not_drift_on_large_batch(vectorized: bo
     solution = solving.simulated_annealing.solve(
         instance, starts=starts, max_iter=1000, vectorized=vectorized, rng=rng
     )
-    check.is_true(solution.check_consistency(instance=instance, throw=False))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=False))
 
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
@@ -211,7 +211,7 @@ def test_simulated_annealing_solution_is_internally_consistent(
         vectorized=vectorized,
     )
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
 
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
@@ -371,7 +371,7 @@ def test_simulated_annealing_explicit_cooling_rate_used(
         vectorized=vectorized,
     )
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
 
 
 @pytest.mark.parametrize(
@@ -436,7 +436,7 @@ def test_simulated_annealing_merge_false_returns_one_solution_per_start(
 
     check.equal(len(solutions), 3)
     for solution in solutions:
-        check.is_true(solution.check_consistency(instance=instance, throw=True))
+        check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
 
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
@@ -475,7 +475,7 @@ def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
     )
     manually_merged = Solution.concat(solutions).deduplicate()
 
-    check.is_true(merged_solution.check_consistency(instance=instance, throw=True))
+    check.is_true(merged_solution.check_consistency(instance=instance, raise_on_failure=True))
     np.testing.assert_allclose(
         merged_solution.bitstrings, manually_merged.bitstrings, rtol=0, strict=True
     )
@@ -539,7 +539,7 @@ def test_simulated_annealing_default_starts_is_one_random_start(vectorized: bool
     )
 
     check.equal(len(solution), 1)
-    check.is_true(solution[0].check_consistency(instance=instance_symmetric, throw=True))
+    check.is_true(solution[0].check_consistency(instance=instance_symmetric, raise_on_failure=True))
 
 
 def test_simulated_annealing_empty_start_merge_false_returns_empty_list() -> None:

@@ -92,7 +92,7 @@ def test_int_starts_generates_that_many_random_starts() -> None:
         instance, starts=5, strategy="best_improvement"
     )
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(result), 1)
     check.equal(result[0].string, "11")
     check.equal(result[0].count, 5)
@@ -137,7 +137,7 @@ def test_default_starts_is_one_random_start() -> None:
 
     result = solving.iterative_bitflip_local_search.solve(instance)
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(result), 1)
     check.equal(result[0].string, "11")
 
@@ -153,7 +153,7 @@ def test_explicit_starts_without_counts_count_once(
         instance, starts=starts, strategy=strategy
     )
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(int(result.counts.sum()), 2)
 
 
@@ -257,7 +257,7 @@ def test_solve_reaches_a_consistent_local_minimum(
         instance, starts=solution, strategy=strategy
     )
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
 
     best = result[0]
     for i in range(n):
@@ -507,7 +507,7 @@ def test_iterative_bitflip_local_search_solve_empty_instance(
     solution = solving.iterative_bitflip_local_search.solve(instance, strategy=strategy)
 
     assert isinstance(solution, Solution)
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(solution), 1)
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)

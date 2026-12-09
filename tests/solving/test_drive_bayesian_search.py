@@ -101,7 +101,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
     )
     print(f"{analysis.to_dataframe([qubo_solution])}")
 
-    check.is_true(qubo_solution.check_consistency(instance=instance, throw=True))
+    check.is_true(qubo_solution.check_consistency(instance=instance, raise_on_failure=True))
     optimal_solutions = gather_optimal_solutions(qubo_solution)
     check.is_not(optimal_solutions, [])
 
@@ -173,7 +173,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
     )
     print(f"{analysis.to_dataframe([qubo_solution])}")
 
-    check.is_true(qubo_solution.check_consistency(instance=instance, throw=True))
+    check.is_true(qubo_solution.check_consistency(instance=instance, raise_on_failure=True))
     optimal_solutions = gather_optimal_solutions(qubo_solution)
     check.is_not(optimal_solutions, [])
 

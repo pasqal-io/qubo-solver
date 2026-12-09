@@ -152,7 +152,7 @@ def test_lift_keeps_bitstrings_and_recomputes_costs_against_pre_zeroing() -> Non
     np.testing.assert_allclose(restored.bitstrings, solution.bitstrings, rtol=0, strict=True)
     np.testing.assert_allclose(restored.counts, solution.counts, rtol=0, strict=True)
     # Costs are evaluated against the pre-zeroing matrix, not the zeroed one.
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_sorts_by_pre_zeroing_cost() -> None:
@@ -171,7 +171,7 @@ def test_lift_sorts_by_pre_zeroing_cost() -> None:
     np.testing.assert_allclose(
         restored.bitstrings, bitstrings.from_strings(["1110", "0000"]), rtol=0, strict=True
     )
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_is_identity_when_nothing_zeroed() -> None:
@@ -182,7 +182,7 @@ def test_lift_is_identity_when_nothing_zeroed() -> None:
     restored = transforms.zeroing.lift(sol, zeroed)
 
     np.testing.assert_allclose(restored.bitstrings, sol.bitstrings, rtol=0, strict=True)
-    check.is_true(restored.check_consistency(instance=zeroed, throw=True))
+    check.is_true(restored.check_consistency(instance=zeroed, raise_on_failure=True))
 
 
 def test_save_load_roundtrips_zeroing_state() -> None:
@@ -229,7 +229,7 @@ def test_load_of_saved_zeroing_instance_can_be_lifted() -> None:
     np.testing.assert_allclose(restored.costs, expected.costs, strict=True)
     np.testing.assert_allclose(restored.counts, expected.counts, rtol=0, strict=True)
     np.testing.assert_allclose(restored.probabilities, expected.probabilities, strict=True)
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_save_load_roundtrips_zeroing_over_negative_bitflip_parent() -> None:
@@ -304,7 +304,9 @@ def test_apply_does_not_alias_the_parent_instance() -> None:
     restored = transforms.zeroing.lift(sol, zeroed)
 
     check.not_equal(restored[0].cost, 0.0)
-    check.is_true(restored.check_consistency(instance=zeroed._parent_instance, throw=True))
+    check.is_true(
+        restored.check_consistency(instance=zeroed._parent_instance, raise_on_failure=True)
+    )
 
 
 def test_absorb_moves_removed_coefficients_onto_the_diagonal() -> None:
@@ -455,4 +457,4 @@ def test_lift_of_absorbed_solution_uses_the_original_costs() -> None:
 
     expected = bitstrings.from_strings(["1111", "0110"])
     np.testing.assert_array_equal(restored.bitstrings, expected)
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))

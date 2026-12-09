@@ -86,7 +86,7 @@ def test_empty_instance_returns_zero_length_solution() -> None:
     instance = Instance(np.zeros((0, 0)))
     solution = solving.brute_force.solve(instance)
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(solution), 1)
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)
@@ -100,7 +100,7 @@ def test_zero_top_k_returns_empty_solution(size: int) -> None:
 
     solution = solving.brute_force.solve(instance, top_k=0)
 
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(solution), 0)
     check.equal(solution.bitstrings.shape, (0, size))
 

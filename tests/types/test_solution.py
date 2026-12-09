@@ -25,13 +25,13 @@ def instance() -> Instance:
 
 def _assert_valid(solution: Solution, instance: Instance) -> None:
     check.is_true(solution.check_consistency(instance=instance))
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def _assert_invalid(solution: Solution, instance: Instance) -> None:
     check.is_false(solution.check_consistency(instance=instance))
     with pytest.raises(AssertionError):
-        solution.check_consistency(instance=instance, throw=True)
+        solution.check_consistency(instance=instance, raise_on_failure=True)
 
 
 def test_valid_solution_passes(instance: Instance) -> None:
