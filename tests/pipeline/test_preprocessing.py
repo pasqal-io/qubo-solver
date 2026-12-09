@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 import pytest_check as check
 
-from qubosolver import Instance, Solution, bitstring, transforms
+from qubosolver import Instance, Solution, transforms
 
 
 def test_apply_full_and_post_process_fixation() -> None:
@@ -122,6 +122,5 @@ def test_reduce_qubo_2() -> None:
     solution = transforms.variable_fixing.lift(reduced_solution, reduced_qubo)
     check.equal(solution.bitstrings.shape, (1, 5))
 
-    bitstring_ = bitstring.to_string(solution.bitstrings[0])
-    check.equal(bitstring_, "00111")
+    check.equal(solution[0].string, "00111")
     check.almost_equal(solution.costs[0], -27.288260)
