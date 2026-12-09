@@ -77,7 +77,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
 
     instance = Instance(Q)
 
-    bf_solution = solving.brute_force.solve(instance, max_bitstrings=-1)
+    bf_solution = solving.brute_force.solve(instance, top_k=None)
     # Get all bitstrings with minimum cost
     expected_optimal_solutions = gather_optimal_solutions(bf_solution)
     check.is_not(expected_optimal_solutions, [])
@@ -148,7 +148,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
 
     instance = Instance(Q)
 
-    bf_solution = solving.brute_force.solve(instance, max_bitstrings=-1)
+    bf_solution = solving.brute_force.solve(instance, top_k=None)
 
     # Get all bitstrings with minimum cost
     expected_optimal_solutions = gather_optimal_solutions(bf_solution)

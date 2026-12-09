@@ -18,25 +18,25 @@ if TYPE_CHECKING:
 def solve(
     instance: Instance,
     *,
-    max_bitstrings: int = 1,
+    num_samples: int = 1,
     rng: np.random.Generator | None = None,
 ) -> Solution:
     """Sample uniformly random bitstring solutions for a QUBO instance.
 
-    Draws `max_bitstrings` independent binary vectors uniformly at random,
+    Draws `num_samples` independent binary vectors uniformly at random,
     deduplicates them (identical samples are merged and their draw count is
     accumulated in `counts`), evaluates the QUBO cost of each unique
     bitstring.
 
     Note:
         Because of deduplication, the returned solution may contain fewer than
-        `max_bitstrings` bitstrings when the same random vector is drawn more
+        `num_samples` bitstrings when the same random vector is drawn more
         than once.
 
     Args:
         instance: The QUBO instance whose coefficient matrix is used to
             evaluate bitstring costs.
-        max_bitstrings: Number of random bitstrings to draw before
+        num_samples: Number of random bitstrings to draw before
             deduplication.  The returned solution may contain fewer unique
             bitstrings.
         rng: NumPy random number generator controlling the sampling.
@@ -44,5 +44,5 @@ def solve(
     Returns:
         A solution with unique bitstrings, their QUBO costs, draw counts, and probabilities.
     """
-    solution = Solution.random(instance.size, max_bitstrings, rng=rng)
+    solution = Solution.random(instance.size, num_samples, rng=rng)
     return solution.update(instance).deduplicate()

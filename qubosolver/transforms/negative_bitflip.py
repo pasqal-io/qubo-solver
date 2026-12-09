@@ -205,7 +205,7 @@ def _solve_bitflip(
         return solution
 
     n_starts = 100
-    starts = solving.random_sampling.solve(bitflip_instance, max_bitstrings=n_starts, rng=rng)
+    starts = solving.random_sampling.solve(bitflip_instance, num_samples=n_starts, rng=rng)
     # Add the zero bitstring (no flip) as the last start, so it doesn't win
     # ties in the local search; the search doesn't need sorted starts.
     starts.bitstrings[-1] = 0

@@ -108,10 +108,10 @@ def test_int_starts_are_reproducible_with_rng() -> None:
     instance = Instance(np.zeros((10, 10)))
 
     first = solving.iterative_bitflip_local_search.solve(
-        instance, starts=5, max_iterations=0, rng=numpy_rng(seed)
+        instance, starts=5, max_iter=0, rng=numpy_rng(seed)
     )
     second = solving.iterative_bitflip_local_search.solve(
-        instance, starts=5, max_iterations=0, rng=numpy_rng(seed)
+        instance, starts=5, max_iter=0, rng=numpy_rng(seed)
     )
 
     np.testing.assert_array_equal(first.bitstrings, second.bitstrings, strict=True)
@@ -198,7 +198,7 @@ def test_starts_length_mismatch_raises(
 
 
 @pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement"])
-def test_max_iterations_limits_progress(
+def test_max_iter_limits_progress(
     strategy: Literal["best_improvement", "first_improvement"],
 ) -> None:
     # Chained improvements: flipping bit 0 helps, then flipping bit 1 helps further.
@@ -217,13 +217,13 @@ def test_max_iterations_limits_progress(
         instance,
         starts=solution,
         strategy=strategy,
-        max_iterations=1,
+        max_iter=1,
     )
     unlimited = solving.iterative_bitflip_local_search.solve(
         instance,
         starts=solution,
         strategy=strategy,
-        max_iterations=-1,
+        max_iter=None,
     )
     check.is_true(limited.check_consistency(instance=instance))
     check.is_true(unlimited.check_consistency(instance=instance))
@@ -457,7 +457,7 @@ def test_benchmark_grid_report(
         instance,
         starts=solution,
         strategy=strategy,
-        max_iterations=-1,
+        max_iter=None,
         time_limit=time_limit,
     )
     elapsed = time.perf_counter() - t0
@@ -563,13 +563,13 @@ def test_local_search_with_rng(search: Callable[..., NDArray[np.int8]]) -> None:
     )
 
 
-def test_greedy_sweep_stops_after_max_iterations_while_still_improving() -> None:
+def test_greedy_sweep_stops_after_max_iter_while_still_improving() -> None:
     # From 00, the first sweep only flips bit 1 (flipping bit 0 first would raise the
     # cost); a second sweep would then flip bit 0 and reach the optimum 11.
     Q = np.asarray([[1.0, -2.0], [-2.0, -0.5]])
     start = np.zeros(2, dtype=np.int8)
 
-    one_sweep = _greedy_sweep_search(Q, start, max_iterations=1)
+    one_sweep = _greedy_sweep_search(Q, start, max_iter=1)
     converged = _greedy_sweep_search(Q, start)
 
     np.testing.assert_allclose(one_sweep, np.asarray([0, 1], dtype=np.int8), rtol=0, strict=True)

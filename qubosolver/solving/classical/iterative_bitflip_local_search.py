@@ -38,8 +38,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _iterations(n: int) -> Iterable[int]:
-    return itertools.count() if n < 0 else range(n)
+def _iterations(n: int | None) -> Iterable[int]:
+    return itertools.count() if n is None else range(n)
 
 
 # Deliberately not implemented: applying several flips per round.
@@ -69,7 +69,7 @@ def _iterations(n: int) -> Iterable[int]:
 def _best_improvement_search_batch(
     Q: NDArray[np.float64],
     X: NDArray[np.int8],
-    max_iterations: int = -1,
+    max_iter: int | None = None,
     time_limit: float = float("inf"),
 ) -> NDArray[np.int8]:
     """Improve every row of `X` via best-improvement bit-flip search, in lockstep.
@@ -77,24 +77,25 @@ def _best_improvement_search_batch(
     At each round, every row that still has an improving flip applies its own
     best-improving flip in a single vectorized step; rows already at a local
     optimum are left untouched. The whole batch stops together once *no* row
-    has an improving flip left, `max_iterations` rounds have been run, or
+    has an improving flip left, `max_iter` rounds have been run, or
     `time_limit` has elapsed.
 
     Args:
         Q: Symmetric QUBO coefficient matrix of shape ``(n, n)``.
         X: Binary array of shape ``(m, n)``, one starting solution per row.
             The array is copied internally; the original is not modified.
-        max_iterations: Maximum number of rounds. Each round applies one flip
+        max_iter: Maximum number of rounds. Each round applies one flip
             to every row that still has an improving one, so a row may end
-            up with fewer flips than `max_iterations` if it converges first,
+            up with fewer flips than `max_iter` if it converges first,
             and different rows can converge after different numbers of
-            flips even under the same round cap. Defaults to no limit.
+            flips even under the same round cap. ``None`` (the default)
+            means no limit.
         time_limit: Maximum time in seconds the search may run, checked once
             per round. Defaults to no limit.
 
     Returns:
         A `Bitstring` of shape ``(m, n)``, each row at a local minimum of
-            `Q`'s quadratic form (or as close as `max_iterations`/
+            `Q`'s quadratic form (or as close as `max_iter`/
             `time_limit` allowed).
 
     Raises:
@@ -111,7 +112,7 @@ def _best_improvement_search_batch(
     diagonal = Q.diagonal()
     dE_buffer = np.empty_like(QX)
 
-    for _ in _iterations(max_iterations):
+    for _ in _iterations(max_iter):
         if time.monotonic() > deadline:
             break
 
@@ -136,14 +137,14 @@ def _first_improvement_search(
     Q: NDArray[np.float64],
     s: NDArray[np.int8],
     rng: np.random.Generator | None = None,
-    max_iterations: int = -1,
+    max_iter: int | None = None,
     time_limit: float = float("inf"),
 ) -> NDArray[np.int8]:
     """Improve a single bitstring via first-improvement bit-flip search.
 
     At each iteration, applies the first single-bit flip found that reduces
     the objective, instead of scanning all flips for the best one. Repeats
-    until no flip improves the cost, `max_iterations` is reached, or
+    until no flip improves the cost, `max_iter` is reached, or
     `time_limit` has elapsed.
 
     Args:
@@ -156,14 +157,14 @@ def _first_improvement_search(
             random permutation, which can help escape ties and improve
             diversity. When ``None``, positions are visited in index order
             ``0, 1, …, n-1``.
-        max_iterations: Maximum number of accepted flips. Defaults to `-1`,
-            i.e. no limit.
+        max_iter: Maximum number of accepted flips, or ``None`` for no
+            limit. Defaults to ``None``.
         time_limit: Maximum time in seconds the search may run, checked once
             per iteration. Defaults to no limit.
 
     Returns:
         The improved bitstring, at a local minimum of `Q`'s quadratic form
-            (or as close as `max_iterations`/`time_limit` allowed). Its cost
+            (or as close as `max_iter`/`time_limit` allowed). Its cost
             is not returned: the deltas accumulated in `Qx` across flips can
             drift from the true cost by a few ULPs, so callers should
             recompute it exactly instead of trusting an incremental value.
@@ -184,7 +185,7 @@ def _first_improvement_search(
     Qx = Q @ x
     diagonal = Q.diagonal()
 
-    for _ in _iterations(max_iterations):
+    for _ in _iterations(max_iter):
         if time.monotonic() > deadline:
             break
 
@@ -215,7 +216,7 @@ def _greedy_sweep_search(
     Q: NDArray[np.float64],
     s: NDArray[np.int8],
     rng: np.random.Generator | None = None,
-    max_iterations: int = -1,
+    max_iter: int | None = None,
     time_limit: float = float("inf"),
 ) -> NDArray[np.int8]:
     """Improve a single bitstring via greedy-sweep bit-flip search.
@@ -223,7 +224,7 @@ def _greedy_sweep_search(
     At each iteration, sweeps through every bit position and applies every
     flip found to improve the objective relative to the current state at the
     time it is evaluated, instead of stopping at the first or the single best
-    one. Repeats until a sweep makes no improvement, `max_iterations` is
+    one. Repeats until a sweep makes no improvement, `max_iter` is
     reached, or `time_limit` has elapsed.
 
     Args:
@@ -236,14 +237,14 @@ def _greedy_sweep_search(
             random permutation, which can help escape ties and improve
             diversity. When ``None``, positions are visited in index order
             ``0, 1, …, n-1``.
-        max_iterations: Maximum number of sweeps. Defaults to `-1`, i.e. no
-            limit.
+        max_iter: Maximum number of sweeps, or ``None`` for no limit.
+            Defaults to ``None``.
         time_limit: Maximum time in seconds the search may run, checked once
             per sweep. Defaults to no limit.
 
     Returns:
         The improved bitstring, at a local minimum of `Q`'s quadratic form
-            (or as close as `max_iterations`/`time_limit` allowed). Its cost
+            (or as close as `max_iter`/`time_limit` allowed). Its cost
             is not returned: the deltas accumulated in `Qx` across flips can
             drift from the true cost by a few ULPs, so callers should
             recompute it exactly instead of trusting an incremental value.
@@ -266,7 +267,7 @@ def _greedy_sweep_search(
 
     # The sweep is inherently sequential (each accepted flip changes the
     # deltas the remaining bits see), so it cannot be vectorized.
-    for _ in _iterations(max_iterations):
+    for _ in _iterations(max_iter):
         if time.monotonic() > deadline:
             break
 
@@ -298,7 +299,7 @@ def _row_search_batch(
     Q: NDArray[np.float64],
     X: NDArray[np.int8],
     search_fn: Callable[..., NDArray[np.int8]],
-    max_iterations: int = -1,
+    max_iter: int | None = None,
     time_limit: float = float("inf"),
 ) -> NDArray[np.int8]:
     """Improve every row of `X` in-place with `search_fn`, one row at a time.
@@ -311,7 +312,7 @@ def _row_search_batch(
         Q: The QUBO matrix.
         X: The bitstrings to improve, one per row. Modified in-place.
         search_fn: The single-row search, e.g. `_first_improvement_search`.
-        max_iterations: Passed to `search_fn` for each row.
+        max_iter: Passed to `search_fn` for each row.
         time_limit: Wall-clock budget in seconds for the whole batch.
 
     Returns:
@@ -322,7 +323,7 @@ def _row_search_batch(
         remaining = deadline - time.monotonic()
         if remaining <= 0.0:
             break
-        X[i] = search_fn(Q, X[i], rng=None, max_iterations=max_iterations, time_limit=remaining)
+        X[i] = search_fn(Q, X[i], rng=None, max_iter=max_iter, time_limit=remaining)
     return X
 
 
@@ -337,7 +338,7 @@ def solve(  # noqa: PLR0913
     *,
     starts: Solution | int = 1,
     strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"] = "greedy_sweep",
-    max_iterations: int = -1,
+    max_iter: int | None = None,
     time_limit: float = float("inf"),
     rng: np.random.Generator | None = None,
 ) -> Solution:
@@ -358,14 +359,14 @@ def solve(  # noqa: PLR0913
             sum their counts. Its costs are ignored.
         strategy: Which local-search strategy to use: ``"best_improvement"``,
             ``"first_improvement"``, or ``"greedy_sweep"``.
-        max_iterations: For ``"first_improvement"`` and ``"greedy_sweep"``,
+        max_iter: For ``"first_improvement"`` and ``"greedy_sweep"``,
             the maximum number of accepted flips per bitstring. For
             ``"best_improvement"``, the maximum number of *batch rounds*:
             each round applies one flip to every bitstring that still has
             an improving one, so a bitstring may converge in fewer rounds
             than this cap, and different bitstrings can converge after
-            different numbers of flips under the same cap. Defaults to
-            `-1`, i.e. no limit.
+            different numbers of flips under the same cap. ``None`` (the
+            default) means no limit.
         time_limit: Maximum total time in seconds for the whole batch.
             Defaults to `float('inf')`, i.e. no limit.
         rng: NumPy random number generator drawing the random starts
@@ -412,7 +413,7 @@ def solve(  # noqa: PLR0913
         solution.bitstrings = _best_improvement_search_batch(
             instance.matrix,
             solution.bitstrings,
-            max_iterations=max_iterations,
+            max_iter=max_iter,
             time_limit=time_limit,
         )
     else:
@@ -420,7 +421,7 @@ def solve(  # noqa: PLR0913
             instance.matrix,
             solution.bitstrings,
             _ROW_STRATEGIES[strategy],
-            max_iterations=max_iterations,
+            max_iter=max_iter,
             time_limit=time_limit,
         )
 

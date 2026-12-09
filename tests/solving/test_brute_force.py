@@ -45,7 +45,7 @@ def test_returns_global_optimum() -> None:
     instance = sample_qubo()
     optimum = _reference_sorted(instance)[0]
 
-    solution = solving.brute_force.solve(instance, max_bitstrings=1)
+    solution = solving.brute_force.solve(instance, top_k=1)
 
     check.equal(len(solution), 1)
     check.equal(solution[0].cost, optimum.cost)
@@ -58,7 +58,7 @@ def test_top_k_sorted_matches_reference() -> None:
     instance = sample_qubo()
     reference_costs = [s.cost for s in _reference_sorted(instance)[:3]]
 
-    solution = solving.brute_force.solve(instance, max_bitstrings=3)
+    solution = solving.brute_force.solve(instance, top_k=3)
 
     check.equal(len(solution), 3)
     costs = solution.costs.tolist()
@@ -67,17 +67,17 @@ def test_top_k_sorted_matches_reference() -> None:
     check.equal(costs, reference_costs)
 
 
-def test_max_bitstrings_capped_at_2_to_the_n() -> None:
+def test_top_k_capped_at_2_to_the_n() -> None:
     # A 2-variable QUBO has only 4 assignments; asking for more returns 4.
     Q = np.asarray([[1.0, -1.0], [-1.0, 1.0]])
 
-    solution = solving.brute_force.solve(Instance(Q), max_bitstrings=100)
+    solution = solving.brute_force.solve(Instance(Q), top_k=100)
 
     check.equal(len(solution), 4)
 
 
 def test_probabilities_are_normalised() -> None:
-    solution = solving.brute_force.solve(sample_qubo(), max_bitstrings=3)
+    solution = solving.brute_force.solve(sample_qubo(), top_k=3)
 
     check.almost_equal(solution.probabilities.sum().item(), 1.0)
 
@@ -95,10 +95,10 @@ def test_empty_instance_returns_zero_length_solution() -> None:
 
 
 @pytest.mark.parametrize("size", [0, 4])
-def test_zero_max_bitstrings_returns_empty_solution(size: int) -> None:
+def test_zero_top_k_returns_empty_solution(size: int) -> None:
     instance = sample_qubo() if size else Instance(np.zeros((0, 0)))
 
-    solution = solving.brute_force.solve(instance, max_bitstrings=0)
+    solution = solving.brute_force.solve(instance, top_k=0)
 
     check.is_true(solution.check_consistency(instance=instance, throw=True))
     check.equal(len(solution), 0)
@@ -112,7 +112,7 @@ def test_time_limit_returns_best_so_far_without_enumerating_all() -> None:
         np.asarray(numpy_rng(26).standard_normal((24, 24)), dtype=np.float64), symmetrize=True
     )
 
-    solution = solving.brute_force.solve(instance, max_bitstrings=2, time_limit=0.05)
+    solution = solving.brute_force.solve(instance, top_k=2, time_limit=0.05)
 
     check.equal(len(solution), 2)
     # Costs are consistent with the instance (sanity: finite, correctly evaluated).
@@ -127,7 +127,7 @@ def test_zero_time_limit_stops_early() -> None:
         symmetrize=True,
     )
 
-    solution = solving.brute_force.solve(instance, max_bitstrings=-1, time_limit=0.0)
+    solution = solving.brute_force.solve(instance, top_k=None, time_limit=0.0)
 
     check.less(len(solution), 2**size)
 
@@ -135,7 +135,7 @@ def test_zero_time_limit_stops_early() -> None:
 def test_large_instance_with_no_time_limit_logs_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # Just above the threshold; enumerating it with max_bitstrings=1 still completes
+    # Just above the threshold; enumerating it with top_k=1 still completes
     # quickly enough for a test.
     instance = Instance(
         np.asarray(numpy_rng(1).standard_normal((_WARNED_SIZE, _WARNED_SIZE)), dtype=np.float64),
@@ -143,7 +143,7 @@ def test_large_instance_with_no_time_limit_logs_warning(
     )
 
     with caplog.at_level("WARNING", logger="qubosolver.solving.classical.brute_force"):
-        solving.brute_force.solve(instance, max_bitstrings=1, time_limit=float("inf"))
+        solving.brute_force.solve(instance, top_k=1, time_limit=float("inf"))
 
     check.is_true(any("time_limit" in record.message for record in caplog.records))
 
@@ -157,7 +157,7 @@ def test_large_instance_with_finite_time_limit_does_not_log_warning(
     )
 
     with caplog.at_level("WARNING", logger="qubosolver.solving.classical.brute_force"):
-        solving.brute_force.solve(instance, max_bitstrings=1, time_limit=5.0)
+        solving.brute_force.solve(instance, top_k=1, time_limit=5.0)
 
     check.equal(len(caplog.records), 0)
 
@@ -166,6 +166,6 @@ def test_small_instance_with_no_time_limit_does_not_log_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level("WARNING", logger="qubosolver.solving.classical.brute_force"):
-        solving.brute_force.solve(sample_qubo(), max_bitstrings=1, time_limit=float("inf"))
+        solving.brute_force.solve(sample_qubo(), top_k=1, time_limit=float("inf"))
 
     check.equal(len(caplog.records), 0)

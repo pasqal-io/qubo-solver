@@ -228,13 +228,13 @@ def test_classical_solve(
     if solving_method == "cplex":
         solution = solving.cplex.solve(effective_qubo)
     elif solving_method == "tabu":
-        starts = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=3)
+        starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=3)
         solution = solving.tabu_search.solve(effective_qubo, starts=starts)
     elif solving_method == "sa":
-        starts = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=1)
+        starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=1)
         solution = solving.simulated_annealing.solve(effective_qubo, starts=starts, top_k=1)
     elif solving_method == "sa+tabu":
-        starts = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=1)
+        starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=1)
         annealed = solving.simulated_annealing.solve(effective_qubo, starts=starts, top_k=1)
         solution = solving.tabu_search.solve(effective_qubo, starts=annealed)
     elif solving_method == "random":

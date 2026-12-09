@@ -23,7 +23,7 @@ def test_random() -> None:
     instance = Instance(matrix=Q)
 
     # Solve the QUBO problem.
-    solution = solving.random_sampling.solve(instance, max_bitstrings=3)
+    solution = solving.random_sampling.solve(instance, num_samples=3)
 
     # Assert that the solution is an instance of Solution.
     check.is_instance(solution, Solution)

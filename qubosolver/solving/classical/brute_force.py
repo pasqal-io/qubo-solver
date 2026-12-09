@@ -6,16 +6,16 @@
 """Exact brute-force QUBO solver by exhaustive enumeration.
 
 Enumerates the ``2^n`` binary assignments of an ``n``-variable QUBO, evaluates
-$x^T Q x$ for each, and returns the ``max_bitstrings`` lowest-cost ones.  This
+$x^T Q x$ for each, and returns the ``top_k`` lowest-cost ones.  This
 is exact but scales exponentially in ``n``; it is meant for small instances,
 validation, and as a ground-truth reference for other solvers.
 
 Enumeration proceeds in fixed-size batches so a wall-clock ``time_limit`` can
 interrupt it between batches.  When the limit is reached the best assignments
 found so far are returned, so the result is a valid (possibly non-optimal)
-solution rather than an error.  Keeping the lowest-cost ``max_bitstrings`` bounds
-memory to that many assignments; keeping all of them (``max_bitstrings=-1``)
-needs memory for every assignment evaluated.
+solution rather than an error.  Keeping the ``top_k`` lowest-cost assignments bounds
+memory to that many; keeping all of them (``top_k=None``) needs memory for every
+assignment evaluated.
 """
 
 from __future__ import annotations
@@ -85,32 +85,33 @@ def _stable_smallest(costs: NDArray[np.float64], k: int) -> NDArray[np.intp]:
 def solve(
     instance: Instance,
     *,
-    max_bitstrings: int = 1,
+    top_k: int | None = 1,
     time_limit: float = float("inf"),
 ) -> Solution:
     """Solve a QUBO exactly by enumerating all ``2^n`` binary assignments.
 
-    Evaluates every assignment's cost and returns the ``max_bitstrings``
+    Evaluates every assignment's cost and returns the ``top_k``
     lowest-cost ones, sorted by ascending cost.  Enumeration is batched; when
     ``time_limit`` elapses, the best assignments found so far are returned.
 
     Args:
         instance: The QUBO instance to solve.
-        max_bitstrings: Number of lowest-cost bitstrings to return.  If
-            ``max_bitstrings > 2^n``, only ``2^n`` bitstrings are returned.
+        top_k: Number of lowest-cost bitstrings to return, or ``None`` for
+            all ``2^n``.  If ``top_k > 2^n``, only ``2^n`` bitstrings are
+            returned.
         time_limit: Wall-clock budget in seconds.  Enumeration stops between
             batches once the budget is exhausted and returns the best solutions
             found so far.  Use ``float("inf")`` for no limit.  Only the
             enumeration is limited: sorting and decoding the kept assignments
             runs afterwards, so with many bitstrings kept (e.g.
-            ``max_bitstrings=-1``) the call can take well over ``time_limit``.
+            ``top_k=None``) the call can take well over ``time_limit``.
 
     Returns:
-        A solution with up to ``max_bitstrings`` bitstrings, their QUBO costs,
+        A solution with up to ``top_k`` bitstrings, their QUBO costs,
             and probabilities, sorted by ascending cost.
     """
     n: int = instance.size
-    if max_bitstrings == 0:
+    if top_k == 0:
         return Solution(
             bitstrings=np.zeros((0, n), dtype=np.int8),
             costs=np.zeros(0),
@@ -133,7 +134,7 @@ def solve(
     total = 1 << n
     deadline = time.perf_counter() + time_limit
 
-    k = total if max_bitstrings == -1 else min(max_bitstrings, total)
+    k = total if top_k is None else min(top_k, total)
     # Keeping every assignment: no running top-k, just fill one cost array and sort it once.
     keep_all = k == total
 

@@ -46,7 +46,7 @@ def check_solution(
     print(f"Number of optimal solutions: {len(optimal_solutions)}\n")
 
     expected_optimal_solutions = gather_optimal_solutions(
-        solving.brute_force.solve(qubo, max_bitstrings=-1)
+        solving.brute_force.solve(qubo, top_k=None)
     )
     check.almost_equal(min_cost, expected_optimal_solutions[0].cost)
     expected_optimal_bitstrings = [s.string for s in expected_optimal_solutions]

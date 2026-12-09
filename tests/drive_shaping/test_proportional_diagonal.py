@@ -66,7 +66,7 @@ def test_with_perfect_embedding(
     instance = Instance(matrix=Q)
 
     # Get all bitstrings with minimum cost
-    bf_solution = solving.brute_force.solve(instance, max_bitstrings=10)
+    bf_solution = solving.brute_force.solve(instance, top_k=10)
     expected_optimal_solutions = gather_optimal_solutions(bf_solution)
     check.is_not(expected_optimal_solutions, [])
 

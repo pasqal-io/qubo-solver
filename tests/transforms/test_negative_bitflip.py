@@ -234,11 +234,11 @@ def test_metrics_reflect_the_original_matrix_not_the_flipped_one() -> None:
 
 def test_bitflip_lift_restores_original_variables_for_a_batch() -> None:
     instance, _ = bipartisable_negative_qubo()
-    solution = solving.brute_force.solve(instance, max_bitstrings=4)
+    solution = solving.brute_force.solve(instance, top_k=4)
     solution._sort_by_cost()
 
     flipped_instance = transforms.negative_bitflip.apply(instance)
-    flipped_solution = solving.brute_force.solve(flipped_instance, max_bitstrings=4)
+    flipped_solution = solving.brute_force.solve(flipped_instance, top_k=4)
 
     restored = transforms.negative_bitflip.lift(flipped_solution, flipped_instance)
     restored._sort_by_cost()
