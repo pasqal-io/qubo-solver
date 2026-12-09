@@ -231,6 +231,13 @@ def test_tabu_search_raises_on_starts_length_mismatch() -> None:
         solving.tabu_search.solve(instance, starts=long_start)
 
 
+def test_tabu_search_raises_on_starts_without_counts() -> None:
+    starts = Solution(bitstrings=np.zeros((2, instance.size), dtype=np.int8))
+
+    with pytest.raises(ValueError, match="count_once"):
+        solving.tabu_search.solve(instance, starts=starts)
+
+
 def test_tabu_search_still_finds_optimum_when_all_moves_become_tabu() -> None:
     """A run that hits an all-tabu row must keep searching afterwards.
 

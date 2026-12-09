@@ -410,6 +410,13 @@ def test_simulated_annealing_raises_on_starts_length_mismatch() -> None:
         solving.simulated_annealing.solve(instance_symmetric, starts=long_start)
 
 
+def test_simulated_annealing_raises_on_starts_without_counts() -> None:
+    starts = Solution(bitstrings=np.zeros((2, instance_symmetric.size), dtype=np.int8))
+
+    with pytest.raises(ValueError, match="count_once"):
+        solving.simulated_annealing.solve(instance_symmetric, starts=starts)
+
+
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_merge_false_returns_one_solution_per_start(

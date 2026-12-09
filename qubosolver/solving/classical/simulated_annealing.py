@@ -126,6 +126,47 @@ class _Config:
 _REFRESH_EVERY = 128
 
 
+def _resolve_starts(
+    instance: Instance,
+    starts: Solution | int,
+    rng: np.random.Generator,
+) -> Solution:
+    """Return the starting points of a simulated annealing on `instance`.
+
+    Args:
+        instance: The QUBO instance the search runs on.
+        starts: Either a [`Solution`][] whose bitstrings are the starting
+            points, or an ``int`` giving the number of uniformly random
+            starts to draw with `rng`.
+        rng: NumPy random number generator drawing the random starts.
+
+    Returns:
+        `starts` itself when it is a [`Solution`][], else the random starts.
+
+    Raises:
+        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `starts` is a non-empty [`Solution`][] without counts.
+    """
+    if isinstance(starts, int):
+        return Solution.random(instance.size, starts, rng=rng)
+
+    if not starts:
+        return starts
+
+    if starts.num_variables != instance.size:
+        msg = (
+            f"starts has bitstrings of length {starts.num_variables}, "
+            f"but instance.size is {instance.size}."
+        )
+        raise ValueError(msg)
+
+    if starts.counts.size != len(starts):
+        msg = "starts has no counts: call count_once() to count each start once."
+        raise ValueError(msg)
+
+    return starts
+
+
 @overload
 def solve(
     instance: Instance,
@@ -292,6 +333,7 @@ def solve(  # noqa: PLR0913
         ValueError: If ``cooling_rate`` is ``None`` and ``final_temp <= 0``.
         ValueError: If ``cooling_rate`` is provided but not in ``(0, 1)``.
         ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `starts` is a [`Solution`][] without counts.
     """
     config = _Config(
         top_k=top_k,
@@ -305,17 +347,9 @@ def solve(  # noqa: PLR0913
     if rng is None:
         rng = numpy_rng()
 
-    n = instance.size
-
-    if isinstance(starts, int):
-        starts = Solution.random(n, starts, rng=rng)
-
+    starts = _resolve_starts(instance, starts, rng)
     if not starts:
         return Solution() if merge else []
-
-    if starts.num_variables != n:
-        msg = f"starts has bitstrings of length {starts.num_variables}, but instance.size is {n}."
-        raise ValueError(msg)
 
     if instance.size == 0:
         if merge:
