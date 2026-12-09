@@ -158,11 +158,31 @@ def solve(  # noqa: PLR0913
         solution = solving.simulated_annealing.solve(instance, starts=starts)
         ```
 
-        Passing ``merge=False`` returns the per-start results instead of a
-        single merged `Solution`:
+        The defaults (``stats="per_run"``, ``merge=True``, ``top_k=1``)
+        post-process the output of a sampler: each shot is refined to the
+        minimum its bitstring falls into, and the counts of the result
+        still sum to the number of shots:
 
         ```python
-        solutions = solving.simulated_annealing.solve(instance, starts=starts, merge=False)
+        refined = solving.simulated_annealing.solve(instance, starts=sampled)
+        ```
+
+        To count how many distinct starts converge to each minimum instead,
+        give each start a count of ``1``:
+
+        ```python
+        starts = sampled.copy().count_once()
+        basins = solving.simulated_annealing.solve(instance, starts=starts)
+        ```
+
+        To inspect where each run spent its iterations, use
+        ``stats="full"`` with starts counted once. ``merge=False`` returns
+        one [`Solution`][] per start, while ``merge=True`` sums the
+        iterations over all the runs:
+
+        ```python
+        starts = sampled.copy().count_once()
+        runs = solving.simulated_annealing.solve(instance, starts=starts, stats="full", merge=False)
         ```
 
     Args:
@@ -171,8 +191,9 @@ def solve(  # noqa: PLR0913
         starts: Either a [`Solution`][] whose bitstrings are the starting
             points, one independent run per row, or an ``int`` giving the
             number of uniformly random starts to generate with `rng`. A start
-            with count ``c`` stands for ``c`` runs: the counts of its run are
-            multiplied by ``c``. Its costs are ignored.
+            with count ``c`` stands for ``c`` runs: a single run is
+            performed and its counts are multiplied by ``c``, as if all
+            ``c`` runs ended the same way. Its costs are ignored.
         merge: When ``True`` (default), merge the per-start results into a
             single [`Solution`][]. When ``False``, return the unmerged list of one
             [`Solution`][] per starting point (same order as `starts`).
@@ -201,17 +222,14 @@ def solve(  # noqa: PLR0913
             calls.  Note that `vectorized` changes the order in which draws
             are consumed, so a given seed produces the same result only for a
             fixed value of `vectorized`.
-        stats: When ``"per_run"`` (default), each run's retained bitstrings
-            are counted as ``1`` instead of how many iterations were spent
-            at each one, before any merging. This is mainly meant for
-            ``top_k=1`` together with ``merge=True``, where the merged count
-            directly reflects how many of the runs converged on each
-            bitstring. With ``merge=True`` and ``top_k > 1``, or whenever a
-            bitstring is retained by more than one run, [`deduplicate`][Solution.deduplicate] sums
-            those per-run ``1``s, so counts on the merged result are
-            generally neither ``1`` nor uniform. When ``"full"``, counts
-            instead reflect how many iterations were spent at each
-            bitstring.
+        stats: What the counts of each run measure, before they are
+            multiplied by the count ``c`` of its start. When ``"per_run"``
+            (default), each retained bitstring counts once, so merged
+            counts tell how many runs retained each bitstring. When
+            ``"full"``, they count the iterations spent at each bitstring,
+            so weighted starts give iterations times ``c``, which can be
+            surprising: count the starts once instead (see the examples,
+            [`count_once`][Solution.count_once] works in-place).
         vectorized: When ``True`` (default), step every start forward together
             so each iteration costs a handful of batched array operations
             regardless of how many starts there are -- markedly faster for
