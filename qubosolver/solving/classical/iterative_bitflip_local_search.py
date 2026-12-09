@@ -355,8 +355,10 @@ def solve(  # noqa: PLR0913
         instance: The instance used to evaluate bitstring costs.
         starts: Either the [`Solution`][] to refine, one search per row,
             or an ``int`` giving the number of uniformly random starts to
-            generate with `rng`. Bitstrings reaching the same local minimum
-            sum their counts. Its costs are ignored.
+            generate with `rng`, each counted once. A [`Solution`][] must
+            have counts (see [`count_once`][Solution.count_once]); its costs
+            are ignored. Bitstrings reaching the same local minimum sum
+            their counts.
         strategy: Which local-search strategy to use: ``"best_improvement"``,
             ``"first_improvement"``, or ``"greedy_sweep"``.
         max_iter: For ``"first_improvement"`` and ``"greedy_sweep"``,
@@ -379,6 +381,7 @@ def solve(  # noqa: PLR0913
     Raises:
         ValueError: If `strategy` is not one of the supported strategies.
         ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `starts` is a [`Solution`][] without counts.
     """
     if strategy != "best_improvement" and strategy not in _ROW_STRATEGIES:
         msg = f"Unknown postprocessing strategy: {strategy}"
@@ -396,6 +399,10 @@ def solve(  # noqa: PLR0913
     # If there are no bitstrings, return the solution unchanged.
     if not solution:
         return solution
+
+    if solution.counts.size != len(solution):
+        msg = "starts has no counts: call count_once() to count each start once."
+        raise ValueError(msg)
 
     if solution.num_variables != instance.size:
         msg = (

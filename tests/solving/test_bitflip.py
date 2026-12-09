@@ -143,18 +143,14 @@ def test_default_starts_is_one_random_start() -> None:
 
 
 @pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement", "greedy_sweep"])
-def test_explicit_starts_without_counts_count_once(
+def test_explicit_starts_without_counts_raise(
     strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"],
 ) -> None:
     instance = Instance(np.asarray([[-1.0, 2.0], [2.0, -3.0]]))
     starts = Solution(bitstrings=np.asarray([[0, 0], [1, 1]], dtype=np.int8))
 
-    result = solving.iterative_bitflip_local_search.solve(
-        instance, starts=starts, strategy=strategy
-    )
-
-    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
-    check.equal(int(result.counts.sum()), 2)
+    with pytest.raises(ValueError, match="count_once"):
+        solving.iterative_bitflip_local_search.solve(instance, starts=starts, strategy=strategy)
 
 
 def test_unknown_strategy_raises() -> None:
