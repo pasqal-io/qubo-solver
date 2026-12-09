@@ -49,7 +49,7 @@ instance = Instance(
     )
 )
 
-starts = Solution.random(5, instance.size, rng=numpy_rng(15))
+starts = Solution.random(instance.size, 5, rng=numpy_rng(15))
 solution = solving.tabu_search.solve(instance, starts=starts, time_limit=10.0)
 
 print("Tabu Search solution:")

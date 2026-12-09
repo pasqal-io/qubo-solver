@@ -6,7 +6,7 @@
 """Batch bitstring utilities for QUBO solvers.
 
 A batch of bitstrings is a 2-D ``int8`` array of shape
-``(count, n_bits)``, where each row is an individual bitstring.
+``(count, length)``, where each row is an individual bitstring.
 This module provides converters for creating and manipulating batches of bitstrings.
 
 Typical usage:
@@ -67,7 +67,7 @@ def round(  # noqa: A001 (public API, mirrors builtins.round)
         atol: Maximum absolute distance from 0 or 1 tolerated before raising.
 
     Returns:
-        A 2-D ``int8`` array of shape ``(count, n_bits)``.
+        A 2-D ``int8`` array of shape ``(count, length)``.
 
     Raises:
         ValueError: If any value is further than *atol* from both 0 and 1, or if
@@ -100,16 +100,20 @@ def to_strings(bitstrings: NDArray[np.int8]) -> list[str]:
     return ["".join(str(b) for b in row.tolist()) for row in bitstrings]
 
 
-def rand(count: int, n_bits: int, *, rng: np.random.Generator | None = None) -> NDArray[np.int8]:
+def rand(length: int, count: int, *, rng: np.random.Generator | None = None) -> NDArray[np.int8]:
     """Creates a 2-D bitstrings array with independent uniformly random bits.
 
+    Note:
+        The argument order is reversed with respect to the array layout:
+        `rand(length, count)` returns an array of shape ``(count, length)``.
+
     Args:
+        length: Length of each bitstring (columns).
         count: Number of bitstrings (rows).
-        n_bits: Length of each bitstring (columns).
         rng: NumPy random number generator controlling the sampling.
 
     Returns:
-        A 2-D ``int8`` array of shape ``(count, n_bits)`` containing 0s and 1s.
+        A 2-D ``int8`` array of shape ``(count, length)`` containing 0s and 1s.
     """
     rng = rng or numpy_rng()
-    return rng.integers(0, 2, (count, n_bits), dtype=np.int8)
+    return rng.integers(0, 2, (count, length), dtype=np.int8)

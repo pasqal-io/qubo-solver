@@ -384,7 +384,7 @@ def solve(  # noqa: PLR0913
         raise ValueError(msg)
 
     if isinstance(starts, int):
-        solution = Solution.random(starts, instance.size, rng=rng)
+        solution = Solution.random(instance.size, starts, rng=rng)
     else:
         if rng is not None:
             logger.warning(

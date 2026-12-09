@@ -178,7 +178,7 @@ def test_simulated_annealing_energy_does_not_drift_on_large_batch(vectorized: bo
     rng = numpy_rng(64548)
     dataset = Dataset.from_random(1, 100, rng=rng)
     instance, _ = dataset[0]
-    starts = Solution.random(400, instance.size, rng=rng)
+    starts = Solution.random(instance.size, 400, rng=rng)
 
     solution = solving.simulated_annealing.solve(
         instance, starts=starts, max_iter=1000, vectorized=vectorized, rng=rng
@@ -449,7 +449,7 @@ def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
     Equivalent to merging the merge=False per-start results via
     Solution.concat(...).deduplicate(), as documented on the function.
     """
-    start = Solution.random(4, instance.size, rng=numpy_rng(574))
+    start = Solution.random(instance.size, 4, rng=numpy_rng(574))
     top_k = 3
 
     merged_solution = solving.simulated_annealing.solve(
@@ -506,7 +506,7 @@ def test_simulated_annealing_int_starts_generates_that_many_random_runs(vectoriz
     )
 
     rng_explicit = numpy_rng(5821)
-    expected_starts = Solution.random(n_starts, instance_symmetric.size, rng=rng_explicit)
+    expected_starts = Solution.random(instance_symmetric.size, n_starts, rng=rng_explicit)
     expected = solving.simulated_annealing.solve(
         instance_symmetric,
         starts=expected_starts,
@@ -609,7 +609,7 @@ def test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement(
     across bitstrings.
     """
     skip_if_sequential_too_slow(vectorized, n_starts=8, max_iter=300)
-    start = Solution.random(8, instance_symmetric.size, rng=numpy_rng(11))
+    start = Solution.random(instance_symmetric.size, 8, rng=numpy_rng(11))
 
     solution = solving.simulated_annealing.solve(
         instance_symmetric,
@@ -645,7 +645,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
     needed.
     """
     skip_if_sequential_too_slow(vectorized, n_starts=8, max_iter=300)
-    start = Solution.random(8, instance_symmetric.size, rng=numpy_rng(1350))
+    start = Solution.random(instance_symmetric.size, 8, rng=numpy_rng(1350))
 
     per_run_solution = solving.simulated_annealing.solve(
         instance_symmetric,

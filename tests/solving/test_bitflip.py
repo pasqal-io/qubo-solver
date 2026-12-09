@@ -249,7 +249,7 @@ def test_solve_reaches_a_consistent_local_minimum(
     instance = Instance(Q)
 
     m = 20
-    start = bitstrings.rand(m, n, rng=rng)
+    start = bitstrings.rand(n, m, rng=rng)
     solution = Solution(start, counts=np.zeros(m, dtype=np.int64) + 1)
     solution.update(instance)
 
@@ -361,7 +361,7 @@ def test_row_budget_is_the_remaining_batch_budget(
 
     batch = 5
     solution = Solution(
-        bitstrings.rand(batch, n, rng=numpy_rng(1)), counts=np.zeros(batch, dtype=np.int64) + 1
+        bitstrings.rand(n, batch, rng=numpy_rng(1)), counts=np.zeros(batch, dtype=np.int64) + 1
     )
     solution.update(instance)
 
@@ -389,7 +389,7 @@ def test_best_improvement_batch_matches_per_row_result() -> None:
     Q = rng.standard_normal((n, n))
     Q = np.asarray((Q + Q.T) / 2)
 
-    X = bitstrings.rand(m, n, rng=rng)
+    X = bitstrings.rand(n, m, rng=rng)
 
     batched = _best_improvement_search_batch(Q, X)
     for i in range(m):
@@ -448,7 +448,7 @@ def test_benchmark_grid_report(
     Q = np.asarray((Q + Q.T) / 2)
     instance = Instance(Q)
 
-    starts_ = bitstrings.rand(starts, variables, rng=rng)
+    starts_ = bitstrings.rand(variables, starts, rng=rng)
     solution = Solution(starts_, counts=np.zeros(starts, dtype=np.int64) + 1)
     solution.update(instance)
 

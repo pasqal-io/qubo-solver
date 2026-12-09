@@ -256,7 +256,7 @@ def solve(  # noqa: PLR0913
     )
 
     if isinstance(starts, int):
-        starts = Solution.random(starts, n, rng=rng)
+        starts = Solution.random(n, starts, rng=rng)
 
     if not starts:
         return Solution() if merge else []

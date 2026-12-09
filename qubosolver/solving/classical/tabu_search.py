@@ -71,7 +71,7 @@ def solve(  # noqa: PLR0913, PLR0915
         ValueError: If `starts` bitstrings do not have length `instance.size`.
     """
     if isinstance(starts, int):
-        starts = Solution.random(starts, instance.size, rng=rng)
+        starts = Solution.random(instance.size, starts, rng=rng)
     elif rng is not None:
         logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
 

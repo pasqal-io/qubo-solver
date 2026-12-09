@@ -358,7 +358,7 @@ def test_deduplicate_no_duplicates_is_noop(instance: Instance) -> None:
 def test_unique_rows_groups_identical_rows(n: int) -> None:
     # Widths around multiples of 64 bits exercise packing with and without padding.
     rng = numpy_rng(2113719029)
-    distinct = bitstrings.rand(5, n, rng=rng)
+    distinct = bitstrings.rand(n, 5, rng=rng)
     rows = distinct[rng.integers(0, 5, 20)]
 
     inverse, n_groups = _unique_rows(rows)
@@ -1022,9 +1022,9 @@ def test_zeros_length_zero() -> None:
 
 
 def test_random_sets_only_bitstrings() -> None:
-    solution = Solution.random(4, 3, rng=numpy_rng(4712))
+    solution = Solution.random(3, 4, rng=numpy_rng(4712))
 
-    expected = bitstrings.rand(4, 3, rng=numpy_rng(4712))
+    expected = bitstrings.rand(3, 4, rng=numpy_rng(4712))
     np.testing.assert_array_equal(solution.bitstrings, expected, strict=True)
     check.equal(solution.costs.size, 0)
     check.equal(solution.counts.size, 0)
@@ -1032,7 +1032,7 @@ def test_random_sets_only_bitstrings() -> None:
 
 
 def test_random_then_count_once_and_update_is_valid(instance: Instance) -> None:
-    solution = Solution.random(6, instance.size, rng=numpy_rng(8093))
+    solution = Solution.random(instance.size, 6, rng=numpy_rng(8093))
     solution.count_once().update(instance)
     _assert_valid(solution, instance)
 

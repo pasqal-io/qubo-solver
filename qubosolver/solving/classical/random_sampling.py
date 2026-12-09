@@ -44,5 +44,5 @@ def solve(
     Returns:
         A solution with unique bitstrings, their QUBO costs, draw counts, and probabilities.
     """
-    solution = Solution.random(max_bitstrings, instance.size, rng=rng)
+    solution = Solution.random(instance.size, max_bitstrings, rng=rng)
     return solution.update(instance).deduplicate()

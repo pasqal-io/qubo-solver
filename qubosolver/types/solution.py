@@ -738,7 +738,7 @@ class Solution:
 
     @staticmethod
     def random(
-        num_candidates: int, length: int, *, rng: np.random.Generator | None = None
+        length: int, num_candidates: int = 1, *, rng: np.random.Generator | None = None
     ) -> Solution:
         """Build a solution of independent uniformly random bitstrings.
 
@@ -749,16 +749,16 @@ class Solution:
 
         Example:
             ```python
-            starts = Solution.random(5, instance.size, rng=numpy_rng(15))
-            solution = Solution.random(5, instance.size).count_once().update(instance)
+            starts = Solution.random(instance.size, 5, rng=numpy_rng(15))
+            solution = Solution.random(instance.size, 5).count_once().update(instance)
             ```
 
         Args:
-            num_candidates: Number of bitstrings.
             length: Number of variables in each bitstring.
+            num_candidates: Number of bitstrings.
             rng: NumPy random number generator controlling the sampling.
 
         Returns:
             A `Solution` holding `num_candidates` random bitstrings.
         """
-        return Solution(bitstrings=bitstrings.rand(num_candidates, length, rng=rng)).count_once()
+        return Solution(bitstrings=bitstrings.rand(length, num_candidates, rng=rng)).count_once()
