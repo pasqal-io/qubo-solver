@@ -133,3 +133,30 @@ def test_invalid_start_counts_raise(solve_module: ModuleType, counts: list[float
 
     with pytest.raises(ValueError, match="counts"):
         solve_module.solve(instance, starts=starts)
+
+
+@pytest.mark.parametrize(
+    "solve_module",
+    [solving.tabu_search, solving.iterative_bitflip_local_search, solving.simulated_annealing],
+)
+def test_bare_bitstrings_as_starts_raise(solve_module: ModuleType) -> None:
+    """Starts must be a Solution, not bare bitstrings."""
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -2.0]]))
+    rows = bitstrings.from_strings(["00", "11"])
+
+    with pytest.raises(TypeError, match="starts must be a Solution"):
+        solve_module.solve(instance, starts=rows)
+
+
+@pytest.mark.parametrize(
+    "solve_module",
+    [solving.tabu_search, solving.iterative_bitflip_local_search, solving.simulated_annealing],
+)
+def test_start_counts_length_mismatch_raises(solve_module: ModuleType) -> None:
+    """Starts must have exactly one count per bitstring."""
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -2.0]]))
+    rows = bitstrings.from_strings(["00", "11"])
+    starts = Solution(bitstrings=rows, counts=np.ones(3, dtype=np.int64))
+
+    with pytest.raises(ValueError, match="2 bitstrings but 3 counts"):
+        solve_module.solve(instance, starts=starts)
