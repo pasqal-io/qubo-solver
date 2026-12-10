@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Add a `strategy` argument to `zeroing.apply`: `"absorb"` adds each remaining negative off-diagonal coefficient `Q_ij` to both `Q_ii` and `Q_jj` instead of discarding it as the default `"drop"` does, which keeps the objective exact whenever `x_i == x_j`. ([#388](https://github.com/pasqal-io/qubo-solver/pull/388))
 - Add `Solution.random`, `Solution.count_once`, `Solution.copy` and `Instance.copy`, and index a `Solution` with slices, masks or integer arrays, e.g. `solution[:k]`. ([#392](https://github.com/pasqal-io/qubo-solver/pull/392))
 - `tabu_search`, `iterative_bitflip_local_search` and `drive_bayesian_search` take an `rng` argument. ([#392](https://github.com/pasqal-io/qubo-solver/pull/392))
+- Ship a `py.typed` marker, so type checkers such as mypy and pyright check code using qubosolver against its annotations instead of treating it as untyped. ([#392](https://github.com/pasqal-io/qubo-solver/pull/392))
 
 ### Changed
 - Record variable fixings in original indices: `fixed_history` and `fixed_variables` replace `fixed_indices` and `n_fixed_indices`, and the save/load format changes accordingly, with no backward compatibility. ([#352](https://github.com/pasqal-io/qubo-solver/pull/352))

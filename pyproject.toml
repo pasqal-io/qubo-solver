@@ -32,6 +32,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: Implementation :: CPython",
   "Operating System :: OS Independent",
+  "Typing :: Typed",
 ]
 
 # always specify a version for each package
@@ -286,10 +287,6 @@ warn_unused_ignores = true
 disallow_untyped_defs = true
 no_implicit_optional = false
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["qoolqit.*"]
-follow_untyped_imports = true
 
 [tool.deptry]
 extend_exclude = ["docs/tutorials/retired"]
