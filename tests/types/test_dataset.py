@@ -75,8 +75,8 @@ def test_dataset_generation(negative_offdiag_rate: float, tmp_path: Path) -> Non
     seed = 42
 
     dataset = Dataset.from_random(
-        n_matrices=num_instances,
-        matrix_dim=size,
+        num_instances=num_instances,
+        num_variables=size,
         densities=[density],
         coefficient_bounds=coefficient_bounds,
         rng=numpy_rng(seed),
@@ -203,7 +203,7 @@ def test_from_random_extreme_densities(density: float) -> None:
 
 
 def test_from_random_keeps_each_density_in_its_own_slots() -> None:
-    # Matrices are laid out density by density: n_matrices slots per density, in order.
+    # Matrices are laid out density by density: num_instances slots per density, in order.
     dataset = Dataset.from_random(2, 6, densities=(0.2, 1.0), rng=numpy_rng(3449876512))
     densities = [_calculate_density(instance.matrix) for instance, _ in dataset]
     check.equal(len(densities), 4)
