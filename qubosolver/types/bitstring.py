@@ -76,15 +76,15 @@ def to_string(bitstring: NDArray[np.int8]) -> str:
     return bitstrings.to_strings(bitstring.reshape(1, -1))[0]
 
 
-def rand(length: int, *, rng: np.random.Generator | None = None) -> NDArray[np.int8]:
-    """Creates a bitstring of length `length` with independent uniformly random bits.
+def rand(num_bits: int, *, rng: np.random.Generator | None = None) -> NDArray[np.int8]:
+    """Creates a bitstring of `num_bits` independent uniformly random bits.
 
     Args:
-        length: Length of the bitstring.
+        num_bits: Number of bits.
         rng: NumPy random number generator controlling the sampling.
 
     Returns:
         A 1-D ``int8`` array of 0s and 1s.
     """
     rng = rng or numpy_rng()
-    return rng.integers(0, 2, (length,), dtype=np.int8)
+    return rng.integers(0, 2, (num_bits,), dtype=np.int8)

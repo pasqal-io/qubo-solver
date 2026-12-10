@@ -685,41 +685,41 @@ class Solution:
         return valid
 
     @classmethod
-    def zeros(cls, length: int, *, count: int = 1) -> Self:
+    def zeros(cls, num_variables: int, *, count: int = 1) -> Self:
         """Build a single all-zero candidate solution of zero cost.
 
         Args:
-            length: Number of variables in the bitstring.
+            num_variables: Number of variables in the bitstring.
             count: Number of samples to attribute to this candidate.
 
         Returns:
             A `Solution` holding one all-zero candidate.
         """
         return cls(
-            bitstrings=np.zeros((1, length), dtype=np.int8),
+            bitstrings=np.zeros((1, num_variables), dtype=np.int8),
             counts=np.asarray([count], dtype=np.int64),
             costs=np.asarray([0.0]),
         )
 
     @classmethod
-    def empty(cls, length: int) -> Self:
+    def empty(cls, num_variables: int) -> Self:
         """Build a solution with no candidates.
 
         Unlike the default `Solution()`, whose bitstrings have shape
         ``(0, 0)``, the bitstrings keep the number of variables.
 
         Args:
-            length: Number of variables in each bitstring.
+            num_variables: Number of variables in each bitstring.
 
         Returns:
-            A `Solution` with bitstrings of shape ``(0, length)`` and empty
+            A `Solution` with bitstrings of shape ``(0, num_variables)`` and empty
                 costs and counts.
         """
-        return cls(bitstrings=np.zeros((0, length), dtype=np.int8))
+        return cls(bitstrings=np.zeros((0, num_variables), dtype=np.int8))
 
     @classmethod
     def random(
-        cls, length: int, num_candidates: int = 1, *, rng: np.random.Generator | None = None
+        cls, num_variables: int, num_candidates: int = 1, *, rng: np.random.Generator | None = None
     ) -> Self:
         """Build a solution of independent uniformly random bitstrings.
 
@@ -737,7 +737,7 @@ class Solution:
             ```
 
         Args:
-            length: Number of variables in each bitstring.
+            num_variables: Number of variables in each bitstring.
             num_candidates: Number of bitstrings.
             rng: NumPy random number generator controlling the sampling.
 
@@ -745,4 +745,4 @@ class Solution:
             A `Solution` holding `num_candidates` random bitstrings, each
                 counted once.
         """
-        return cls(bitstrings=bitstrings.rand(length, num_candidates, rng=rng)).count_once()
+        return cls(bitstrings=bitstrings.rand(num_variables, num_candidates, rng=rng)).count_once()

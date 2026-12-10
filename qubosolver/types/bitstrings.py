@@ -100,20 +100,20 @@ def to_strings(bitstrings: NDArray[np.int8]) -> list[str]:
     return ["".join(str(b) for b in row.tolist()) for row in bitstrings]
 
 
-def rand(length: int, count: int, *, rng: np.random.Generator | None = None) -> NDArray[np.int8]:
+def rand(num_bits: int, count: int, *, rng: np.random.Generator | None = None) -> NDArray[np.int8]:
     """Creates a 2-D bitstrings array with independent uniformly random bits.
 
     Note:
         The argument order is reversed with respect to the array layout:
-        `rand(length, count)` returns an array of shape ``(count, length)``.
+        `rand(num_bits, count)` returns an array of shape ``(count, num_bits)``.
 
     Args:
-        length: Length of each bitstring (columns).
+        num_bits: Number of bits in each bitstring (columns).
         count: Number of bitstrings (rows).
         rng: NumPy random number generator controlling the sampling.
 
     Returns:
-        A 2-D ``int8`` array of shape ``(count, length)`` containing 0s and 1s.
+        A 2-D ``int8`` array of shape ``(count, num_bits)`` containing 0s and 1s.
     """
     rng = rng or numpy_rng()
-    return rng.integers(0, 2, (count, length), dtype=np.int8)
+    return rng.integers(0, 2, (count, num_bits), dtype=np.int8)
