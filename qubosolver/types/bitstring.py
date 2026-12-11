@@ -88,3 +88,41 @@ def rand(num_bits: int, *, rng: np.random.Generator | None = None) -> NDArray[np
     """
     rng = rng or numpy_rng()
     return rng.integers(0, 2, (num_bits,), dtype=np.int8)
+
+
+def _problems(
+    bitstring: NDArray[np.int8], *, num_bits: int | None = None, full: bool = True
+) -> list[str]:
+    """List what makes `bitstring` differ from a 1-D ``int8`` array of 0s and 1s.
+
+    Runs every check and never raises: the caller decides whether to raise,
+    log, or return ``False``.
+
+    Example:
+        ```python
+        problems = bitstring._problems(x, num_bits=instance.size)
+        if problems:
+            raise ValueError(" ".join(problems))
+        ```
+
+    Args:
+        bitstring: The array to check.
+        num_bits: Expected number of bits, or ``None`` to accept any length.
+        full: When ``True`` (default), run every check. When ``False``, only
+            run the constant-time checks (dtype and shape) and skip the 0/1
+            check, which reads every entry.
+
+    Returns:
+        One message per failed check, empty if `bitstring` is valid.
+    """
+    problems = []
+    if bitstring.dtype != np.int8:
+        problems.append(f"bitstring must have dtype int8, got {bitstring.dtype}.")
+    if bitstring.ndim != 1:
+        problems.append(f"bitstring must be 1-D, got shape {bitstring.shape}.")
+    # The number of bits is only meaningful for a 1-D array.
+    elif num_bits is not None and bitstring.size != num_bits:
+        problems.append(f"bitstring must have {num_bits} bits, got {bitstring.size}.")
+    if full:
+        problems += bitstrings._non_binary_problems(bitstring, "bitstring")
+    return problems

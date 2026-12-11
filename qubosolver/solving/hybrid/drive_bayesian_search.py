@@ -256,7 +256,9 @@ def solve(  # noqa: PLR0913
         dmm: Whether to use the Detuning Map Modulator.
         config: Optimization parameters, including the initial waveform knots,
             number of evaluations, and objective function.
-        rng: NumPy random number generator controlling the Bayesian optimization.
+        rng: NumPy random number generator controlling the Bayesian
+            optimization. Defaults to `numpy_rng("global")`, so that it
+            follows `numpy.random.seed`.
 
     Returns:
         A tuple of the [`Solution`][] obtained with the best drive found, and that
@@ -326,7 +328,7 @@ def solve(  # noqa: PLR0913
         return cost_eval
 
     # skopt takes a legacy integer seed: draw it from `rng`.
-    rng = rng or numpy_rng()
+    rng = rng or numpy_rng("global")
     random_state = int(rng.integers(2**31))
     opt_result = gp_minimize(
         objective,

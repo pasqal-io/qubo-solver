@@ -17,7 +17,7 @@ import qoolqit
 from qoolqit.devices.device import AnalogDevice, AnalogDeviceWithDMM
 from qoolqit.register import Register
 
-from qubosolver import Candidate, Instance, LocalEmulator, Solution, numpy_rng, solving
+from qubosolver import Candidate, Instance, LocalEmulator, Solution, embedding, numpy_rng, solving
 from qubosolver.utils import analysis
 from qubosolver.utils._random import manual_seed
 
@@ -398,3 +398,21 @@ def test_dmm_requested_on_device_without_dmm(caplog: pytest.LogCaptureFixture) -
 
     check.is_none(drive.dmm)
     check.is_in("does not support a DMM channel", caplog.text)
+
+
+def test_default_rng_follows_the_global_seed() -> None:
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -1.0]]))
+    device = AnalogDeviceWithDMM()
+    register = embedding.blade.embed_for_device(instance, device)
+    config = solving.drive_bayesian_search.Config(num_evaluations=1)
+    fake_gp_minimize = MagicMock(return_value=None)
+
+    with patch("qubosolver.solving.drive_bayesian_search.gp_minimize", fake_gp_minimize):
+        for _ in range(2):
+            manual_seed(1487571576)
+            solving.drive_bayesian_search.solve(
+                instance, register, device, LocalEmulator(), config=config
+            )
+
+    random_states = [call.kwargs["random_state"] for call in fake_gp_minimize.call_args_list]
+    check.equal(random_states[0], random_states[1])

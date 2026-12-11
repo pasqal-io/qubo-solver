@@ -77,9 +77,12 @@ class _Config:
 
     Raises:
         ValueError: If ``top_k < 1``.
-        ValueError: If ``initial_temp <= 0``.
-        ValueError: If `cooling_rate` is ``None`` and ``final_temp <= 0``.
+        ValueError: If ``max_iter < 0``.
+        ValueError: If `initial_temp` is not ``> 0`` (including NaN).
+        ValueError: If `cooling_rate` is ``None`` and `final_temp` is not
+            ``> 0`` (including NaN), or ``final_temp > initial_temp``.
         ValueError: If `cooling_rate` is provided but not in ``(0, 1)``.
+        ValueError: If `stats` is not ``"per_run"`` or ``"full"``.
     """
 
     top_k: int
@@ -91,18 +94,28 @@ class _Config:
     stats: Literal["per_run", "full"]
     alpha: float = field(init=False)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self) -> None:  # noqa: C901 (flat list of independent checks)
         if self.top_k <= 0:
             msg = "top_k must be >= 1."
             raise ValueError(msg)
-        if self.initial_temp <= 0:
+        if self.max_iter < 0:
+            msg = "max_iter must be >= 0."
+            raise ValueError(msg)
+        # Written as `not x > 0` so that NaN fails too.
+        if not self.initial_temp > 0:
             msg = "initial_temp must be > 0."
             raise ValueError(msg)
-        if self.cooling_rate is None and self.final_temp <= 0:
+        if self.cooling_rate is None and not self.final_temp > 0:
             msg = "final_temp must be > 0 when cooling_rate is None."
+            raise ValueError(msg)
+        if self.cooling_rate is None and self.final_temp > self.initial_temp:
+            msg = "final_temp must be <= initial_temp when cooling_rate is None."
             raise ValueError(msg)
         if self.cooling_rate is not None and not (0.0 < self.cooling_rate < 1.0):
             msg = "cooling_rate (alpha) must be in (0, 1)."
+            raise ValueError(msg)
+        if self.stats not in ("per_run", "full"):
+            msg = f"stats must be 'per_run' or 'full', got {self.stats!r}."
             raise ValueError(msg)
         if self.stats == "per_run" and self.top_k > 1:
             logger.info(
@@ -258,7 +271,8 @@ def solve(  # noqa: PLR0913
             With ``vectorized=True`` this is a single budget for the whole
             batch of starts, which all stop at the same iteration; with
             ``vectorized=False`` each start gets its own budget.
-        rng: NumPy random number generator used for bit selection and
+        rng: NumPy random number generator drawing the random starts when
+            `starts` is an ``int``, and used for bit selection and
             acceptance sampling.  When ``None`` (default), a new generator is
             created; pass an explicit generator for reproducibility across
             calls.  Note that `vectorized` changes the order in which draws
@@ -289,11 +303,16 @@ def solve(  # noqa: PLR0913
 
     Raises:
         ValueError: If ``top_k < 1``.
-        ValueError: If ``initial_temp <= 0``.
-        ValueError: If ``cooling_rate`` is ``None`` and ``final_temp <= 0``.
+        ValueError: If ``max_iter < 0``.
+        ValueError: If `initial_temp` is not ``> 0`` (including NaN).
+        ValueError: If ``cooling_rate`` is ``None`` and `final_temp` is not
+            ``> 0`` (including NaN), or ``final_temp > initial_temp``.
         ValueError: If ``cooling_rate`` is provided but not in ``(0, 1)``.
+        ValueError: If `stats` is not ``"per_run"`` or ``"full"``.
         TypeError: If `starts` has any other type.
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `starts` is a negative ``int``.
+        ValueError: If `starts` bitstrings are not a 2-D ``int8`` array of 0s
+            and 1s of length `instance.size`.
         ValueError: If `starts` does not have one non-negative integer count per start.
     """
     config = _Config(
@@ -313,7 +332,7 @@ def solve(  # noqa: PLR0913
     else:
         starts = check_starts(instance, starts)
     if not starts:
-        return starts if merge else []
+        return starts.copy() if merge else []
 
     if instance.size == 0:
         if merge:

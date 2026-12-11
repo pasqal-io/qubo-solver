@@ -95,7 +95,7 @@ def _best_improvement_search_batch(
             per round. Defaults to no limit.
 
     Returns:
-        A `Bitstring` of shape ``(m, n)``, each row at a local minimum of
+        A binary array of shape ``(m, n)``, each row at a local minimum of
             `Q`'s quadratic form (or as close as `max_iter`/
             `time_limit` allowed).
 
@@ -382,12 +382,19 @@ def solve(  # noqa: PLR0913
 
     Raises:
         ValueError: If `strategy` is not one of the supported strategies.
+        ValueError: If ``max_iter < 0``.
         TypeError: If `starts` has any other type.
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `starts` is a negative ``int``.
+        ValueError: If `starts` bitstrings are not a 2-D ``int8`` array of 0s
+            and 1s of length `instance.size`.
         ValueError: If `starts` does not have one non-negative integer count per start.
     """
     if strategy != "best_improvement" and strategy not in _ROW_STRATEGIES:
         msg = f"Unknown postprocessing strategy: {strategy}"
+        raise ValueError(msg)
+
+    if max_iter is not None and max_iter < 0:
+        msg = "max_iter must be >= 0 or None."
         raise ValueError(msg)
 
     if isinstance(starts, int | np.integer):

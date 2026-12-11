@@ -13,7 +13,7 @@ import pytest
 import pytest_check as check
 from pulser.backend.remote import Results
 
-from qubosolver import Instance, Solution, bitstrings, numpy_rng
+from qubosolver import Candidate, Instance, Solution, bitstrings, numpy_rng
 from qubosolver.types.solution import _unique_rows
 
 
@@ -1101,3 +1101,36 @@ def test_random_returns_the_calling_class() -> None:
     solution = _SubSolution.random(3, 2, rng=numpy_rng(5301))
 
     check.is_instance(solution, _SubSolution)
+
+
+def test_slice_returns_the_calling_class() -> None:
+    solution = _SubSolution.zeros(3)
+
+    sliced = solution[:1]
+
+    check.is_instance(sliced, _SubSolution)
+
+
+def test_numpy_integer_index_returns_a_candidate() -> None:
+    solution = Solution.zeros(3)
+
+    candidate = solution[np.int64(0)]
+
+    check.is_instance(candidate, Candidate)
+
+
+def test_random_rejects_negative_num_candidates() -> None:
+    with pytest.raises(ValueError, match="num_candidates"):
+        Solution.random(3, -1)
+
+
+def test_save_load_empty_solution_keeps_num_variables() -> None:
+    solution = Solution.empty(5)
+    buffer = io.BytesIO()
+    solution.save(buffer)
+    buffer.seek(0)
+
+    loaded = Solution.load(buffer)
+
+    check.equal(loaded.bitstrings.shape, (0, 5))
+    check.equal(loaded.counts.shape, (0,))

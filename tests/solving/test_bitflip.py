@@ -182,12 +182,12 @@ def test_starts_length_mismatch_raises(
         np.zeros((1, 3), dtype=np.int8), counts=np.asarray([1], dtype=np.int64)
     )
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.iterative_bitflip_local_search.solve(
             instance, starts=short_solution, strategy=strategy
         )
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.iterative_bitflip_local_search.solve(
             instance, starts=long_solution, strategy=strategy
         )

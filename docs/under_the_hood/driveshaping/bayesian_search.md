@@ -16,10 +16,11 @@ It outputs both the optimized drive and a solution object containing bitstrings,
 |---------------|---------------|-------------|
 | `instance`   | `Instance` | Qubo instance. |
 | `register` | `qoolqit.Register` | Atom register the drive is applied to. |
-| `backend` | `protocols.Backend` | Backend running the simulations during optimization. |
 | `device` | `qoolqit.Device` | Target device. |
+| `backend` | `protocols.Backend` | Backend running the simulations during optimization. |
 | `dmm` | `bool` | Whether to use the Detuning Map Modulator; default: `True`. |
 | `config` | `drive_bayesian_search.Config` | Optimization parameters (initial knots, number of evaluations, objective). |
+| `rng` | `np.random.Generator \| None` | Random number generator controlling the optimization; default: `numpy_rng("global")`, which follows `numpy.random.seed`. |
 
 
 ### Drive Parameterization
@@ -41,37 +42,18 @@ The drive starts with an `InterpolatedWaveform` with the points:
 - $\Omega = [0, 0.5, 0.9, 0.5, 0] \times \Omega_{\mathrm{hw,max}}$
 - $\delta = [-0.8, 0.0, 0.8] \times \delta_{\mathrm{hw,max}}$
 
-### Methods Overview
-- `generate(self, register: Register, instance: Instance) -> tuple[Drive, Solution]`:
-Runs the Bayesian optimization loop and returns the optimized drive and corresponding solution. Handles fallback cases if simulation fails.
-
-- `build_drive(self, params: list) -> Drive`:
-Creates a Drive from a 6-element parameter list: the first 3 for amplitude, the last 3 for detuning.
-
-- `_compute_norm_weights(self, QUBO: NDArray[np.float64]) -> list[float]`:
-Normalizes the QUBO diagonal weights (used in DMM shaping).
-
-- `run_simulation(...) -> tuple[...]`:
-Runs a simulation of the current drive on a quantum backend and returns bitstring results, probabilities, and QUBO costs.
-
-- `compute_qubo_cost(self, bitstring: str, QUBO: NDArray[np.float64]) -> float`:
-Computes the QUBO cost of a specific bitstring.
-
-
 ### Output Structure
-After the final round of optimization, the following attributes are populated:
+`solve` returns a tuple `(solution, drive)`:
 
-- `drive`: Final Drive object with optimized waveform parameters.
-- `best_cost`: Minimum cost found during optimization.
-- `best_bitstring`: Corresponding bitstring with the lowest cost.
-- `bitstrings, counts, probabilities, costs`: Full result distributions as NumPy arrays.
+- `solution`: the `Solution` sampled with the best drive found, with its bitstrings, costs and counts. If the simulation fails, it is empty.
+- `drive`: the `qoolqit.Drive` with the optimized waveform parameters.
 
 ### Example
 
 ```python
 import numpy as np
 import qoolqit
-from qubosolver import Instance, LocalEmulator, embedding, solving
+from qubosolver import Instance, LocalEmulator, embedding, numpy_rng, solving
 
 Q = np.asarray([[-1.0, 0.5, 0.2], [0.5, -2.0, 0.3], [0.2, 0.3, -3.0]])
 
@@ -82,12 +64,13 @@ register = embedding.blade.embed_for_device(instance, device)
 solution, drive = solving.drive_bayesian_search.solve(
     instance,
     register,
-    backend=LocalEmulator(),
-    device=device,
+    device,
+    LocalEmulator(),
     config=solving.drive_bayesian_search.Config(num_evaluations=25),
+    rng=numpy_rng(3695715863),
 )
 print(solution)
 ```
-This will return a `Solution` instance, which comprehends the solution bitstrings, the counts of each bitstring, their probabilities and costs.
+This returns the `Solution` sampled with the best drive, with its bitstrings, costs and counts, and the optimized drive.
 
 ---

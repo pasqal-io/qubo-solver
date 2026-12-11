@@ -114,7 +114,7 @@ class Dataset:
         coefficient_bounds: tuple[float, float] = (-10.0, 10.0),
         rng: np.random.Generator | None = None,
         negative_offdiag_rate: float = 0.0,
-    ) -> Dataset:
+    ) -> Self:
         """Generates a Dataset of random, symmetric QUBO coefficient matrices.
 
         For each requested density, `num_instances` symmetric matrices of shape

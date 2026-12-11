@@ -387,6 +387,11 @@ def test_simulated_annealing_explicit_cooling_rate_used(
         ({"cooling_rate": 1.0}, "cooling_rate"),
         ({"cooling_rate": -0.5}, "cooling_rate"),
         ({"cooling_rate": 1.5}, "cooling_rate"),
+        ({"stats": "bogus"}, "stats"),
+        ({"max_iter": -1}, "max_iter"),
+        ({"initial_temp": float("nan")}, "initial_temp"),
+        ({"final_temp": float("nan")}, "final_temp"),
+        ({"initial_temp": 1.0, "final_temp": 2.0}, "final_temp"),
     ],
 )
 def test_simulated_annealing_raises_on_invalid_arguments(kwargs: dict, match: str) -> None:
@@ -403,10 +408,10 @@ def test_simulated_annealing_raises_on_starts_length_mismatch() -> None:
     short_start = Solution.zeros(instance_symmetric.size - 1)
     long_start = Solution.zeros(instance_symmetric.size + 1)
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.simulated_annealing.solve(instance_symmetric, starts=short_start)
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.simulated_annealing.solve(instance_symmetric, starts=long_start)
 
 

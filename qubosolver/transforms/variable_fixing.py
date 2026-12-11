@@ -399,7 +399,7 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
 
     return Solution(
         bitstrings=full,
-        counts=reduced_solution.counts,
+        counts=reduced_solution.counts.copy(),
     )._compute_costs(reduced_instance._parent_instance.matrix)
 
 

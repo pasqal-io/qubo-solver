@@ -69,10 +69,17 @@ def solve(  # noqa: PLR0913, PLR0915
             values and occurrence counts, sorted by ascending cost.
 
     Raises:
+        ValueError: If ``max_iter < 0``.
         TypeError: If `starts` has any other type.
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `starts` is a negative ``int``.
+        ValueError: If `starts` bitstrings are not a 2-D ``int8`` array of 0s
+            and 1s of length `instance.size`.
         ValueError: If `starts` does not have one non-negative integer count per start.
     """
+    if max_iter < 0:
+        msg = "max_iter must be >= 0."
+        raise ValueError(msg)
+
     if isinstance(starts, int | np.integer):
         starts = Solution.random(instance.size, int(starts), rng=rng)
     else:
@@ -80,7 +87,7 @@ def solve(  # noqa: PLR0913, PLR0915
             logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
         starts = check_starts(instance, starts)
     if not starts:
-        return starts
+        return starts.copy()
 
     if instance.size == 0:
         return Solution.zeros(0, count=int(starts.counts.sum()))
@@ -89,7 +96,7 @@ def solve(  # noqa: PLR0913, PLR0915
     n = starts.num_variables
     n_bitstrings = len(starts)
 
-    # Repeat x0 for each parallel run
+    # One parallel run per start
     X = starts.bitstrings.astype(Q.dtype)
     QX = X @ Q
     f_current = (X * QX).sum(axis=1)

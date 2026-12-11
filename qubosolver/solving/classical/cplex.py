@@ -193,7 +193,14 @@ def solve(
     Returns:
         A solution containing exactly one bitstring — the best (or
             optimal) solution found by CPLEX.
+
+    Raises:
+        ValueError: If `log_path` is an empty string.
     """
+    if log_path is not None and not str(log_path):
+        msg = "log_path must be a file path, or None to suppress logging."
+        raise ValueError(msg)
+
     # If there are no variables, return an empty solution.
     if not instance:
         return Solution.zeros(0)

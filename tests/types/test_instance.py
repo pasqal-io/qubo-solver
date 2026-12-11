@@ -424,7 +424,7 @@ def test_subinstance_is_a_plain_instance_on_subclasses() -> None:
     reduced = transforms.variable_fixing.Instance(_subinstance_qubo())
     sub = reduced.subinstance([1])
 
-    check.is_true(type(sub) is Instance)
+    check.is_(type(sub), Instance)
     np.testing.assert_allclose(sub.matrix, np.asarray([[-4.0]]), strict=True)
 
 

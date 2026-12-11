@@ -458,3 +458,17 @@ def test_lift_of_absorbed_solution_uses_the_original_costs() -> None:
     expected = bitstrings.from_strings(["1111", "0110"])
     np.testing.assert_array_equal(restored.bitstrings, expected)
     check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
+
+
+def test_slightly_asymmetric_pair_is_zeroed_on_both_sides() -> None:
+    # Instance tolerates this asymmetry, so Q_01 < 0 <= Q_10 can reach zeroing.
+    Q = np.asarray([[1.0, 1e-9], [-1e-9, 1.0]])
+    instance = Instance(Q)
+
+    zeroed_instance = transforms.zeroing.apply(instance)
+
+    expected_matrix = np.eye(2)
+    np.testing.assert_array_equal(zeroed_instance.matrix, expected_matrix, strict=True)
+    np.testing.assert_array_equal(
+        zeroed_instance.zeroed_edges, np.asarray([[0, 1]], dtype=np.int64), strict=True
+    )

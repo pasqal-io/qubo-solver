@@ -224,3 +224,29 @@ def test_round_matches_from_strings_on_perturbed_bits(seed: int, count: int, len
     np.testing.assert_allclose(
         bitstrings.round(perturbed), bitstrings.from_strings(strings), rtol=0, strict=True
     )
+
+
+def test_problems_is_empty_for_valid_bitstrings() -> None:
+    valid = bitstrings.from_strings(["01", "10", "11"])
+    problems = bitstrings._problems(valid, num_bits=2, count=3)
+    check.equal(problems, [])
+
+
+def test_problems_reports_shape_and_skips_the_size_checks() -> None:
+    problems = bitstrings._problems(np.zeros(3, dtype=np.int8), num_bits=2, count=2)
+    check.equal(problems, ["bitstrings must be 2-D, got shape (3,)."])
+
+
+def test_problems_reports_row_count() -> None:
+    one_row = bitstrings.from_strings(["01"])
+    problems = bitstrings._problems(one_row, count=2)
+    check.equal(problems, ["bitstrings must have 2 rows, got 1."])
+
+
+def test_problems_shows_the_first_few_non_binary_values_only() -> None:
+    problems = bitstrings._problems(np.full((2, 3), 2, dtype=np.int8))
+    expected = (
+        "bitstrings must contain only 0 and 1, got 6 invalid value(s) {position: value}: "
+        "{(0, 0): 2, (0, 1): 2, (0, 2): 2, (1, 0): 2, (1, 1): 2, ...}."
+    )
+    check.equal(problems, [expected])

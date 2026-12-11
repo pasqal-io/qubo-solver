@@ -388,3 +388,14 @@ def test_lift_without_flips_returns_an_equal_copy() -> None:
     check.is_not(restored, solution)
     np.testing.assert_allclose(restored.bitstrings, solution.bitstrings, rtol=0, strict=True)
     np.testing.assert_allclose(restored.costs, solution.costs, strict=True)
+
+
+def test_lift_does_not_share_counts_with_its_input() -> None:
+    instance = Instance(np.asarray([[-1.0, -2.0], [-2.0, -1.0]]))
+    flipped_instance = transforms.negative_bitflip.apply(instance, rng=numpy_rng(511691559))
+    flipped_solution = solving.brute_force.solve(flipped_instance)
+
+    solution = transforms.negative_bitflip.lift(flipped_solution, flipped_instance)
+
+    check.is_true(np.any(flipped_instance.flips != 0))
+    check.is_false(np.shares_memory(solution.counts, flipped_solution.counts))

@@ -129,13 +129,13 @@ class Solution:
 
     Attributes:
         bitstrings:
-            ``int8`` array of shape ``(num_solutions, n)`` containing candidate
-                binary vectors (values in $\\{0, 1\\}^n$).
+            ``int8`` array of shape ``(num_candidates, num_variables)``
+                containing candidate binary vectors (values in $\\{0, 1\\}$).
         costs:
-            Float array of shape ``(num_solutions,)`` with the QUBO objective
+            Float array of shape ``(num_candidates,)`` with the QUBO objective
                 $x^T Q x$ for each bitstring.
         counts:
-            ``int64`` array of shape ``(num_solutions,)`` with the number of
+            ``int64`` array of shape ``(num_candidates,)`` with the number of
                 times each bitstring was sampled.
     """
 
@@ -157,16 +157,22 @@ class Solution:
         return self.counts / total
 
     @overload
-    def __getitem__(self, idx: int) -> Candidate: ...
+    def __getitem__(self, idx: int | np.integer[Any]) -> Candidate: ...
 
     @overload
     def __getitem__(
         self, idx: slice | list[int] | NDArray[np.bool_] | NDArray[np.integer[Any]]
-    ) -> Solution: ...
+    ) -> Self: ...
 
     def __getitem__(
-        self, idx: int | slice | list[int] | NDArray[np.bool_] | NDArray[np.integer[Any]]
-    ) -> Candidate | Solution:
+        self,
+        idx: int
+        | np.integer[Any]
+        | slice
+        | list[int]
+        | NDArray[np.bool_]
+        | NDArray[np.integer[Any]],
+    ) -> Candidate | Self:
         """Return one candidate, or a new solution with a subset of the candidates.
 
         An integer index returns the candidate at that position as a
@@ -194,11 +200,11 @@ class Solution:
 
         Args:
             idx: Zero-based index, slice, boolean mask of length
-                ``num_solutions``, or list or array of zero-based indices.
+                ``len(self)``, or list or 1-D array of zero-based indices.
 
         Returns:
-            The candidate at `idx`, or a new [`Solution`][] holding the
-                selected candidates.
+            The candidate at `idx`, or a new solution of the same class
+                holding the selected candidates.
         """
         if isinstance(idx, int | np.integer):
             candidate = Candidate(self.bitstrings[idx])
@@ -208,14 +214,14 @@ class Solution:
                 candidate.count = int(self.counts[idx])
             return candidate
 
-        return Solution(
+        return type(self)(
             bitstrings=self.bitstrings[idx],
             costs=self.costs[idx] if self.costs.size > 0 else self.costs,
             counts=self.counts[idx] if self.counts.size > 0 else self.counts,
         )
 
     def __len__(self) -> int:
-        """Return the number of candidate solutions (``num_solutions``)."""
+        """Return the number of candidates."""
         return int(self.bitstrings.shape[0])
 
     def __iter__(self) -> Iterator[Candidate]:
@@ -575,13 +581,14 @@ class Solution:
         Recomputes costs from `bitstrings` and `instance.matrix` and checks
         for duplicate rows, so this can be slow on large solutions — prefer
         calling it in tests / debugging rather than on every solver result.
-        Pass ``full=False`` to restrict this to the O(1) shape checks when
-        calling on a hot path.
+        Pass ``full=False`` to restrict this to the O(1) dtype and shape checks
+        when calling on a hot path.
 
         Verifies that:
 
-        * `bitstrings` has ``instance.size`` columns (when `instance` is given;
-          otherwise this check is skipped).
+        * `bitstrings` is 2-D with `len(self)` rows and ``instance.size``
+          columns (when `instance` is given; otherwise any number of columns).
+        * `bitstrings` has dtype ``int8``.
         * `costs` and `counts` each have exactly `len(self)` elements (i.e. none of them is empty).
         * `costs` matches $x^T Q x$ for every bitstring, computed from
           ``instance.matrix`` (when `instance` is given; otherwise this
@@ -596,9 +603,9 @@ class Solution:
             raise_on_failure: When ``True``, raise an `AssertionError` on the first
                 failing check instead of returning ``False``.
             full: When ``True`` (default), run every check listed above.
-                When ``False``, only check array shapes (constant-time)
-                and skip the rest (cost recomputation, sortedness,
-                duplicate/binary/count checks), which scale
+                When ``False``, only check the bitstrings dtype and the array
+                shapes (constant-time) and skip the rest (cost recomputation,
+                sortedness, duplicate/binary/count checks), which scale
                 with the number of solutions.
             rtol: Relative tolerance forwarded to `numpy.allclose` when
                 comparing `costs` against $x^T Q x$.
@@ -610,7 +617,7 @@ class Solution:
                 `raise_on_failure` is ``True``, in which case an exception is raised).
         """
         num_solutions = len(self)
-        bitstring_size = instance.size if instance is not None else self.bitstrings.shape[1]
+        num_bits = instance.size if instance is not None else None
 
         def check(condition: bool, message: str) -> bool:
             if condition:
@@ -620,13 +627,16 @@ class Solution:
                 raise AssertionError(message)
             return False
 
+        # With full=False, only the constant-time dtype and shape checks.
+        problems = bitstrings._problems(
+            self.bitstrings, num_bits=num_bits, count=num_solutions, full=full
+        )
+        valid = check(not problems, " ".join(problems))
+
         expected_shapes = (
-            ("bitstrings", self.bitstrings, (num_solutions, bitstring_size)),
             ("costs", self.costs, (num_solutions,)),
             ("counts", self.counts, (num_solutions,)),
         )
-
-        valid = True
         for name, array, expected_shape in expected_shapes:
             valid &= check(
                 tuple(array.shape) == expected_shape,
@@ -666,11 +676,6 @@ class Solution:
         valid &= check(
             num_unique_bitstrings == num_solutions,
             f"bitstrings contains {num_solutions - num_unique_bitstrings} duplicate row(s)",
-        )
-
-        valid &= check(
-            bool(np.all((self.bitstrings == 0) | (self.bitstrings == 1))),
-            f"bitstrings {self.bitstrings.tolist()} contains entries other than 0 or 1",
         )
 
         valid &= check(
@@ -744,5 +749,11 @@ class Solution:
         Returns:
             A `Solution` holding `num_candidates` random bitstrings, each
                 counted once.
+
+        Raises:
+            ValueError: If `num_candidates` is negative.
         """
+        if num_candidates < 0:
+            msg = f"num_candidates must be >= 0, got {num_candidates}."
+            raise ValueError(msg)
         return cls(bitstrings=bitstrings.rand(num_variables, num_candidates, rng=rng)).count_once()

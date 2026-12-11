@@ -224,10 +224,10 @@ def test_tabu_search_raises_on_starts_length_mismatch() -> None:
     short_start = Solution.zeros(instance.size - 1)
     long_start = Solution.zeros(instance.size + 1)
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.tabu_search.solve(instance, starts=short_start)
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.tabu_search.solve(instance, starts=long_start)
 
 

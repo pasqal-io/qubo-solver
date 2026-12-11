@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from qubosolver.types import Instance, Solution
+from qubosolver.types import Instance, Solution, bitstrings
 
 
 def check_starts(instance: Instance, starts: Solution) -> Solution:
@@ -24,8 +24,10 @@ def check_starts(instance: Instance, starts: Solution) -> Solution:
         `starts` itself.
 
     Raises:
-        TypeError: If `starts` is not a [`Solution`][].
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        TypeError: If `starts` is not a [`Solution`][], or its counts are not
+            a NumPy array.
+        ValueError: If `starts` bitstrings are not a 2-D ``int8`` array of 0s
+            and 1s of length `instance.size`.
         ValueError: If `starts` does not have one count per start.
         ValueError: If `starts` counts are not non-negative integers.
     """
@@ -36,19 +38,21 @@ def check_starts(instance: Instance, starts: Solution) -> Solution:
         )
         raise TypeError(msg)
 
-    if starts.num_variables != instance.size:
-        msg = (
-            f"starts has bitstrings of length {starts.num_variables}, "
-            f"but instance.size is {instance.size}."
-        )
+    problems = bitstrings._problems(starts.bitstrings, num_bits=instance.size)
+    if problems:
+        msg = "Invalid starts: " + " ".join(problems)
         raise ValueError(msg)
+
+    if not isinstance(starts.counts, np.ndarray):  # noqa: TID251 (runtime check)
+        msg = f"starts counts must be a NumPy array, got {type(starts.counts).__name__}."
+        raise TypeError(msg)
 
     if starts.counts.size == 0 and len(starts) > 0:
         msg = "starts has no counts: call count_once() to count each start once."
         raise ValueError(msg)
 
-    if starts.counts.size != len(starts):
-        msg = f"starts has {len(starts)} bitstrings but {starts.counts.size} counts."
+    if starts.counts.shape != (len(starts),):
+        msg = f"starts has {len(starts)} bitstrings but counts of shape {starts.counts.shape}."
         raise ValueError(msg)
 
     if not np.issubdtype(starts.counts.dtype, np.integer):

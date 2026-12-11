@@ -171,7 +171,10 @@ def apply(
     Q = instance.matrix
     n = Q.shape[0]
     offdiag_mask = ~np.eye(n, dtype=bool)
-    negative_mask = offdiag_mask & (Q < 0)
+    # Zero both entries of a pair when either is negative: Instance tolerates a
+    # slight asymmetry, so Q_ij < 0 <= Q_ji is possible, and zeroing only Q_ij
+    # would leave the matrix asymmetric and the pair missing from zeroed_edges.
+    negative_mask = offdiag_mask & ((Q < 0) | (Q.T < 0))
 
     zeroed_instance.negative_matrix[negative_mask] = Q[negative_mask]
     zeroed_instance._matrix[negative_mask] = 0.0

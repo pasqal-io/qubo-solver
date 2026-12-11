@@ -942,3 +942,14 @@ def test_apply_candidate_rejects_out_of_range_variables() -> None:
         transforms.variable_fixing.apply_candidate(
             unfixable_qubo(), Candidate(bitstring.from_string("10")), [0, 3]
         )
+
+
+def test_lift_does_not_share_counts_with_its_input() -> None:
+    instance = Instance(np.asarray([[1.0, 0.0], [0.0, -1.0]]))
+    reduced_instance = transforms.variable_fixing.apply(instance)
+    reduced_solution = solving.brute_force.solve(reduced_instance)
+
+    solution = transforms.variable_fixing.lift(reduced_solution, reduced_instance)
+
+    check.is_true(reduced_instance.fixed_variables)
+    check.is_false(np.shares_memory(solution.counts, reduced_solution.counts))
