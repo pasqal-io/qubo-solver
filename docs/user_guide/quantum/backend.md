@@ -8,15 +8,15 @@ The same register and drive can be run on several kinds of backends: a local emu
 
 Emulators (local or remote) simulate the Rydberg Hamiltonian on classical hardware, so their cost grows quickly with the number of qubits. `qubosolver` ships three emulator engines, each tractable over a different qubit range:
 
-- **Qutip** (`QutipBackendV2` / `RemoteEmuFreeBackend`): exact simulation, tractable for small problems (< 15 qubits) — becomes intractable beyond this limit,
-- **State-vector** (`SVBackend` / `RemoteSVBackend`): tractable for medium problems (15-25 qubits),
-- **Tensor network** (`MPSBackend` / `RemoteMPSBackend`): state of the art tensor network techniques, tractable for large problems (≥ 26 qubits).
+- **`"qutip"`**: exact simulation, tractable for small problems (< 15 qubits) — becomes intractable beyond this limit; free when run remotely,
+- **`"emu_sv"`**: state-vector emulator, tractable for medium problems (15-25 qubits),
+- **`"emu_mps"`**: state of the art tensor network techniques, tractable for large problems (≥ 26 qubits).
 
 **Note:** The number of qubits used may differ from the input QUBO size due to preprocessing or decomposition — e.g. [decomposition](embedding.md#partial-embedding-and-decomposition) breaks large QUBOs into smaller subproblems, changing the qubit count that drives backend selection.
 
 ## Local emulator
 
-`LocalEmulator` runs a program on the local machine. Left to pick automatically, it selects the emulator engine best suited to the register's qubit count:
+`LocalEmulator` is a convenience wrapper around [`qoolqit.execution.LocalEmulator`][] that runs a program on an emulator on the local machine. With the default `backend_type="auto"`, it selects the engine best suited to the register's qubit count, for each program it runs:
 
 - API reference: [`qubosolver.LocalEmulator`][]
 - Tutorial: [Solving a QUBO problem flexibly](../../tutorials/02-qubosolver-in-full.ipynb)
@@ -65,46 +65,34 @@ solution = Solution.from_results(job.results(), instance)
 print(analysis.to_dataframe([solution]))
 ```
 
-You can also pick a specific engine instead of relying on automatic selection:
+You can also pick a specific engine instead of relying on automatic selection. A warning is emitted when it is not the engine recommended for the problem size:
 
 ```python exec="on" source="tabbed-left" session="backend" result="text"
 from qubosolver import LocalEmulator
-from pulser_simulation import QutipBackendV2
-from emu_sv import SVBackend
-from emu_mps import MPSBackend
 
-local_backends = [
-    LocalEmulator(backend_type=QutipBackendV2, num_shots=500),
-    LocalEmulator(backend_type=SVBackend, num_shots=500),
-    LocalEmulator(backend_type=MPSBackend, num_shots=500),
-]
+backend_types = ["qutip", "emu_sv", "emu_mps"]
 
-job = local_backends[0].run(program)
+job = LocalEmulator(backend_type=backend_types[0], num_shots=500).run(program)
 solution = Solution.from_results(job.results(), instance)
 print(analysis.to_dataframe([solution]))
 ```
 
 ## Remote emulator
 
-`RemoteEmulator` submits a program to a remote emulator via [pasqal-cloud](https://docs.pasqal.com/cloud/), rather than running it on the local machine. It offers the same engines as the local emulator, under different tractability trade-offs since remote runs are billed:
+`RemoteEmulator` is a convenience wrapper around [`qoolqit.execution.RemoteEmulator`][] that submits a program through a `connection` to a remote emulator, e.g. via [pasqal-cloud](https://docs.pasqal.com/cloud/), rather than running it on the local machine. It offers the same engines and the same automatic selection, but remote runs of `"emu_sv"` and `"emu_mps"` are billed; only `"qutip"` is free.
 
-- **RemoteEmuFreeBackend**: free, for small problems (< 15 qubits) — becomes intractable beyond this limit; the default,
-- **RemoteSVBackend**: paid state-vector emulator, for medium problems (15-25 qubits),
-- **RemoteMPSBackend**: paid tensor network emulator, for large problems (≥ 26 qubits).
+So `RemoteEmulator` defaults to the free `"qutip"` engine, regardless of problem size. Automatic selection, opted into with `backend_type="auto"`, **will incur fees** as soon as the problem reaches 15 qubits, since it switches away from the free engine.
 
 - API reference: [`qubosolver.RemoteEmulator`][]
-- Tutorial: [Solving a QUBO problem flexibly](../../tutorials/02-qubosolver-in-full.ipynb)
-
-Unlike the local emulator, automatic selection here **will incur fees** as soon as the problem reaches 15 qubits, since it switches away from the free engine — so `RemoteEmulator` defaults to the free engine rather than automatic selection. Opt into automatic selection explicitly via `AutoRemoteEmulatorBackend` if you want it.
 
 ### Code example
 
-Replace `USERNAME`, `PROJECT_ID` and `PASSWORD` with your [Pasqal Cloud](https://docs.pasqal.com/cloud/set-up/) credentials to run this example against the real cloud. Without a password, it falls back to a `LocalConnection`, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out or for tests.
+Replace `USERNAME`, `PROJECT_ID` and `PASSWORD` with your [Pasqal Cloud](https://docs.pasqal.com/cloud/set-up/) credentials to run this example against the real cloud. Without a password, it falls back to Qoolqit's `ExampleConnection`, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out.
 
 ```python exec="on" source="tabbed-left" session="backend" result="text"
-from qubosolver import RemoteEmulator, AutoRemoteEmulatorBackend, Solution, analysis
+from qubosolver import RemoteEmulator, Solution, analysis
 from pasqal_cloud import PasqalCloudConnection
-from pasqal_cloud.backends import RemoteEmuFreeBackend, RemoteSVBackend, RemoteMPSBackend
+from qoolqit.execution.example_connection import ExampleConnection
 
 USERNAME = "#TO_PROVIDE"
 PROJECT_ID = "#TO_PROVIDE"
@@ -118,25 +106,31 @@ if PASSWORD is not None:
     )
 else:
     # Local fallback so this snippet runs without credentials.
-    from qubosolver.utils._local_connection import LocalConnection
+    connection = ExampleConnection()
 
-    connection = LocalConnection()
-
-# Default: the free engine, regardless of problem size.
+# The free remote engine, regardless of problem size (the default).
 backend = RemoteEmulator(connection=connection, num_shots=500)
 
 # Automatic engine selection based on problem size.
 # WARNING: will use paid engines for problems >= 15 qubits.
-auto_backend = RemoteEmulator(
-    backend_type=AutoRemoteEmulatorBackend, connection=connection, num_shots=500
-)
+auto_backend = RemoteEmulator(backend_type="auto", connection=connection, num_shots=500)
 
-# Manual engine selection (only supported by a real cloud connection).
-remote_backends = [
-    RemoteEmulator(backend_type=btype, connection=connection, num_shots=500)
-    for btype in [RemoteEmuFreeBackend, RemoteSVBackend, RemoteMPSBackend]
-]
+# "emu_sv" and "emu_mps" are paid engines when run remotely.
+backend_types = ["qutip", "emu_sv", "emu_mps"]
 
+job = backend.run(program)
+solution = Solution.from_results(job.results(), instance)
+print(analysis.to_dataframe([solution]))
+```
+
+## Qoolqit emulators
+
+`LocalEmulator` and `RemoteEmulator` are only convenience wrappers around Qoolqit's emulators. Any backend with a `run(program)` method returning a job can be used instead, so [`qoolqit.execution.LocalEmulator`][] and [`qoolqit.execution.RemoteEmulator`][] can be used directly. They take an emulator name, without automatic selection, or any Pulser emulator backend class:
+
+```python exec="on" source="tabbed-left" session="backend" result="text"
+from qoolqit.execution import LocalEmulator as QoolqitLocalEmulator
+
+backend = QoolqitLocalEmulator(backend_type="qutip", num_shots=500)
 job = backend.run(program)
 solution = Solution.from_results(job.results(), instance)
 print(analysis.to_dataframe([solution]))

@@ -9,17 +9,17 @@ These solvers start from scratch:
 - `solving.cplex.solve` — exact MIP solve via IBM CPLEX.
 - `solving.random_sampling.solve` — uniform random sampling baseline.
 
-!!! warning "`solving.cplex` requires the `extras` optional dependency group"
+!!! warning "`solving.cplex` requires the `all` optional dependency group"
     === "pip"
 
         ```sh
-        pip install 'qubo-solver[extras]'
+        pip install 'qubo-solver[all]'
         ```
 
     === "uv"
 
         ```sh
-        uv sync --extra extras
+        uv sync --extra all
         ```
 
 ## With an initial solution
