@@ -11,16 +11,17 @@ explores bit-flip moves in parallel across multiple starting points.
 
 from __future__ import annotations
 
+import logging
 import time
-from typing import TYPE_CHECKING
 
 import numpy as np
 
-from qubosolver.types import Instance, Solution, bitstrings
+from qubosolver.solving.classical._starts import check_starts
+from qubosolver.types import Instance, Solution
 from qubosolver.utils._costs import _flip_deltas
 
-if TYPE_CHECKING:
-    from numpy.typing import NDArray
+logger = logging.getLogger(__name__)
+
 
 # How often the incremental QX/f_current tracking is refreshed by an exact
 # recompute. Bounds the rounding drift accumulated by the incremental update
@@ -28,14 +29,15 @@ if TYPE_CHECKING:
 _REFRESH_EVERY = 128
 
 
-def solve(  # noqa: PLR0913
+def solve(  # noqa: PLR0913, PLR0915
     instance: Instance,
     *,
-    starts: NDArray[np.int8] | int = 1,
+    starts: Solution | int = 1,
     max_iter: int = 100,
     tabu_tenure: int = 7,
     max_no_improve: int = 20,
     time_limit: float = float("inf"),
+    rng: np.random.Generator | None = None,
 ) -> Solution:
     """Perform Tabu Search on a QUBO instance to find low-cost bitstrings.
 
@@ -48,13 +50,10 @@ def solve(  # noqa: PLR0913
 
     Args:
         instance: The QUBO instance providing the cost matrix.
-        starts: Either a batch of initial binary solutions, one row per
-            independent run, each of length ``n``, or an ``int`` giving the
-            number of uniformly random starts to generate. This random draw
-            is *not* reproducible via a caller-supplied `rng`; callers who
-            need reproducibility should sample their own bitstrings
-            (e.g. with a seeded [`bitstrings.rand`][]) and pass it in
-            directly.
+        starts: Either a [`Solution`][] whose bitstrings are the starting
+            points, one independent run per row, or an ``int`` giving the
+            number of uniformly random starts to generate with `rng`. Each
+            start weighs its result by its count; its costs are ignored.
         max_iter: Maximum number of search iterations.
         tabu_tenure: Number of iterations a bit-flip move stays tabu.
         max_no_improve: Maximum consecutive iterations without improvement
@@ -62,32 +61,43 @@ def solve(  # noqa: PLR0913
             **all** independent runs have stagnated.
         time_limit: Wall-clock time budget in seconds. Defaults to
             ``float('inf')`` (no limit).
+        rng: NumPy random number generator drawing the random starts
+            when `starts` is an ``int``.
 
     Returns:
         Deduplicated best bitstrings found across all runs, together with their objective
             values and occurrence counts, sorted by ascending cost.
 
     Raises:
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If ``max_iter < 0``.
+        TypeError: If `starts` has any other type.
+        ValueError: If `starts` is a negative ``int``.
+        ValueError: If `starts` bitstrings are not a 2-D ``int8`` array of 0s
+            and 1s of length `instance.size`.
+        ValueError: If `starts` does not have one non-negative integer count per start.
     """
-    if isinstance(starts, int):
-        starts = bitstrings.rand(starts, instance.size)
-
-    if starts.shape[1] != instance.size:
-        msg = (
-            f"starts has bitstrings of length {starts.shape[1]}, "
-            f"but instance.size is {instance.size}."
-        )
+    if max_iter < 0:
+        msg = "max_iter must be >= 0."
         raise ValueError(msg)
 
+    if isinstance(starts, int | np.integer):
+        starts = Solution.random(instance.size, int(starts), rng=rng)
+    else:
+        if rng is not None:
+            logger.warning("tabu_search: rng is ignored when starts are given explicitly.")
+        starts = check_starts(instance, starts)
+    if not starts:
+        return starts.copy()
+
     if instance.size == 0:
-        return Solution.zeros(0, count=starts.shape[0])
+        return Solution.zeros(0, count=int(starts.counts.sum()))
 
     Q = instance.matrix
-    n_bitstrings, n = starts.shape
+    n = starts.num_variables
+    n_bitstrings = len(starts)
 
-    # Repeat x0 for each parallel run
-    X = starts.astype(Q.dtype)
+    # One parallel run per start
+    X = starts.bitstrings.astype(Q.dtype)
     QX = X @ Q
     f_current = (X * QX).sum(axis=1)
     x_best = X.copy()
@@ -172,7 +182,6 @@ def solve(  # noqa: PLR0913
     solution = Solution(
         bitstrings=np.asarray(x_best, dtype=np.int8),
         costs=f_best,
-        counts=np.ones(n_bitstrings, dtype=np.int64),
-        probabilities=np.full(n_bitstrings, 1.0 / n_bitstrings),
+        counts=starts.counts,
     )
     return solution.deduplicate(update=False).update(instance)

@@ -27,6 +27,8 @@ import numpy as np
 from qubosolver import Instance, Solution, bitstrings
 
 if TYPE_CHECKING:
+    import os
+
     import cplex
 
 
@@ -146,7 +148,7 @@ def _to_solution(cplex_solution: cplex.SolutionInterface) -> Solution:
 
     Returns:
         A [`Solution`][] holding the single incumbent bitstring, its cost,
-            and a count of 1, with probabilities computed.
+            and a count of 1.
 
     Raises:
         RuntimeError: If CPLEX has no incumbent to report (e.g. the time or
@@ -167,12 +169,15 @@ def _to_solution(cplex_solution: cplex.SolutionInterface) -> Solution:
     counts = np.asarray([1], dtype=np.int64)
     solution_costs = np.asarray([solution_cost], dtype=np.float64)
 
-    return Solution(
-        bitstrings=solution_bitstrings, counts=counts, costs=solution_costs
-    )._compute_probabilities()
+    return Solution(bitstrings=solution_bitstrings, counts=counts, costs=solution_costs)
 
 
-def solve(instance: Instance, *, time_limit: float = float("inf"), log_path: str = "") -> Solution:
+def solve(
+    instance: Instance,
+    *,
+    time_limit: float = float("inf"),
+    log_path: str | os.PathLike[str] | None = None,
+) -> Solution:
     """Solve a QUBO instance to optimality (or time limit) using IBM CPLEX.
 
     Args:
@@ -182,19 +187,26 @@ def solve(instance: Instance, *, time_limit: float = float("inf"), log_path: str
             reached.
         log_path: File path where CPLEX log output (progress, warnings,
             errors) is written, opened in write mode (``"w"``), so any
-            existing file is overwritten. When empty (the default), logging
-            is suppressed and no file is created.
+            existing file is overwritten. When ``None`` (the default),
+            logging is suppressed and no file is created.
 
     Returns:
         A solution containing exactly one bitstring — the best (or
             optimal) solution found by CPLEX.
+
+    Raises:
+        ValueError: If `log_path` is an empty string.
     """
+    if log_path is not None and not str(log_path):
+        msg = "log_path must be a file path, or None to suppress logging."
+        raise ValueError(msg)
+
     # If there are no variables, return an empty solution.
     if not instance:
         return Solution.zeros(0)
 
     # Open a log file, or a no-op context manager if none was requested.
-    with Path(log_path).open("w") if log_path else contextlib.nullcontext() as log_file:
+    with Path(log_path).open("w") if log_path is not None else contextlib.nullcontext() as log_file:
         problem = _to_cplex(instance, log_file=log_file)
         if math.isfinite(time_limit):
             problem.parameters.timelimit.set(time_limit)

@@ -20,7 +20,7 @@ take the same value.
 ```python
 from qubosolver.transforms import negative_bitflip, zeroing
 
-reduced_instance = negative_bitflip.apply(instance, time_limit_s=60.0)
+reduced_instance = negative_bitflip.apply(instance, time_limit=60.0)
 # drop any negative coefficient bit flips could not remove
 zeroed_instance = zeroing.apply(reduced_instance)
 print(zeroed_instance.zeroed_edges)       # (N, 2) array of zeroed (i, j) index pairs
@@ -31,7 +31,6 @@ absorbed_instance = zeroing.apply(reduced_instance, strategy="absorb")
 
 from __future__ import annotations
 
-import copy
 import json
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -67,7 +66,7 @@ class Instance(qubosolver.Instance):
             parent_instance: The QUBO instance to extend with zeroing state.
         """
         super().__init__(parent_instance.matrix.copy())
-        self._parent_instance = copy.deepcopy(parent_instance)
+        self._parent_instance = parent_instance.copy()
         self.negative_matrix: NDArray[np.float64] = np.zeros_like(self._matrix)
         """Matrix of removed negative coefficients: same (symmetric) shape as the
         QUBO matrix, holding the original values at zeroed positions and 0 elsewhere."""
@@ -172,7 +171,10 @@ def apply(
     Q = instance.matrix
     n = Q.shape[0]
     offdiag_mask = ~np.eye(n, dtype=bool)
-    negative_mask = offdiag_mask & (Q < 0)
+    # Zero both entries of a pair when either is negative: Instance tolerates a
+    # slight asymmetry, so Q_ij < 0 <= Q_ji is possible, and zeroing only Q_ij
+    # would leave the matrix asymmetric and the pair missing from zeroed_edges.
+    negative_mask = offdiag_mask & ((Q < 0) | (Q.T < 0))
 
     zeroed_instance.negative_matrix[negative_mask] = Q[negative_mask]
     zeroed_instance._matrix[negative_mask] = 0.0
@@ -205,12 +207,11 @@ def lift(zeroed_solution: Solution, zeroed_instance: Instance) -> Solution:
             sorted by ascending cost.
     """
     if not zeroed_instance.zeroed_edges.size:
-        return copy.deepcopy(zeroed_solution)
+        return zeroed_solution.copy()
 
     solution = Solution()
     solution.bitstrings = zeroed_solution.bitstrings
     solution.counts = zeroed_solution.counts
-    solution.probabilities = zeroed_solution.probabilities
     solution._compute_costs(zeroed_instance._parent_instance.matrix)._sort_by_cost()
 
     return solution

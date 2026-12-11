@@ -152,7 +152,7 @@ def test_lift_keeps_bitstrings_and_recomputes_costs_against_pre_zeroing() -> Non
     np.testing.assert_allclose(restored.bitstrings, solution.bitstrings, rtol=0, strict=True)
     np.testing.assert_allclose(restored.counts, solution.counts, rtol=0, strict=True)
     # Costs are evaluated against the pre-zeroing matrix, not the zeroed one.
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_sorts_by_pre_zeroing_cost() -> None:
@@ -162,29 +162,27 @@ def test_lift_sorts_by_pre_zeroing_cost() -> None:
 
     # Sorted against the zeroed matrix: "0000" (cost 0) before "1110" (cost 2).
     # Against the pre-zeroing matrix "1110" costs -6, so the order must flip.
-    solution = Solution(
-        bitstrings=bitstrings.from_strings(["1110", "0000"]),
-    ).update(zeroed, unit_counts=True)
+    solution = (
+        Solution(bitstrings=bitstrings.from_strings(["1110", "0000"])).count_once().update(zeroed)
+    )
 
     restored = transforms.zeroing.lift(solution, zeroed)
 
     np.testing.assert_allclose(
         restored.bitstrings, bitstrings.from_strings(["1110", "0000"]), rtol=0, strict=True
     )
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_is_identity_when_nothing_zeroed() -> None:
     zeroed = transforms.zeroing.apply(positive_qubo())
     check.equal(zeroed._metadata["zeroing"]["strategy"], "drop")
 
-    sol = Solution(
-        bitstrings=bitstrings.from_strings(["101"]),
-    ).update(zeroed, unit_counts=True)
+    sol = Solution(bitstrings=bitstrings.from_strings(["101"])).count_once().update(zeroed)
     restored = transforms.zeroing.lift(sol, zeroed)
 
     np.testing.assert_allclose(restored.bitstrings, sol.bitstrings, rtol=0, strict=True)
-    check.is_true(restored.check_consistency(instance=zeroed, throw=True))
+    check.is_true(restored.check_consistency(instance=zeroed, raise_on_failure=True))
 
 
 def test_save_load_roundtrips_zeroing_state() -> None:
@@ -231,7 +229,7 @@ def test_load_of_saved_zeroing_instance_can_be_lifted() -> None:
     np.testing.assert_allclose(restored.costs, expected.costs, strict=True)
     np.testing.assert_allclose(restored.counts, expected.counts, rtol=0, strict=True)
     np.testing.assert_allclose(restored.probabilities, expected.probabilities, strict=True)
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_save_load_roundtrips_zeroing_over_negative_bitflip_parent() -> None:
@@ -302,13 +300,13 @@ def test_apply_does_not_alias_the_parent_instance() -> None:
 
     instance._matrix.fill(0.0)
 
-    sol = Solution(
-        bitstrings=bitstrings.from_strings(["1111"]),
-    ).update(zeroed, unit_counts=True)
+    sol = Solution(bitstrings=bitstrings.from_strings(["1111"])).count_once().update(zeroed)
     restored = transforms.zeroing.lift(sol, zeroed)
 
     check.not_equal(restored[0].cost, 0.0)
-    check.is_true(restored.check_consistency(instance=zeroed._parent_instance, throw=True))
+    check.is_true(
+        restored.check_consistency(instance=zeroed._parent_instance, raise_on_failure=True)
+    )
 
 
 def test_absorb_moves_removed_coefficients_onto_the_diagonal() -> None:
@@ -452,11 +450,25 @@ def test_lift_of_absorbed_solution_uses_the_original_costs() -> None:
     check.equal(absorbed._metadata["zeroing"]["strategy"], "absorb")
 
     # Sorted by absorbed cost (-8 < -6), but the original costs are -4 and -6.
-    sol = Solution(
-        bitstrings=bitstrings.from_strings(["0110", "1111"]),
-    ).update(absorbed, unit_counts=True)
+    sol = (
+        Solution(bitstrings=bitstrings.from_strings(["0110", "1111"])).count_once().update(absorbed)
+    )
     restored = transforms.zeroing.lift(sol, absorbed)
 
     expected = bitstrings.from_strings(["1111", "0110"])
     np.testing.assert_array_equal(restored.bitstrings, expected)
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
+
+
+def test_slightly_asymmetric_pair_is_zeroed_on_both_sides() -> None:
+    # Instance tolerates this asymmetry, so Q_01 < 0 <= Q_10 can reach zeroing.
+    Q = np.asarray([[1.0, 1e-9], [-1e-9, 1.0]])
+    instance = Instance(Q)
+
+    zeroed_instance = transforms.zeroing.apply(instance)
+
+    expected_matrix = np.eye(2)
+    np.testing.assert_array_equal(zeroed_instance.matrix, expected_matrix, strict=True)
+    np.testing.assert_array_equal(
+        zeroed_instance.zeroed_edges, np.asarray([[0, 1]], dtype=np.int64), strict=True
+    )

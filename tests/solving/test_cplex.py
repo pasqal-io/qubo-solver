@@ -239,3 +239,10 @@ def test_rounding() -> None:
     expected_best_cost = solution._compute_costs(instance.matrix)[0].cost
 
     check.equal(best_cost, expected_best_cost)
+
+
+def test_cplex_raises_on_empty_log_path() -> None:
+    instance = Instance(np.eye(2))
+
+    with pytest.raises(ValueError, match="log_path must be a file path"):
+        solving.cplex.solve(instance, log_path="")

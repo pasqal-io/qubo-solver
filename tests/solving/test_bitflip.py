@@ -82,8 +82,8 @@ def test_strategy_selection_improves_solution(
 def test_int_starts_generates_that_many_random_starts() -> None:
     """Passing an int for `starts` must draw that many uniformly random starting bitstrings.
 
-    They are drawn via random_sampling.solve and each is locally optimized, instead of
-    requiring a pre-built Solution.
+    Each is locally optimized and counts once, so the counts of the result sum to the
+    number of starts.
     """
     Q = np.asarray([[-10.0, 1.0], [1.0, -10.0]])
     instance = Instance(Q)
@@ -92,10 +92,42 @@ def test_int_starts_generates_that_many_random_starts() -> None:
         instance, starts=5, strategy="best_improvement"
     )
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
-    check.less_equal(len(result), 5)
-    for sol in result:
-        check.equal(sol.string, "11")
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
+    check.equal(len(result), 1)
+    check.equal(result[0].string, "11")
+    check.equal(result[0].count, 5)
+
+
+def test_int_starts_are_reproducible_with_rng() -> None:
+    """With an int `starts`, the same seed must give the same result.
+
+    With no iteration, the result holds the random starts themselves, which 10
+    variables make very unlikely to match without a shared seed.
+    """
+    seed = 3276172633
+    instance = Instance(np.zeros((10, 10)))
+
+    first = solving.iterative_bitflip_local_search.solve(
+        instance, starts=5, max_iter=0, rng=numpy_rng(seed)
+    )
+    second = solving.iterative_bitflip_local_search.solve(
+        instance, starts=5, max_iter=0, rng=numpy_rng(seed)
+    )
+
+    np.testing.assert_array_equal(first.bitstrings, second.bitstrings, strict=True)
+
+
+def test_rng_with_explicit_starts_logs_a_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """Passing `rng` along with an explicit Solution must warn that `rng` is ignored."""
+    instance = Instance(np.asarray([[-10.0, 1.0], [1.0, -10.0]]))
+    starts = Solution.zeros(2).update(instance)
+
+    with caplog.at_level(
+        "WARNING", logger="qubosolver.solving.classical.iterative_bitflip_local_search"
+    ):
+        solving.iterative_bitflip_local_search.solve(instance, starts=starts, rng=numpy_rng())
+
+    check.is_in("rng is ignored", caplog.text)
 
 
 def test_default_starts_is_one_random_start() -> None:
@@ -105,9 +137,20 @@ def test_default_starts_is_one_random_start() -> None:
 
     result = solving.iterative_bitflip_local_search.solve(instance)
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(result), 1)
     check.equal(result[0].string, "11")
+
+
+@pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement", "greedy_sweep"])
+def test_explicit_starts_without_counts_raise(
+    strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"],
+) -> None:
+    instance = Instance(np.asarray([[-1.0, 2.0], [2.0, -3.0]]))
+    starts = Solution(bitstrings=np.asarray([[0, 0], [1, 1]], dtype=np.int8))
+
+    with pytest.raises(ValueError, match="count_once"):
+        solving.iterative_bitflip_local_search.solve(instance, starts=starts, strategy=strategy)
 
 
 def test_unknown_strategy_raises() -> None:
@@ -139,19 +182,19 @@ def test_starts_length_mismatch_raises(
         np.zeros((1, 3), dtype=np.int8), counts=np.asarray([1], dtype=np.int64)
     )
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.iterative_bitflip_local_search.solve(
             instance, starts=short_solution, strategy=strategy
         )
 
-    with pytest.raises(ValueError, match=r"instance\.size"):
+    with pytest.raises(ValueError, match=r"bitstrings must have \d+ bits"):
         solving.iterative_bitflip_local_search.solve(
             instance, starts=long_solution, strategy=strategy
         )
 
 
 @pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement"])
-def test_max_iterations_limits_progress(
+def test_max_iter_limits_progress(
     strategy: Literal["best_improvement", "first_improvement"],
 ) -> None:
     # Chained improvements: flipping bit 0 helps, then flipping bit 1 helps further.
@@ -170,13 +213,13 @@ def test_max_iterations_limits_progress(
         instance,
         starts=solution,
         strategy=strategy,
-        max_iterations=1,
+        max_iter=1,
     )
     unlimited = solving.iterative_bitflip_local_search.solve(
         instance,
         starts=solution,
         strategy=strategy,
-        max_iterations=-1,
+        max_iter=None,
     )
     check.is_true(limited.check_consistency(instance=instance))
     check.is_true(unlimited.check_consistency(instance=instance))
@@ -202,7 +245,7 @@ def test_solve_reaches_a_consistent_local_minimum(
     instance = Instance(Q)
 
     m = 20
-    start = bitstrings.rand(m, n, rng=rng)
+    start = bitstrings.rand(n, m, rng=rng)
     solution = Solution(start, counts=np.zeros(m, dtype=np.int64) + 1)
     solution.update(instance)
 
@@ -210,7 +253,7 @@ def test_solve_reaches_a_consistent_local_minimum(
         instance, starts=solution, strategy=strategy
     )
 
-    check.is_true(result.check_consistency(instance=instance, throw=True))
+    check.is_true(result.check_consistency(instance=instance, raise_on_failure=True))
 
     best = result[0]
     for i in range(n):
@@ -314,7 +357,7 @@ def test_row_budget_is_the_remaining_batch_budget(
 
     batch = 5
     solution = Solution(
-        bitstrings.rand(batch, n, rng=numpy_rng(1)), counts=np.zeros(batch, dtype=np.int64) + 1
+        bitstrings.rand(n, batch, rng=numpy_rng(1)), counts=np.zeros(batch, dtype=np.int64) + 1
     )
     solution.update(instance)
 
@@ -342,7 +385,7 @@ def test_best_improvement_batch_matches_per_row_result() -> None:
     Q = rng.standard_normal((n, n))
     Q = np.asarray((Q + Q.T) / 2)
 
-    X = bitstrings.rand(m, n, rng=rng)
+    X = bitstrings.rand(n, m, rng=rng)
 
     batched = _best_improvement_search_batch(Q, X)
     for i in range(m):
@@ -401,7 +444,7 @@ def test_benchmark_grid_report(
     Q = np.asarray((Q + Q.T) / 2)
     instance = Instance(Q)
 
-    starts_ = bitstrings.rand(starts, variables, rng=rng)
+    starts_ = bitstrings.rand(variables, starts, rng=rng)
     solution = Solution(starts_, counts=np.zeros(starts, dtype=np.int64) + 1)
     solution.update(instance)
 
@@ -410,7 +453,7 @@ def test_benchmark_grid_report(
         instance,
         starts=solution,
         strategy=strategy,
-        max_iterations=-1,
+        max_iter=None,
         time_limit=time_limit,
     )
     elapsed = time.perf_counter() - t0
@@ -460,12 +503,12 @@ def test_iterative_bitflip_local_search_solve_empty_instance(
     solution = solving.iterative_bitflip_local_search.solve(instance, strategy=strategy)
 
     assert isinstance(solution, Solution)
-    check.is_true(solution.check_consistency(instance=instance, throw=True))
+    check.is_true(solution.check_consistency(instance=instance, raise_on_failure=True))
     check.equal(len(solution), 1)
     check.equal(solution[0].string, "")
     check.equal(solution[0].cost, 0.0)
     check.equal(solution[0].count, 1)
-    check.equal(solution[0].probability, 1.0)
+    check.equal(solution.probabilities[0], 1.0)
 
 
 def test_no_solution() -> None:
@@ -477,7 +520,7 @@ def test_no_solution() -> None:
     # fmt: on
 
     instance = Instance(matrix=Q)
-    solution = Solution()
+    solution = Solution.empty(instance.size)
     check.equal(len(solution), 0)
 
     # Bitflip doesn't find new solutions if there were none to begin with
@@ -516,14 +559,39 @@ def test_local_search_with_rng(search: Callable[..., NDArray[np.int8]]) -> None:
     )
 
 
-def test_greedy_sweep_stops_after_max_iterations_while_still_improving() -> None:
+def test_greedy_sweep_stops_after_max_iter_while_still_improving() -> None:
     # From 00, the first sweep only flips bit 1 (flipping bit 0 first would raise the
     # cost); a second sweep would then flip bit 0 and reach the optimum 11.
     Q = np.asarray([[1.0, -2.0], [-2.0, -0.5]])
     start = np.zeros(2, dtype=np.int8)
 
-    one_sweep = _greedy_sweep_search(Q, start, max_iterations=1)
+    one_sweep = _greedy_sweep_search(Q, start, max_iter=1)
     converged = _greedy_sweep_search(Q, start)
 
     np.testing.assert_allclose(one_sweep, np.asarray([0, 1], dtype=np.int8), rtol=0, strict=True)
     np.testing.assert_allclose(converged, np.asarray([1, 1], dtype=np.int8), rtol=0, strict=True)
+
+
+@pytest.mark.parametrize("strategy", ["best_improvement", "first_improvement", "greedy_sweep"])
+def test_start_counts_weigh_like_repeated_starts(
+    strategy: Literal["greedy_sweep", "best_improvement", "first_improvement"],
+) -> None:
+    """A start with count ``c`` must weigh its result like ``c`` copies of that start."""
+    instance = Instance(np.asarray([[-1.0, 0.5, 0.2], [0.5, -2.0, 0.3], [0.2, 0.3, -3.0]]))
+    rows = bitstrings.from_strings(["000", "111", "010"])
+    weighted = Solution(bitstrings=rows, counts=np.asarray([3, 1, 2], dtype=np.int64))
+    repeated = Solution(bitstrings=rows[[0, 0, 0, 1, 2, 2]]).count_once()
+
+    weighted_solution = solving.iterative_bitflip_local_search.solve(
+        instance, starts=weighted, strategy=strategy
+    )
+    repeated_solution = solving.iterative_bitflip_local_search.solve(
+        instance, starts=repeated, strategy=strategy
+    )
+
+    np.testing.assert_array_equal(
+        weighted_solution.bitstrings, repeated_solution.bitstrings, strict=True
+    )
+    np.testing.assert_array_equal(weighted_solution.counts, repeated_solution.counts, strict=True)
+    check.equal(weighted_solution.counts.sum().item(), 6)
+    check.is_true(weighted_solution.check_consistency(instance=instance, raise_on_failure=True))

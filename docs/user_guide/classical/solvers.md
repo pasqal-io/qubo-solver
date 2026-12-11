@@ -35,7 +35,7 @@ These solvers take a starting point. Because they accept a starting point, they 
 ```python exec="on" source="tabbed-left" session="tabu" result="text"
 import numpy as np
 
-from qubosolver import Instance, solving, bitstrings, numpy_rng, analysis
+from qubosolver import Instance, Solution, solving, numpy_rng, analysis
 
 instance = Instance(
     np.asarray(
@@ -49,7 +49,7 @@ instance = Instance(
     )
 )
 
-starts = bitstrings.rand(5, instance.size, rng=numpy_rng(15))
+starts = Solution.random(instance.size, 5, rng=numpy_rng(15))
 solution = solving.tabu_search.solve(instance, starts=starts, time_limit=10.0)
 
 print("Tabu Search solution:")

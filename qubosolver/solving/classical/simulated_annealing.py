@@ -16,12 +16,13 @@ import heapq
 import logging
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal, overload
 
 import numpy as np
 
-from qubosolver import Instance, Solution, bitstrings, numpy_rng
+from qubosolver import Instance, Solution, numpy_rng
+from qubosolver.solving.classical._starts import check_starts
 from qubosolver.utils._costs import _flip_deltas, batched_quadratic_cost
 
 if TYPE_CHECKING:
@@ -58,24 +59,78 @@ def _shrink(visited_solutions: dict[bytes, _Data], *, top_k: int) -> None:
     visited_solutions.update(kept)
 
 
-def _cooling_rate(
-    *, max_iter: int, initial_temp: float, final_temp: float, cooling_rate: float | None
-) -> float:
-    if initial_temp <= 0:
-        msg = "initial_temp must be > 0."
-        raise ValueError(msg)
-    if cooling_rate is None and final_temp <= 0:
-        msg = "final_temp must be > 0 when cooling_rate is None."
-        raise ValueError(msg)
-    if max_iter <= 1:
-        return 1.0
-    if cooling_rate is not None:
-        alpha = cooling_rate
-        if not (0.0 < alpha < 1.0):
+@dataclass
+class _Config:
+    """The annealing parameters of [`solve`][], validated on construction.
+
+    Attributes:
+        top_k: See [`solve`][].
+        max_iter: See [`solve`][].
+        initial_temp: See [`solve`][].
+        final_temp: See [`solve`][].
+        cooling_rate: See [`solve`][].
+        time_limit: See [`solve`][].
+        stats: See [`solve`][].
+        alpha: Geometric cooling factor applied at each step: `cooling_rate`
+            when given, otherwise derived so that the temperature goes from
+            `initial_temp` to `final_temp` in `max_iter` steps.
+
+    Raises:
+        ValueError: If ``top_k < 1``.
+        ValueError: If ``max_iter < 0``.
+        ValueError: If `initial_temp` is not ``> 0`` (including NaN).
+        ValueError: If `cooling_rate` is ``None`` and `final_temp` is not
+            ``> 0`` (including NaN), or ``final_temp > initial_temp``.
+        ValueError: If `cooling_rate` is provided but not in ``(0, 1)``.
+        ValueError: If `stats` is not ``"per_run"`` or ``"full"``.
+    """
+
+    top_k: int
+    max_iter: int
+    initial_temp: float
+    final_temp: float
+    cooling_rate: float | None
+    time_limit: float
+    stats: Literal["per_run", "full"]
+    alpha: float = field(init=False)
+
+    def __post_init__(self) -> None:  # noqa: C901 (flat list of independent checks)
+        if self.top_k <= 0:
+            msg = "top_k must be >= 1."
+            raise ValueError(msg)
+        if self.max_iter < 0:
+            msg = "max_iter must be >= 0."
+            raise ValueError(msg)
+        # Written as `not x > 0` so that NaN fails too.
+        if not self.initial_temp > 0:
+            msg = "initial_temp must be > 0."
+            raise ValueError(msg)
+        if self.cooling_rate is None and not self.final_temp > 0:
+            msg = "final_temp must be > 0 when cooling_rate is None."
+            raise ValueError(msg)
+        if self.cooling_rate is None and self.final_temp > self.initial_temp:
+            msg = "final_temp must be <= initial_temp when cooling_rate is None."
+            raise ValueError(msg)
+        if self.cooling_rate is not None and not (0.0 < self.cooling_rate < 1.0):
             msg = "cooling_rate (alpha) must be in (0, 1)."
             raise ValueError(msg)
-        return alpha
-    return float((final_temp / initial_temp) ** (1.0 / (max_iter - 1)))
+        if self.stats not in ("per_run", "full"):
+            msg = f"stats must be 'per_run' or 'full', got {self.stats!r}."
+            raise ValueError(msg)
+        if self.stats == "per_run" and self.top_k > 1:
+            logger.info(
+                "stats='per_run' with top_k=%s: per-run counts are set to 1, but merging "
+                "sums them across runs, so merged counts are not simply 1 per run.",
+                self.top_k,
+            )
+
+        if self.max_iter <= 1:
+            self.alpha = 1.0
+        elif self.cooling_rate is not None:
+            self.alpha = self.cooling_rate
+        else:
+            ratio = self.final_temp / self.initial_temp
+            self.alpha = float(ratio ** (1.0 / (self.max_iter - 1)))
 
 
 # How often the vectorized runner recomputes `energy` and `QX` exactly instead
@@ -89,7 +144,7 @@ _REFRESH_EVERY = 128
 def solve(
     instance: Instance,
     *,
-    starts: NDArray[np.int8] | int = 1,
+    starts: Solution | int = 1,
     merge: Literal[True] = True,
     top_k: int = 1,
     max_iter: int = 1000,
@@ -106,8 +161,8 @@ def solve(
 @overload
 def solve(
     instance: Instance,
-    starts: NDArray[np.int8] | int = 1,
     *,
+    starts: Solution | int = 1,
     merge: Literal[False],
     top_k: int = 1,
     max_iter: int = 1000,
@@ -123,8 +178,8 @@ def solve(
 
 def solve(  # noqa: PLR0913
     instance: Instance,
-    starts: NDArray[np.int8] | int = 1,
     *,
+    starts: Solution | int = 1,
     merge: bool = True,
     top_k: int = 1,
     max_iter: int = 1000,
@@ -150,27 +205,50 @@ def solve(  # noqa: PLR0913
     get back the unmerged, one-per-start list.
 
     Example:
-        Running a single explicit start requires promoting it to a batch of
-        size 1 first:
+        Running from explicit bitstrings requires wrapping them in a
+        [`Solution`][] with counts:
 
         ```python
-        solution = simulated_annealing(instance, start[np.newaxis])
+        starts = Solution(bitstrings=start_bitstrings).count_once()
+        solution = solving.simulated_annealing.solve(instance, starts=starts)
         ```
 
-        Passing ``merge=False`` returns the per-start results instead of a
-        single merged `Solution`:
+        The defaults (``stats="per_run"``, ``merge=True``, ``top_k=1``)
+        post-process the output of a sampler: each shot is refined to the
+        minimum its bitstring falls into, and the counts of the result
+        still sum to the number of shots:
 
         ```python
-        solutions = simulated_annealing(instance, starts, merge=False)
+        refined = solving.simulated_annealing.solve(instance, starts=sampled)
+        ```
+
+        To count how many distinct starts converge to each minimum instead,
+        give each start a count of ``1``:
+
+        ```python
+        starts = sampled.copy().count_once()
+        basins = solving.simulated_annealing.solve(instance, starts=starts)
+        ```
+
+        To inspect where each run spent its iterations, use
+        ``stats="full"`` with starts counted once. ``merge=False`` returns
+        one [`Solution`][] per start, while ``merge=True`` sums the
+        iterations over all the runs:
+
+        ```python
+        starts = sampled.copy().count_once()
+        runs = solving.simulated_annealing.solve(instance, starts=starts, stats="full", merge=False)
         ```
 
     Args:
         instance: The QUBO instance to solve.  Its coefficient matrix is
             symmetrised internally as ``(Q + Qᵀ) / 2``.
-        starts: Either a batch of initial binary solutions, an array of
-            shape ``(k, n)`` with values in ``{0, 1}`` (one independent run
-            is performed per row), or an ``int`` giving the number of
-            uniformly random starts to generate.
+        starts: Either a [`Solution`][] whose bitstrings are the starting
+            points, one independent run per row, or an ``int`` giving the
+            number of uniformly random starts to generate with `rng`. A start
+            with count ``c`` stands for ``c`` runs: a single run is
+            performed and its counts are multiplied by ``c``, as if all
+            ``c`` runs ended the same way. Its costs are ignored.
         merge: When ``True`` (default), merge the per-start results into a
             single [`Solution`][]. When ``False``, return the unmerged list of one
             [`Solution`][] per starting point (same order as `starts`).
@@ -193,23 +271,21 @@ def solve(  # noqa: PLR0913
             With ``vectorized=True`` this is a single budget for the whole
             batch of starts, which all stop at the same iteration; with
             ``vectorized=False`` each start gets its own budget.
-        rng: NumPy random number generator used for bit selection and
+        rng: NumPy random number generator drawing the random starts when
+            `starts` is an ``int``, and used for bit selection and
             acceptance sampling.  When ``None`` (default), a new generator is
             created; pass an explicit generator for reproducibility across
             calls.  Note that `vectorized` changes the order in which draws
             are consumed, so a given seed produces the same result only for a
             fixed value of `vectorized`.
-        stats: When ``"per_run"`` (default), each run's retained bitstrings
-            are counted as ``1`` instead of how many iterations were spent
-            at each one, before any merging. This is mainly meant for
-            ``top_k=1`` together with ``merge=True``, where the merged count
-            directly reflects how many of the runs converged on each
-            bitstring. With ``merge=True`` and ``top_k > 1``, or whenever a
-            bitstring is retained by more than one run, [`deduplicate`][Solution.deduplicate] sums
-            those per-run ``1``s, so counts on the merged result are
-            generally neither ``1`` nor uniform. When ``"full"``, counts
-            instead reflect how many iterations were spent at each
-            bitstring.
+        stats: What the counts of each run measure, before they are
+            multiplied by the count ``c`` of its start. When ``"per_run"``
+            (default), each retained bitstring counts once, so merged
+            counts tell how many runs retained each bitstring. When
+            ``"full"``, they count the iterations spent at each bitstring,
+            so weighted starts give iterations times ``c``, which can be
+            surprising: count the starts once instead (see the examples,
+            [`count_once`][Solution.count_once] works in-place).
         vectorized: When ``True`` (default), step every start forward together
             so each iteration costs a handful of batched array operations
             regardless of how many starts there are -- markedly faster for
@@ -223,64 +299,51 @@ def solve(  # noqa: PLR0913
             results.  When ``merge=False``, one [`Solution`][] per starting
             point (same order as `starts`).  Either way, each [`Solution`][]
             contains up to `top_k` unique bitstrings sorted by ascending energy,
-            with their costs, counts (see `stats`), and probabilities.
+            with their costs and counts (see `stats`).
 
     Raises:
         ValueError: If ``top_k < 1``.
-        ValueError: If ``initial_temp <= 0``.
-        ValueError: If ``cooling_rate`` is ``None`` and ``final_temp <= 0``.
+        ValueError: If ``max_iter < 0``.
+        ValueError: If `initial_temp` is not ``> 0`` (including NaN).
+        ValueError: If ``cooling_rate`` is ``None`` and `final_temp` is not
+            ``> 0`` (including NaN), or ``final_temp > initial_temp``.
         ValueError: If ``cooling_rate`` is provided but not in ``(0, 1)``.
-        ValueError: If `starts` bitstrings do not have length `instance.size`.
+        ValueError: If `stats` is not ``"per_run"`` or ``"full"``.
+        TypeError: If `starts` has any other type.
+        ValueError: If `starts` is a negative ``int``.
+        ValueError: If `starts` bitstrings are not a 2-D ``int8`` array of 0s
+            and 1s of length `instance.size`.
+        ValueError: If `starts` does not have one non-negative integer count per start.
     """
-    if top_k <= 0:
-        msg = "top_k must be >= 1."
-        raise ValueError(msg)
-    if rng is None:
-        rng = numpy_rng()
-    if stats == "per_run" and top_k > 1:
-        logger.info(
-            "stats='per_run' with top_k=%s: per-run counts are set to 1, but merging "
-            "sums them across runs, so merged counts are not simply 1 per run.",
-            top_k,
-        )
-
-    n = instance.size
-
-    alpha = _cooling_rate(
+    config = _Config(
+        top_k=top_k,
         max_iter=max_iter,
         initial_temp=initial_temp,
         final_temp=final_temp,
         cooling_rate=cooling_rate,
-    )
-
-    if isinstance(starts, int):
-        starts = bitstrings.rand(starts, n, rng=rng)
-
-    if starts.shape[0] == 0:
-        return Solution() if merge else []
-
-    if starts.shape[1] != n:
-        msg = f"starts has bitstrings of length {starts.shape[1]}, but instance.size is {n}."
-        raise ValueError(msg)
-
-    if instance.size == 0:
-        count = starts.shape[0]
-        return (
-            Solution.zeros(0, count=count) if merge else [Solution.zeros(0) for _ in range(count)]
-        )
-
-    runner = _run_vectorized if vectorized else _run_sequential
-    solutions = runner(
-        instance,
-        starts,
-        top_k=top_k,
-        max_iter=max_iter,
-        initial_temp=initial_temp,
-        alpha=alpha,
         time_limit=time_limit,
-        rng=rng,
         stats=stats,
     )
+    if rng is None:
+        rng = numpy_rng()
+
+    if isinstance(starts, int | np.integer):
+        starts = Solution.random(instance.size, int(starts), rng=rng)
+    else:
+        starts = check_starts(instance, starts)
+    if not starts:
+        return starts.copy() if merge else []
+
+    if instance.size == 0:
+        if merge:
+            return Solution.zeros(0, count=int(starts.counts.sum()))
+        return [Solution.zeros(0, count=int(count)) for count in starts.counts]
+
+    runner = _run_vectorized if vectorized else _run_sequential
+    solutions = runner(instance, starts.bitstrings, config=config, rng=rng)
+
+    for run_solution, count in zip(solutions, starts.counts, strict=True):
+        run_solution.counts = run_solution.counts * count
 
     if merge:
         return Solution.concat(solutions).deduplicate()
@@ -288,17 +351,12 @@ def solve(  # noqa: PLR0913
     return solutions
 
 
-def _run_sequential(  # noqa: PLR0913
+def _run_sequential(
     instance: Instance,
     starts: NDArray[np.int8],
     *,
-    top_k: int,
-    max_iter: int,
-    initial_temp: float,
-    alpha: float,
-    time_limit: float,
+    config: _Config,
     rng: np.random.Generator,
-    stats: Literal["per_run", "full"],
 ) -> list[Solution]:
     """Anneal each start in turn, one scalar bit-flip proposal at a time.
 
@@ -314,17 +372,13 @@ def _run_sequential(  # noqa: PLR0913
         instance: The QUBO instance to solve; its coefficient matrix must
             already be symmetric.
         starts: Batch of initial bitstrings of shape ``(k, n)``.
-        top_k: Maximum number of unique best solutions to keep per run.
-        max_iter: Number of bit-flip proposals per run.
-        initial_temp: Starting temperature.
-        alpha: Geometric cooling factor applied at each step.
-        time_limit: Wall-clock budget in seconds, per run.
+        config: The annealing parameters. `time_limit` is a wall-clock
+            budget in seconds, per run.
         rng: Generator used for bit selection and acceptance sampling.
-        stats: See [`solve`][].
 
     Returns:
         One [`Solution`][] per row of `starts`, in the same order, each
-            sorted by ascending cost with probabilities computed.
+            sorted by ascending cost.
     """
     Q = instance.matrix
     n = Q.shape[0]
@@ -336,15 +390,15 @@ def _run_sequential(  # noqa: PLR0913
         Qx = Q @ bits.astype(Q.dtype)
         energy = float(bits.astype(Q.dtype).dot(Qx))
 
-        temperature: float = initial_temp
+        temperature: float = config.initial_temp
 
         visited_solutions: dict[bytes, _Data] = {}
         visited_solutions[_to_key(bits)] = _Data(energy, 1)
 
-        deadline = time.perf_counter() + time_limit
+        deadline = time.perf_counter() + config.time_limit
         visits = 1
 
-        for _ in range(max_iter):
+        for _ in range(config.max_iter):
             if time.perf_counter() >= deadline:
                 break
 
@@ -381,17 +435,17 @@ def _run_sequential(  # noqa: PLR0913
             # of top_k. The "+100" gives it room to grow before paying for a
             # shrink; "2 *" just keeps that room proportional once top_k is
             # itself large (e.g. top_k=1000).
-            limit = max(2 * top_k, top_k + 100)
+            limit = max(2 * config.top_k, config.top_k + 100)
             if len(visited_solutions) >= limit:
-                _shrink(visited_solutions, top_k=top_k)
+                _shrink(visited_solutions, top_k=config.top_k)
 
-            temperature *= alpha
+            temperature *= config.alpha
             temperature = max(temperature, 1e-12)
 
-        _shrink(visited_solutions, top_k=top_k)
+        _shrink(visited_solutions, top_k=config.top_k)
 
         counts = np.asarray([s.count for s in visited_solutions.values()], dtype=np.int64)
-        if stats == "per_run":
+        if config.stats == "per_run":
             counts[:] = 1
 
         unique_bits = np.stack([_from_key(key) for key in visited_solutions])
@@ -409,17 +463,12 @@ def _run_sequential(  # noqa: PLR0913
     return solutions
 
 
-def _run_vectorized(  # noqa: PLR0913
+def _run_vectorized(
     instance: Instance,
     starts: NDArray[np.int8],
     *,
-    top_k: int,
-    max_iter: int,
-    initial_temp: float,
-    alpha: float,
-    time_limit: float,
+    config: _Config,
     rng: np.random.Generator,
-    stats: Literal["per_run", "full"],
 ) -> list[Solution]:
     """Anneal every start simultaneously, one batched bit-flip proposal per step.
 
@@ -441,17 +490,13 @@ def _run_vectorized(  # noqa: PLR0913
     Args:
         instance: See [`_run_sequential`][].
         starts: See [`_run_sequential`][].
-        top_k: See [`_run_sequential`][].
-        max_iter: See [`_run_sequential`][].
-        initial_temp: See [`_run_sequential`][].
-        alpha: See [`_run_sequential`][].
-        time_limit: Wall-clock budget in seconds, for the whole batch.
+        config: The annealing parameters. `time_limit` is a wall-clock
+            budget in seconds, for the whole batch.
         rng: See [`_run_sequential`][].
-        stats: See [`solve`][].
 
     Returns:
         One [`Solution`][] per row of `starts`, in the same order, each
-            sorted by ascending cost with probabilities computed.
+            sorted by ascending cost.
     """
     Q = instance.matrix
     n = Q.shape[0]
@@ -466,17 +511,17 @@ def _run_vectorized(  # noqa: PLR0913
     # Preallocated for the worst case (every iteration runs) and sliced down to
     # however many actually did; each iteration writes the post-move state of
     # every run at index `visits`, with index 0 holding the starting state.
-    visited_bits = np.empty((max_iter + 1, n_runs, n), dtype=np.int8)
-    visited_energy = np.empty((max_iter + 1, n_runs), dtype=energy.dtype)
+    visited_bits = np.empty((config.max_iter + 1, n_runs, n), dtype=np.int8)
+    visited_energy = np.empty((config.max_iter + 1, n_runs), dtype=energy.dtype)
     visited_bits[0] = X.astype(np.int8)
     visited_energy[0] = energy
 
-    temperature: float = initial_temp
+    temperature: float = config.initial_temp
     rows = np.arange(n_runs)
-    deadline = time.perf_counter() + time_limit
+    deadline = time.perf_counter() + config.time_limit
     visits = 1
 
-    for _ in range(max_iter):
+    for _ in range(config.max_iter):
         if time.perf_counter() >= deadline:
             break
 
@@ -512,7 +557,7 @@ def _run_vectorized(  # noqa: PLR0913
         visited_energy[visits] = energy
         visits += 1
 
-        temperature *= alpha
+        temperature *= config.alpha
         temperature = max(temperature, 1e-12)
 
     # (visits, n_runs, n) and (visits, n_runs): one entry per recorded state.
@@ -524,25 +569,23 @@ def _run_vectorized(  # noqa: PLR0913
         # Every recorded state starts as its own candidate counting a single
         # visit; `deduplicate` then collapses repeats of the same bitstring,
         # summing those visits into its count and keeping its energy. Since it
-        # leaves the result sorted by ascending cost, `truncate` reduces it to
+        # leaves the result sorted by ascending cost, slicing reduces it to
         # the top_k lowest-energy ones. This loop runs once per run rather than
         # once per iteration, so it stays off the hot path.
         solution = Solution(
             bitstrings=np.asarray(visited_bits[:, r, :], dtype=np.int8),
             costs=visited_energy[:, r],
             counts=np.ones(visits, dtype=np.int64),
-            probabilities=np.full(visits, 1.0 / visits),
         )
         # `costs` was accumulated incrementally, drifting from the true x^T Q x
         # by up to _REFRESH_EVERY steps of rounding error. `deduplicate` picks
         # the row to keep per bitstring based on that drifted cost, so skip its
         # own recompute (`update=False`) and instead recompute exactly via
-        # `update` right after, before `truncate` selects on it.
-        solution.deduplicate(update=False).update(instance).truncate(top_k)
+        # `update` right after, before slicing selects on it.
+        solution = solution.deduplicate(update=False).update(instance)[: config.top_k]
 
-        if stats == "per_run":
-            solution.counts = np.ones_like(solution.counts)
-            solution._compute_probabilities()
+        if config.stats == "per_run":
+            solution.count_once()
 
         solutions.append(solution)
 

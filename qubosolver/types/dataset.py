@@ -25,6 +25,7 @@ from .solution import Solution
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
+    from typing import Self
 
     from numpy.typing import NDArray
 
@@ -92,7 +93,7 @@ class Dataset:
         instance = Instance(self.matrices[idx])
         if self.solutions:
             return instance, self.solutions[idx]
-        return instance, Solution()
+        return instance, Solution.empty(instance.size)
 
     def __iter__(self) -> Iterator[tuple[Instance, Solution]]:
         """Iterate over all ``(matrix, solution)`` pairs in order.
@@ -106,18 +107,18 @@ class Dataset:
     @classmethod
     def from_random(  # noqa: PLR0913, PLR0915
         cls,
-        n_matrices: int,
-        matrix_dim: int,
+        num_instances: int,
+        num_variables: int,
         *,
         densities: Sequence[float] = (0.5,),
         coefficient_bounds: tuple[float, float] = (-10.0, 10.0),
         rng: np.random.Generator | None = None,
         negative_offdiag_rate: float = 0.0,
-    ) -> Dataset:
+    ) -> Self:
         """Generates a Dataset of random, symmetric QUBO coefficient matrices.
 
-        For each requested density, `n_matrices` symmetric matrices of shape
-        ``(matrix_dim, matrix_dim)`` are generated with (approximately) that
+        For each requested density, `num_instances` symmetric matrices of shape
+        ``(num_variables, num_variables)`` are generated with (approximately) that
         fraction of non-zero entries. Off-diagonal coefficients are positive
         (unless flipped negative by `negative_offdiag_rate`), each matrix is
         guaranteed at least one negative diagonal element and at least one
@@ -125,8 +126,8 @@ class Dataset:
         instances are non-trivial to solve.
 
         Args:
-            n_matrices: Number of QUBO matrices to generate for each density.
-            matrix_dim: The dimension of each QUBO matrix.
+            num_instances: Number of QUBO matrices to generate for each density.
+            num_variables: Number of variables of each instance.
             densities: List of densities (ratio of non-zero elements).
             coefficient_bounds: Range (min, max) of
                 random values for the coefficients.
@@ -137,25 +138,25 @@ class Dataset:
                 A value of 0 means that no off-diagonal coefficient is negative.
 
         Returns:
-            A dataset containing ``n_matrices * len(densities)`` generated
+            A dataset containing ``num_instances * len(densities)`` generated
                 coefficient matrices, with no associated solutions.
         """
         # Step 1: Initialize a reproducible random generator.
         rng = rng or numpy_rng()
 
         # Step 2: Create an array for the coefficients.
-        total_instances = n_matrices * len(densities)
-        coefficients = np.zeros((total_instances, matrix_dim, matrix_dim))
+        total_instances = num_instances * len(densities)
+        coefficients = np.zeros((total_instances, num_variables, num_variables))
 
         # Step 3: Generate matrices for each density.
         for k, d in enumerate(densities):
-            target = int(d * matrix_dim * matrix_dim)
-            for idx in range(n_matrices):
+            target = int(d * num_variables * num_variables)
+            for idx in range(num_instances):
                 # generate mask
-                mask = _generate_symmetric_mask(matrix_dim, target, rng)
+                mask = _generate_symmetric_mask(num_variables, target, rng)
 
                 # random sampling and apply mask
-                random_vals = rng.uniform(*coefficient_bounds, size=(matrix_dim, matrix_dim))
+                random_vals = rng.uniform(*coefficient_bounds, size=(num_variables, num_variables))
                 random_vals = random_vals * mask
 
                 original_diag = random_vals.diagonal().copy()
@@ -163,7 +164,7 @@ class Dataset:
                 coeff = coeff + coeff.T
                 np.fill_diagonal(coeff, original_diag)
 
-                off_diag = ~np.eye(matrix_dim, dtype=bool)
+                off_diag = ~np.eye(num_variables, dtype=bool)
                 coeff[off_diag] = np.abs(coeff[off_diag])
                 if negative_offdiag_rate > 0.0:
                     # make non-diagonal negative elements
@@ -183,14 +184,14 @@ class Dataset:
                         coeff[j_idx, i_idx] = neg_vals
                     else:
                         # Edge case to force creating one a negative element
-                        i, j = 0, 1 if matrix_dim > 1 else (0, 0)
+                        i, j = 0, 1 if num_variables > 1 else (0, 0)
                         coeff[i, j] = -rng.random() * abs(coefficient_bounds[0])
                         coeff[j, i] = coeff[i, j]
                 if not (coeff.diagonal() < 0).any():
                     diag_vals = coeff.diagonal()
                     non_neg = np.flatnonzero(diag_vals >= 0)
                     diag_idx = (
-                        int(non_neg[0]) if non_neg.size > 0 else int(rng.integers(0, matrix_dim))
+                        int(non_neg[0]) if non_neg.size > 0 else int(rng.integers(0, num_variables))
                     )
                     if coefficient_bounds[0] < 0:
                         neg_val = coefficient_bounds[0]
@@ -211,13 +212,13 @@ class Dataset:
                     if filtered:
                         i_ch, j_ch = filtered[int(rng.integers(0, len(filtered)))]
                     else:
-                        i_ch = j_ch = int(rng.integers(0, matrix_dim))
+                        i_ch = j_ch = int(rng.integers(0, num_variables))
                     coeff[i_ch, j_ch] = coefficient_bounds[1]
                     if i_ch != j_ch:
                         coeff[j_ch, i_ch] = coefficient_bounds[1]
 
-                # Density k fills slots [k * n_matrices, (k + 1) * n_matrices).
-                coefficients[k * n_matrices + idx] = coeff
+                # Density k fills slots [k * num_instances, (k + 1) * num_instances).
+                coefficients[k * num_instances + idx] = coeff
 
         # Step 4: Return the dataset.
         return cls(matrices=coefficients, copy=False)
@@ -245,8 +246,8 @@ class Dataset:
             for s in self.solutions:
                 s.save(f)
 
-    @staticmethod
-    def load(file_like: FileLike[bytes]) -> Dataset:
+    @classmethod
+    def load(cls, file_like: FileLike[bytes]) -> Self:
         """Load a dataset previously saved with [`save`][].
 
         Args:
@@ -274,7 +275,7 @@ class Dataset:
             n = io_utils.load(f, ">I")
             solutions = [Solution.load(f) for _ in range(n)]
 
-        return Dataset(matrices, solutions, copy=False)
+        return cls(matrices, solutions, copy=False)
 
 
 def _generate_symmetric_mask(size: int, target: int, rng: np.random.Generator) -> NDArray[np.bool_]:

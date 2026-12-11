@@ -158,7 +158,7 @@ class Instance(qubosolver.Instance):
         super().__init__(
             parent_instance.matrix.copy(),
         )
-        self._parent_instance = copy.deepcopy(parent_instance)
+        self._parent_instance = parent_instance.copy()
         self._fixed_history: list[dict[int, int]] = []
 
     @property
@@ -289,18 +289,18 @@ def _reduce_qubo(
 
 def apply(
     instance: qubosolver.Instance,
-    fixation_rules: Sequence[Rule] = (hansen_fixing,),
     *,
+    rules: Sequence[Rule] = (hansen_fixing,),
     inplace: bool = False,
 ) -> Instance:
     """Apply each fixation rule once and reduce the QUBO matrix accordingly.
 
-    Each rule in `fixation_rules` is called in order; variables it identifies
+    Each rule in `rules` is called in order; variables it identifies
     are immediately fixed and the matrix is reduced before the next rule runs.
 
     Args:
         instance: The QUBO instance to reduce.
-        fixation_rules: Ordered sequence of [`Rule`][] callables.
+        rules: Ordered sequence of [`Rule`][] callables.
         inplace: If ``False`` (default), wraps `instance` in a new
             variable-fixing [`Instance`][] before modifying it.
 
@@ -315,7 +315,7 @@ def apply(
 
     instance = instance.variable_fixing
 
-    for rule in fixation_rules:
+    for rule in rules:
         fixed = rule(instance)
         _reduce_qubo(instance, fixed, inplace=True)
 
@@ -327,8 +327,8 @@ def apply(
 
 def apply_recursively(
     instance: qubosolver.Instance,
-    fixation_rules: Sequence[Rule] = (hansen_fixing,),
     *,
+    rules: Sequence[Rule] = (hansen_fixing,),
     inplace: bool = False,
 ) -> Instance:
     """Apply fixation rules repeatedly until no further variables can be fixed.
@@ -338,7 +338,7 @@ def apply_recursively(
 
     Args:
         instance: The QUBO instance to reduce.
-        fixation_rules: Ordered sequence of [`Rule`][] callables.
+        rules: Ordered sequence of [`Rule`][] callables.
         inplace: If ``False`` (default), wraps `instance` in a new
             variable-fixing [`Instance`][] before modifying it.
 
@@ -355,7 +355,7 @@ def apply_recursively(
 
     while True:
         prev_n_fixations = len(instance._fixed_history)
-        apply(instance, fixation_rules, inplace=True)
+        apply(instance, rules=rules, inplace=True)
         n_fixations = len(instance._fixed_history)
         assert n_fixations >= prev_n_fixations  # nosec B101
         if n_fixations == prev_n_fixations:
@@ -381,17 +381,17 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
     Returns:
         A new solution with full-length
             bitstrings and costs evaluated against the original QUBO matrix.
-            Counts and probabilities are carried over from `reduced_solution`.
+            Counts are carried over from `reduced_solution`.
     """
     if not reduced_solution:
-        return Solution()
+        return Solution.empty(reduced_instance._parent_instance.size)
 
     fixed = reduced_instance.fixed_variables
     parent_size = reduced_instance._parent_instance.size
     assert len(fixed) + reduced_solution.num_variables == parent_size  # nosec B101
 
     if not fixed:
-        return copy.deepcopy(reduced_solution)
+        return reduced_solution.copy()
 
     full = np.zeros((len(reduced_solution), parent_size), dtype=np.int8)
     full[:, list(fixed)] = np.asarray([list(fixed.values())], dtype=np.int8)
@@ -399,8 +399,7 @@ def lift(reduced_solution: Solution, reduced_instance: Instance) -> Solution:
 
     return Solution(
         bitstrings=full,
-        counts=reduced_solution.counts,
-        probabilities=reduced_solution.probabilities,
+        counts=reduced_solution.counts.copy(),
     )._compute_costs(reduced_instance._parent_instance.matrix)
 
 

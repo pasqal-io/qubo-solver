@@ -86,6 +86,10 @@ class Instance:
         """Number of binary variables in the QUBO problem (same as [`size`][])."""
         return self.size
 
+    def copy(self) -> Self:
+        """Return a deep copy of this instance."""
+        return copy.deepcopy(self)
+
     @property
     def matrix(self) -> NDArray[np.float64]:
         """The QUBO symmetric matrix.
@@ -196,7 +200,7 @@ class Instance:
             solution = zeroed.lift(zeroed_solution)
             ```
         """
-        return copy.deepcopy(solution)
+        return solution.copy()
 
     def subinstance(self, variables: Sequence[int]) -> Instance:
         """Exact sub-instance on a subset of the variables.

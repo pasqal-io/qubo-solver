@@ -37,7 +37,6 @@ def test_dataset_copies_input_solutions() -> None:
         bitstrings=np.zeros((1, 3), dtype=np.int8),
         costs=np.zeros(1),
         counts=np.zeros(1, dtype=np.int64),
-        probabilities=np.zeros(1),
     )
     dataset = Dataset(matrices, [solution])
 
@@ -55,7 +54,6 @@ def test_dataset_copy_false_aliases_input() -> None:
         bitstrings=np.zeros((1, 3), dtype=np.int8),
         costs=np.zeros(1),
         counts=np.zeros(1, dtype=np.int64),
-        probabilities=np.zeros(1),
     )
     dataset = Dataset(matrices, [solution], copy=False)
 
@@ -77,8 +75,8 @@ def test_dataset_generation(negative_offdiag_rate: float, tmp_path: Path) -> Non
     seed = 42
 
     dataset = Dataset.from_random(
-        n_matrices=num_instances,
-        matrix_dim=size,
+        num_instances=num_instances,
+        num_variables=size,
         densities=[density],
         coefficient_bounds=coefficient_bounds,
         rng=numpy_rng(seed),
@@ -119,13 +117,11 @@ def test_save_load_to_a_path_preserves_nested_solutions(tmp_path: Path) -> None:
                 bitstrings=np.asarray([[1, 0]], dtype=np.int8),
                 costs=np.asarray([1.0]),
                 counts=np.asarray([2], dtype=np.int64),
-                probabilities=np.asarray([1.0]),
             ),
             Solution(
                 bitstrings=np.asarray([[0, 1]], dtype=np.int8),
                 costs=np.asarray([2.0]),
                 counts=np.asarray([5], dtype=np.int64),
-                probabilities=np.asarray([1.0]),
             ),
         ],
     )
@@ -207,7 +203,7 @@ def test_from_random_extreme_densities(density: float) -> None:
 
 
 def test_from_random_keeps_each_density_in_its_own_slots() -> None:
-    # Matrices are laid out density by density: n_matrices slots per density, in order.
+    # Matrices are laid out density by density: num_instances slots per density, in order.
     dataset = Dataset.from_random(2, 6, densities=(0.2, 1.0), rng=numpy_rng(3449876512))
     densities = [_calculate_density(instance.matrix) for instance, _ in dataset]
     check.equal(len(densities), 4)

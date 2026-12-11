@@ -5,12 +5,10 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
-
 import numpy as np
 import pytest_check as check
 
-from qubosolver import Instance, Solution, bitstring, transforms
+from qubosolver import Instance, Solution, transforms
 
 
 def test_apply_full_and_post_process_fixation() -> None:
@@ -37,7 +35,6 @@ def test_apply_full_and_post_process_fixation() -> None:
         np.zeros((1, 0), dtype=np.int8),
         np.asarray([0.0]),
         np.asarray([1], dtype=np.int64),
-        np.asarray([1.0]),
     )
 
     solution = transforms.variable_fixing.lift(reduced_solution, reduced_instance)
@@ -72,7 +69,7 @@ def test_reduce_qubo() -> None:
         [[-98, 2, 13, 1], [2, -12, 20, 15], [13, 20, -34, 7], [1, 15, 7, -57]], dtype=np.float64
     )
     qubo = Instance(Q)
-    reduced_qubo = deepcopy(qubo)
+    reduced_qubo = qubo.copy()
 
     reduced_qubo = transforms.variable_fixing._reduce_qubo(qubo, {0: 1, 3: 1})
 
@@ -90,7 +87,7 @@ def test_apply_rule() -> None:
     )
     qubo = Instance(Q)
     reduced_qubo = transforms.variable_fixing.apply(
-        qubo, [transforms.variable_fixing.hansen_fixing]
+        qubo, rules=[transforms.variable_fixing.hansen_fixing]
     )
 
     expected_coefficients = np.asarray([[22, 20], [20, 6]], dtype=np.float64)
@@ -124,6 +121,5 @@ def test_reduce_qubo_2() -> None:
     solution = transforms.variable_fixing.lift(reduced_solution, reduced_qubo)
     check.equal(solution.bitstrings.shape, (1, 5))
 
-    bitstring_ = bitstring.to_string(solution.bitstrings[0])
-    check.equal(bitstring_, "00111")
+    check.equal(solution[0].string, "00111")
     check.almost_equal(solution.costs[0], -27.288260)

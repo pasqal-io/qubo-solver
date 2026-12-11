@@ -20,6 +20,7 @@ from qubosolver import (
     Solution,
     drive_shaping,
     embedding,
+    numpy_rng,
     solving,
     transforms,
 )
@@ -68,7 +69,7 @@ def simple_qubo() -> tuple[Instance, list[Candidate]]:
         list(itertools.product([0, 1], repeat=n_qubits)), dtype=np.int8
     )
     solutions.counts = np.full(solutions.bitstrings.shape[0], 1, dtype=np.int64)
-    solutions._compute_costs(Q)._sort_by_cost()._compute_probabilities()
+    solutions._compute_costs(Q)._sort_by_cost()
 
     # Get all bitstrings with minimum cost
     expected_optimal_solutions = gather_optimal_solutions(solutions)
@@ -111,7 +112,8 @@ def check_solution(
     for s in optimal_solutions:
         check.is_in(s.string, expected_optimal_bitstrings)
 
-    cumulated_probability = sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(solutions.costs, min_cost)
+    cumulated_probability = float(solutions.probabilities[optimal].sum())
     check.greater(cumulated_probability, expected_optimal_probability)
 
 
@@ -169,7 +171,8 @@ def test_quantum_solve(
             backend=emulator,
             device=device,
             dmm=False,
-            config=solving.drive_bayesian_search.Config(n_evaluations=11, seed=seed),
+            config=solving.drive_bayesian_search.Config(num_evaluations=11),
+            rng=numpy_rng(seed),
         )
     else:  # no cov
         msg = f"Invalid drive shaping method: {drive_shaping_method}"
@@ -226,19 +229,15 @@ def test_classical_solve(
     if solving_method == "cplex":
         solution = solving.cplex.solve(effective_qubo)
     elif solving_method == "tabu":
-        solution = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=3)
-        solution = solving.tabu_search.solve(effective_qubo, starts=solution.bitstrings)
+        starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=3)
+        solution = solving.tabu_search.solve(effective_qubo, starts=starts)
     elif solving_method == "sa":
-        solution = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=1)
-        solution = solving.simulated_annealing.solve(
-            effective_qubo, starts=solution[0].bitstring[np.newaxis], top_k=1
-        )
+        starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=1)
+        solution = solving.simulated_annealing.solve(effective_qubo, starts=starts, top_k=1)
     elif solving_method == "sa+tabu":
-        solution = solving.random_sampling.solve(effective_qubo, rng=rng, max_bitstrings=1)
-        solution = solving.simulated_annealing.solve(
-            effective_qubo, starts=solution[0].bitstring[np.newaxis], top_k=1
-        )
-        solution = solving.tabu_search.solve(effective_qubo, starts=solution.bitstrings)
+        starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=1)
+        annealed = solving.simulated_annealing.solve(effective_qubo, starts=starts, top_k=1)
+        solution = solving.tabu_search.solve(effective_qubo, starts=annealed)
     elif solving_method == "random":
         solution = solving.random_sampling.solve(effective_qubo, rng=rng)
     else:  # no cov

@@ -104,7 +104,7 @@ def _post_remote_job(
         instance = instance._parent_instance
     solution = solving.iterative_bitflip_local_search.solve(instance, starts=solution)
 
-    solution._compute_costs(instance.matrix)._sort_by_cost()._compute_probabilities()
+    solution._compute_costs(instance.matrix)._sort_by_cost()
 
     return solution
 
@@ -190,11 +190,11 @@ def test_quantum_remote_job(
     expected_solutions = ["00111", "01011"]
 
     for solution in (local_solution, remote_solution):
-        check.is_true(solution.check_consistency(instance=Instance(Q), throw=True))
+        check.is_true(solution.check_consistency(instance=Instance(Q), raise_on_failure=True))
         N = min(len(solution), 2)
         for i in range(N):
             s = solution[i]
             check.is_in(s.string, expected_solutions)
             check.almost_equal(s.cost, -27.288260)
-        cumulative_probability = sum(solution[i].probability for i in range(N))
+        cumulative_probability = float(solution.probabilities[:N].sum())
         check.greater(cumulative_probability, 0.9)

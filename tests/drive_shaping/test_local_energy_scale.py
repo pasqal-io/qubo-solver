@@ -66,7 +66,7 @@ def test_with_perfect_embedding(
     qubo /= qubo.max()
     instance = Instance(matrix=qubo)
 
-    bf_solutions = solving.brute_force.solve(instance, max_bitstrings=-1)
+    bf_solutions = solving.brute_force.solve(instance, top_k=None)
     expected_optimal_solutions = gather_optimal_solutions(bf_solutions)
     check.is_not(expected_optimal_solutions, [])
 
@@ -105,7 +105,8 @@ def test_with_perfect_embedding(
     for s in sampled_optimal_solutions:
         check.is_in(s.string, expected_bitstrings)
 
-    cumulated_probability = sum(solution.probability for solution in sampled_optimal_solutions)
+    optimal = np.isclose(solution.costs, minimum_sampled_cost)
+    cumulated_probability = float(solution.probabilities[optimal].sum())
     check.greater(cumulated_probability, 0.5)
 
 

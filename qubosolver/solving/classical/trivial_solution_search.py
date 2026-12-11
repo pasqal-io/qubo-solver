@@ -36,5 +36,5 @@ def solve(instance: Instance) -> Solution:
     """
     optimum = _trivial_optimum(instance)
     if optimum is None:
-        return Solution()
-    return Solution(bitstrings=optimum[np.newaxis, :]).update(instance, unit_counts=True)
+        return Solution.empty(instance.size)
+    return Solution(bitstrings=optimum[np.newaxis, :]).count_once().update(instance)

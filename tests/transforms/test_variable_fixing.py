@@ -243,7 +243,7 @@ def test_hansen_fixing_of_a_lower_tie_needs_a_symmetrized_instance(
     fixed = hansen_fixing(instance, strategy=strategy)
 
     check.not_equal(fixed.get(0), 0)
-    reduced = transforms.variable_fixing.apply(instance, (lambda _: fixed,))
+    reduced = transforms.variable_fixing.apply(instance, rules=(lambda _: fixed,))
     reduced_solution = solving.brute_force.solve(reduced)
     solution = reduced.lift(reduced_solution)
     bf_solution = solving.brute_force.solve(instance)
@@ -267,7 +267,7 @@ def test_hansen_fixing_of_a_positive_lower_bound_needs_a_symmetrized_instance(
     fixed = hansen_fixing(instance, strategy=strategy)
 
     check.not_equal(fixed.get(0), 0)
-    reduced = transforms.variable_fixing.apply(instance, (lambda _: fixed,))
+    reduced = transforms.variable_fixing.apply(instance, rules=(lambda _: fixed,))
     reduced_solution = solving.brute_force.solve(reduced)
     solution = reduced.lift(reduced_solution)
     bf_solution = solving.brute_force.solve(instance)
@@ -437,7 +437,7 @@ def test_apply_recursively_aggressive_solves_a_chain_of_ties() -> None:
     instance = Instance(np.asarray([[0.0, 0.0, 3.0], [0.0, 0.0, -2.0], [3.0, -2.0, 1.0]]))
 
     rule = functools.partial(hansen_fixing, strategy="aggressive")
-    reduced = transforms.variable_fixing.apply_recursively(instance, (rule,))
+    reduced = transforms.variable_fixing.apply_recursively(instance, rules=(rule,))
 
     check.equal(reduced.size, 0)
     check.equal(hansen_fixing(instance), {})
@@ -453,7 +453,7 @@ def test_apply_recursively_aggressive_keeps_an_optimum(seed: int) -> None:
         Q = scale * rng.integers(-2, 3, (size, size)).astype(np.float64)
         instance = Instance(Q, symmetrize=True)
 
-        reduced = transforms.variable_fixing.apply_recursively(instance, (rule,))
+        reduced = transforms.variable_fixing.apply_recursively(instance, rules=(rule,))
         reduced_solution = solving.brute_force.solve(reduced)
         solution = reduced.lift(reduced_solution)
         bf_solution = solving.brute_force.solve(instance)
@@ -526,7 +526,7 @@ def test_reduce_qubo_preserves_costs_up_to_a_constant(seed: int) -> None:
     reduced = transforms.variable_fixing._reduce_qubo(instance, random_fixation(8, 4, seed))
 
     all_bitstrings = np.asarray(list(itertools.product([0, 1], repeat=reduced.size)), dtype=np.int8)
-    reduced_solution = Solution(bitstrings=all_bitstrings).update(reduced, unit_counts=True)
+    reduced_solution = Solution(bitstrings=all_bitstrings).count_once().update(reduced)
     lifted = transforms.variable_fixing.lift(reduced_solution, reduced)
 
     # The original and reduced costs differ by the same offset for every bitstring.
@@ -608,7 +608,7 @@ def test_apply_recursively_with_a_wrapped_rule_only_fixes_to_zero() -> None:
         transforms.variable_fixing.apply_recursively(fixable_qubo()).fixed_history,
         [{0: 0}, {3: 1, 4: 1}],
     )
-    reduced = transforms.variable_fixing.apply_recursively(fixable_qubo(), (zeros_only,))
+    reduced = transforms.variable_fixing.apply_recursively(fixable_qubo(), rules=(zeros_only,))
     check.equal(reduced.fixed_history, [{0: 0}])
 
 
@@ -651,14 +651,14 @@ def test_lift_when_every_variable_gets_fixed() -> None:
     check.equal(reduced_solution[0].string, "")
     check.equal(reduced_solution[0].cost, 0.0)
     check.equal(reduced_solution[0].count, 1)
-    check.equal(reduced_solution[0].probability, 1.0)
-    check.is_true(reduced_solution.check_consistency(instance=reduced, throw=True))
+    check.equal(reduced_solution.probabilities[0], 1.0)
+    check.is_true(reduced_solution.check_consistency(instance=reduced, raise_on_failure=True))
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
 
     check.equal(len(restored), 1)
     check.equal(len(restored[0].string), instance.size)
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_is_noop_on_already_empty_instance_with_trivial_solution() -> None:
@@ -675,13 +675,13 @@ def test_lift_is_noop_on_already_empty_instance_with_trivial_solution() -> None:
     reduced_solution = solving.trivial_solution_search.solve(reduced)
     check.equal(len(reduced_solution), 1)
     check.equal(reduced_solution[0].string, "")
-    check.is_true(reduced_solution.check_consistency(instance=reduced, throw=True))
+    check.is_true(reduced_solution.check_consistency(instance=reduced, raise_on_failure=True))
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
 
     check.equal(len(restored), 1)
     check.equal(restored[0].string, "")
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_is_noop_on_already_empty_instance_with_empty_solution() -> None:
@@ -698,7 +698,7 @@ def test_lift_is_noop_on_already_empty_instance_with_empty_solution() -> None:
 
     check.equal(len(restored), 0)
     check.is_false(bool(restored))
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
 
 
 def test_lift_of_empty_solution_stays_empty_even_when_variables_were_fixed() -> None:
@@ -729,7 +729,7 @@ def test_lift_reinserts_correctly_with_partial_fixation() -> None:
     reduced_solution = solving.brute_force.solve(reduced)
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
 
-    check.is_true(restored.check_consistency(instance=instance, throw=True))
+    check.is_true(restored.check_consistency(instance=instance, raise_on_failure=True))
     for restored_item in restored:
         check.equal(len(restored_item.string), instance.size)
         check.almost_equal(restored_item.cost, instance.cost(restored_item.bitstring))
@@ -864,7 +864,7 @@ def test_apply_rejects_out_of_range_indices(fixed: dict[int, int]) -> None:
     matrix = instance.matrix.copy()
 
     with pytest.raises(ValueError, match="outside range"):
-        transforms.variable_fixing.apply(instance, (lambda _: fixed,), inplace=True)
+        transforms.variable_fixing.apply(instance, rules=(lambda _: fixed,), inplace=True)
     np.testing.assert_allclose(instance.matrix, matrix, strict=True)
     check.equal(instance.fixed_history, [])
 
@@ -872,7 +872,7 @@ def test_apply_rejects_out_of_range_indices(fixed: dict[int, int]) -> None:
 def test_apply_recursively_rejects_only_out_of_range_indices() -> None:
     # Used to loop forever: each pass appended an empty dict to the history.
     with pytest.raises(ValueError, match="outside range"):
-        transforms.variable_fixing.apply_recursively(fixable_qubo(), (lambda _: {7: 1},))
+        transforms.variable_fixing.apply_recursively(fixable_qubo(), rules=(lambda _: {7: 1},))
 
 
 def test_fixed_history_is_a_copy() -> None:
@@ -897,8 +897,8 @@ def test_fixed_variables_is_the_union_and_a_copy() -> None:
 
 def test_lift_fills_remaining_positions_in_order() -> None:
     reduced = transforms.variable_fixing.apply_recursively(fixable_qubo())
-    reduced_solution = Solution(bitstrings=bitstrings.from_strings(["01", "10"])).update(
-        reduced, unit_counts=True
+    reduced_solution = (
+        Solution(bitstrings=bitstrings.from_strings(["01", "10"])).count_once().update(reduced)
     )
 
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
@@ -915,8 +915,8 @@ def test_apply_candidate_fixation_is_restored_by_lift() -> None:
     check.equal(list(reduced.fixed_history[0]), [0, 2])  # sorted by index
     check.equal(reduced.size, 1)
 
-    reduced_solution = Solution(bitstrings=bitstrings.from_strings(["1"])).update(
-        reduced, unit_counts=True
+    reduced_solution = (
+        Solution(bitstrings=bitstrings.from_strings(["1"])).count_once().update(reduced)
     )
     restored = transforms.variable_fixing.lift(reduced_solution, reduced)
     check.equal(restored[0].string, "011")
@@ -942,3 +942,14 @@ def test_apply_candidate_rejects_out_of_range_variables() -> None:
         transforms.variable_fixing.apply_candidate(
             unfixable_qubo(), Candidate(bitstring.from_string("10")), [0, 3]
         )
+
+
+def test_lift_does_not_share_counts_with_its_input() -> None:
+    instance = Instance(np.asarray([[1.0, 0.0], [0.0, -1.0]]))
+    reduced_instance = transforms.variable_fixing.apply(instance)
+    reduced_solution = solving.brute_force.solve(reduced_instance)
+
+    solution = transforms.variable_fixing.lift(reduced_solution, reduced_instance)
+
+    check.is_true(reduced_instance.fixed_variables)
+    check.is_false(np.shares_memory(solution.counts, reduced_solution.counts))

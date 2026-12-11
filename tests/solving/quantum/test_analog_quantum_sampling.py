@@ -79,7 +79,7 @@ def test_single_atom_register() -> None:
 
     check.equal(solution[0].string, "1")
     check.equal(solution[0].cost, -2.0)
-    check.greater(solution[0].probability, 0.7)
+    check.greater(solution.probabilities[0], 0.7)
 
     print(analysis.to_dataframe([solution]))
 

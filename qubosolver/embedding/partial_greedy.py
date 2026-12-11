@@ -33,7 +33,8 @@ while reduced.size > stop:
     sub_solution = solving.tabu_search.solve(sub)
     variable_fixing.apply_candidate(reduced, sub_solution[0], variables, inplace=True)
     variable_fixing.apply_recursively(reduced, inplace=True)  # Hansen to a fixed point
-solution = variable_fixing.lift(solving.tabu_search.solve(reduced), reduced)
+reduced_solution = solving.tabu_search.solve(reduced)
+solution = variable_fixing.lift(reduced_solution, reduced)
 ```
 """
 

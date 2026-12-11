@@ -234,11 +234,11 @@ def test_metrics_reflect_the_original_matrix_not_the_flipped_one() -> None:
 
 def test_bitflip_lift_restores_original_variables_for_a_batch() -> None:
     instance, _ = bipartisable_negative_qubo()
-    solution = solving.brute_force.solve(instance, max_bitstrings=4)
+    solution = solving.brute_force.solve(instance, top_k=4)
     solution._sort_by_cost()
 
     flipped_instance = transforms.negative_bitflip.apply(instance)
-    flipped_solution = solving.brute_force.solve(flipped_instance, max_bitstrings=4)
+    flipped_solution = solving.brute_force.solve(flipped_instance, top_k=4)
 
     restored = transforms.negative_bitflip.lift(flipped_solution, flipped_instance)
     restored._sort_by_cost()
@@ -298,7 +298,6 @@ def test_load_of_saved_bitflip_instance_can_be_lifted() -> None:
         check.equal(restored.string, expected.string)
         check.equal(restored.count, expected.count)
         check.almost_equal(restored.cost, expected.cost)
-        check.almost_equal(restored.probability, expected.probability)
 
 
 def test_base_instance_load_dispatches_to_negative_bitflip_instance() -> None:
@@ -373,8 +372,8 @@ def test_apply_rejects_unknown_method(has_negative_offdiagonal: bool) -> None:
 
 def test_solve_bitflip_returns_trivial_solution() -> None:
     instance, _ = bipartisable_negative_qubo()
-    # Every off-diagonal coefficient is below `eps`, so no flip is needed.
-    solution = _solve_bitflip(instance, method="local_search", time_limit=1.0, eps=10.0, rng=None)
+    # Every off-diagonal coefficient is below `atol`, so no flip is needed.
+    solution = _solve_bitflip(instance, method="local_search", time_limit=1.0, atol=10.0, rng=None)
     check.equal(solution[0].string, "0000")
 
 
@@ -389,3 +388,14 @@ def test_lift_without_flips_returns_an_equal_copy() -> None:
     check.is_not(restored, solution)
     np.testing.assert_allclose(restored.bitstrings, solution.bitstrings, rtol=0, strict=True)
     np.testing.assert_allclose(restored.costs, solution.costs, strict=True)
+
+
+def test_lift_does_not_share_counts_with_its_input() -> None:
+    instance = Instance(np.asarray([[-1.0, -2.0], [-2.0, -1.0]]))
+    flipped_instance = transforms.negative_bitflip.apply(instance, rng=numpy_rng(511691559))
+    flipped_solution = solving.brute_force.solve(flipped_instance)
+
+    solution = transforms.negative_bitflip.lift(flipped_solution, flipped_instance)
+
+    check.is_true(np.any(flipped_instance.flips != 0))
+    check.is_false(np.shares_memory(solution.counts, flipped_solution.counts))

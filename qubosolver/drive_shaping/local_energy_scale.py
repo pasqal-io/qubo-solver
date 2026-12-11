@@ -67,8 +67,8 @@ def _detunings(
 def build_drive(
     instance: Instance,
     register: qoolqit.Register,
-    *,
     device: qoolqit.Device,
+    *,
     dmm: bool = True,
     kappa: float = 0.1,
 ) -> qoolqit.Drive:

@@ -228,3 +228,39 @@ def test_round_matches_from_string_on_perturbed_bits(seed: int, length: int) -> 
     np.testing.assert_allclose(
         bitstring.round(perturbed), bitstring.from_string(string), rtol=0, strict=True
     )
+
+
+def test_problems_is_empty_for_a_valid_bitstring() -> None:
+    valid = bitstring.from_string("0110")
+    problems = bitstring._problems(valid, num_bits=4)
+    check.equal(problems, [])
+
+
+def test_problems_reports_dtype() -> None:
+    problems = bitstring._problems(np.asarray([0, 1], dtype=np.int64))
+    check.equal(problems, ["bitstring must have dtype int8, got int64."])
+
+
+def test_problems_reports_shape_and_skips_the_length_check() -> None:
+    problems = bitstring._problems(np.zeros((2, 2), dtype=np.int8), num_bits=3)
+    check.equal(problems, ["bitstring must be 1-D, got shape (2, 2)."])
+
+
+def test_problems_reports_length() -> None:
+    two_bits = bitstring.from_string("01")
+    problems = bitstring._problems(two_bits, num_bits=3)
+    check.equal(problems, ["bitstring must have 3 bits, got 2."])
+
+
+def test_problems_reports_non_binary_values() -> None:
+    problems = bitstring._problems(np.asarray([0, 2, 1, -1], dtype=np.int8))
+    expected = (
+        "bitstring must contain only 0 and 1, got 2 invalid value(s) {position: value}: "
+        "{1: 2, 3: -1}."
+    )
+    check.equal(problems, [expected])
+
+
+def test_problems_skips_the_binary_check_when_not_full() -> None:
+    problems = bitstring._problems(np.asarray([2], dtype=np.int8), full=False)
+    check.equal(problems, [])

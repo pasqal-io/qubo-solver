@@ -79,7 +79,7 @@ def test_classical_loop_on_exact_subproblems(qubo: Instance, seed: int) -> None:
 
     check.greater(rounds, 0)
     check.equal(len(reduced.fixed_variables) + reduced.size, instance.size)
-    solution.check_consistency(instance=instance, throw=True)
+    solution.check_consistency(instance=instance, raise_on_failure=True)
 
 
 @pytest.mark.usefixtures("restore_rng_state")
@@ -104,7 +104,7 @@ def test_classical_loop_on_register_derived_subproblems(qubo: Instance, seed: in
     solution = variable_fixing.lift(Solution.zeros(0), reduced)
 
     check.greater(rounds, 0)
-    solution.check_consistency(instance=instance, throw=True)
+    solution.check_consistency(instance=instance, raise_on_failure=True)
 
 
 @pytest.mark.usefixtures("restore_rng_state")
@@ -136,7 +136,7 @@ def test_classical_loop_with_a_zero_diagonal_coefficient() -> None:
 
     check.greater(rounds, 0)
     check.equal(solution[0].string[0], "0")
-    solution.check_consistency(instance=instance, throw=True)
+    solution.check_consistency(instance=instance, raise_on_failure=True)
 
 
 @pytest.mark.usefixtures("restore_rng_state")
@@ -165,4 +165,4 @@ def test_quantum_loop(small_qubo: Instance) -> None:
     solution = variable_fixing.lift(Solution.zeros(0), reduced)
 
     check.greater(rounds, 0)
-    solution.check_consistency(instance=instance, throw=True)
+    solution.check_consistency(instance=instance, raise_on_failure=True)

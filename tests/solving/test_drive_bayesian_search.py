@@ -17,7 +17,7 @@ import qoolqit
 from qoolqit.devices.device import AnalogDevice, AnalogDeviceWithDMM
 from qoolqit.register import Register
 
-from qubosolver import Candidate, Instance, LocalEmulator, Solution, solving
+from qubosolver import Candidate, Instance, LocalEmulator, Solution, embedding, numpy_rng, solving
 from qubosolver.utils import analysis
 from qubosolver.utils._random import manual_seed
 
@@ -36,7 +36,8 @@ def probability_based_ojective(
     optimal_solutions = gather_optimal_solutions(solution)
     check.is_not(optimal_solutions, [])
     min_cost = optimal_solutions[0].cost
-    total_prob = sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(solution.costs, min_cost)
+    total_prob = float(solution.probabilities[optimal].sum())
     # Weight in % of cost
     w = math.copysign(0.5, min_cost)
     weighted_cost = min_cost * (1.0 + w * (1.0 - total_prob))
@@ -77,7 +78,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
 
     instance = Instance(Q)
 
-    bf_solution = solving.brute_force.solve(instance, max_bitstrings=-1)
+    bf_solution = solving.brute_force.solve(instance, top_k=None)
     # Get all bitstrings with minimum cost
     expected_optimal_solutions = gather_optimal_solutions(bf_solution)
     check.is_not(expected_optimal_solutions, [])
@@ -86,10 +87,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
     print(f"All expected optimal bitstrings: {[s.string for s in expected_optimal_solutions]}")
     print(f"Number of expected optimal solutions: {len(expected_optimal_solutions)}\n")
 
-    config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
-        seed=seed,
-    )
+    config = solving.drive_bayesian_search.Config(num_evaluations=11)
     if use_probability_based_objective:
         config.objective_fn = probability_based_ojective
 
@@ -100,10 +98,11 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
         device=AnalogDevice(),
         dmm=False,
         config=config,
+        rng=numpy_rng(seed),
     )
     print(f"{analysis.to_dataframe([qubo_solution])}")
 
-    check.is_true(qubo_solution.check_consistency(instance=instance, throw=True))
+    check.is_true(qubo_solution.check_consistency(instance=instance, raise_on_failure=True))
     optimal_solutions = gather_optimal_solutions(qubo_solution)
     check.is_not(optimal_solutions, [])
 
@@ -115,7 +114,8 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
         check.is_in(solution.string, expected_optimal_bitstrings)
 
     if use_probability_based_objective:
-        total_optimal_probability = sum(s.probability for s in optimal_solutions)
+        optimal = np.isclose(qubo_solution.costs, min_cost)
+        total_optimal_probability = float(qubo_solution.probabilities[optimal].sum())
         check.greater(total_optimal_probability, 0.3)
 
     print(f"\nMinimum cost: {min_cost}")
@@ -150,7 +150,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
 
     instance = Instance(Q)
 
-    bf_solution = solving.brute_force.solve(instance, max_bitstrings=-1)
+    bf_solution = solving.brute_force.solve(instance, top_k=None)
 
     # Get all bitstrings with minimum cost
     expected_optimal_solutions = gather_optimal_solutions(bf_solution)
@@ -160,10 +160,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
     print(f"All expected optimal bitstrings: {[s.bitstring for s in expected_optimal_solutions]}")
     print(f"Number of expected optimal solutions: {len(expected_optimal_solutions)}\n")
 
-    config = solving.drive_bayesian_search.Config(
-        n_evaluations=20,
-        seed=seed,
-    )
+    config = solving.drive_bayesian_search.Config(num_evaluations=20)
     if use_probability_based_objective:
         config.objective_fn = probability_based_ojective
 
@@ -174,10 +171,11 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
         device=AnalogDevice(),
         dmm=False,
         config=config,
+        rng=numpy_rng(seed),
     )
     print(f"{analysis.to_dataframe([qubo_solution])}")
 
-    check.is_true(qubo_solution.check_consistency(instance=instance, throw=True))
+    check.is_true(qubo_solution.check_consistency(instance=instance, raise_on_failure=True))
     optimal_solutions = gather_optimal_solutions(qubo_solution)
     check.is_not(optimal_solutions, [])
 
@@ -189,7 +187,8 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
         check.is_in(solution.string, expected_optimal_bitstrings)
 
     if use_probability_based_objective:
-        total_optimal_probability = sum(s.probability for s in optimal_solutions)
+        optimal = np.isclose(qubo_solution.costs, min_cost)
+        total_optimal_probability = float(qubo_solution.probabilities[optimal].sum())
         check.greater(total_optimal_probability, 0.1)
 
     print(f"\nMinimum cost: {min_cost}")
@@ -221,7 +220,7 @@ def test_errors(raise_exception: bool) -> None:
     mock_error = MagicMock(wraps=error)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
         objective_fn=mock_error,
     )
 
@@ -256,7 +255,7 @@ def test_callback_fn() -> None:
     def callback(info: solving.drive_bayesian_search._CallbackInfo) -> None:
         seen.append(info)
 
-    bs_config = solving.drive_bayesian_search.Config(n_evaluations=11)
+    bs_config = solving.drive_bayesian_search.Config(num_evaluations=11)
     bs_config._callback_fn = callback
 
     solving.drive_bayesian_search.solve(
@@ -285,7 +284,7 @@ def test_failed_simulation() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
     )
 
     with patch("qoolqit.QuantumProgram.compile_to", side_effect=RuntimeError()):
@@ -312,7 +311,7 @@ def test_failed_simulation_2() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
     )
     with patch(
         "qubosolver.solving.drive_bayesian_search._run_simulation",
@@ -342,7 +341,7 @@ def test_failed_skopt() -> None:
     Q = np.asarray(register.interaction_matrix(), dtype=np.float64) - np.eye(3)
 
     config = solving.drive_bayesian_search.Config(
-        n_evaluations=11,
+        num_evaluations=11,
     )
 
     with patch("qubosolver.solving.drive_bayesian_search.gp_minimize", return_value=None):
@@ -394,8 +393,27 @@ def test_dmm_requested_on_device_without_dmm(caplog: pytest.LogCaptureFixture) -
             backend=LocalEmulator(),
             device=AnalogDevice(),
             dmm=True,
-            config=solving.drive_bayesian_search.Config(n_evaluations=11),
+            config=solving.drive_bayesian_search.Config(num_evaluations=11),
         )
 
     check.is_none(drive.dmm)
     check.is_in("does not support a DMM channel", caplog.text)
+
+
+@pytest.mark.usefixtures("restore_rng_state")
+def test_default_rng_follows_the_global_seed() -> None:
+    instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -1.0]]))
+    device = AnalogDeviceWithDMM()
+    register = embedding.blade.embed_for_device(instance, device)
+    config = solving.drive_bayesian_search.Config(num_evaluations=1)
+    fake_gp_minimize = MagicMock(return_value=None)
+
+    with patch("qubosolver.solving.drive_bayesian_search.gp_minimize", fake_gp_minimize):
+        for _ in range(2):
+            manual_seed(1487571576)
+            solving.drive_bayesian_search.solve(
+                instance, register, device, LocalEmulator(), config=config
+            )
+
+    random_states = [call.kwargs["random_state"] for call in fake_gp_minimize.call_args_list]
+    check.equal(random_states[0], random_states[1])

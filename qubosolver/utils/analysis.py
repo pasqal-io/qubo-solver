@@ -48,7 +48,7 @@ def _solution_to_dataframe(solution: Solution, solution_label: str) -> pd.DataFr
         A `DataFrame` containing the solution's bitstrings, costs,
             counts, and probabilities.
     """
-    solution.check_consistency(instance=None, throw=True)
+    solution.check_consistency(instance=None, raise_on_failure=True)
 
     # Convert each row of the bitstrings array into a string (e.g., "010101").
     bitstring_list = bitstrings.to_strings(solution.bitstrings)

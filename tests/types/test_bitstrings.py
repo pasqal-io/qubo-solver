@@ -114,20 +114,20 @@ def test_to_strings_as_tensor_converts_correctly() -> None:
 
 
 def test_rand_creates_int8_matrix_of_requested_shape() -> None:
-    count, n_bits = 6, 20
-    result = bitstrings.rand(count, n_bits, rng=numpy_rng(0))
+    count, length = 6, 20
+    result = bitstrings.rand(length, count, rng=numpy_rng(0))
     check.equal(result.dtype, np.int8)
-    check.equal(result.shape, (count, n_bits))
+    check.equal(result.shape, (count, length))
 
 
 def test_rand_creates_empty_matrix_when_count_is_zero() -> None:
-    result = bitstrings.rand(0, 5, rng=numpy_rng(0))
+    result = bitstrings.rand(5, 0, rng=numpy_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (0, 5))
 
 
-def test_rand_creates_empty_matrix_when_n_bits_is_zero() -> None:
-    result = bitstrings.rand(5, 0, rng=numpy_rng(0))
+def test_rand_creates_empty_matrix_when_length_is_zero() -> None:
+    result = bitstrings.rand(0, 5, rng=numpy_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (5, 0))
 
@@ -138,19 +138,19 @@ def test_rand_only_contains_zeros_and_ones() -> None:
 
 
 def test_rand_is_deterministic_with_seeded_rng() -> None:
-    a = bitstrings.rand(10, 50, rng=numpy_rng(1234))
-    b = bitstrings.rand(10, 50, rng=numpy_rng(1234))
+    a = bitstrings.rand(50, 10, rng=numpy_rng(1234))
+    b = bitstrings.rand(50, 10, rng=numpy_rng(1234))
     np.testing.assert_allclose(a, b, rtol=0, strict=True)
 
 
 def test_rand_differs_across_seeds() -> None:
-    a = bitstrings.rand(10, 50, rng=numpy_rng(1))
-    b = bitstrings.rand(10, 50, rng=numpy_rng(2))
+    a = bitstrings.rand(50, 10, rng=numpy_rng(1))
+    b = bitstrings.rand(50, 10, rng=numpy_rng(2))
     check.is_false(np.array_equal(a, b))
 
 
 def test_rand_rows_are_independent_not_identical() -> None:
-    result = bitstrings.rand(10, 30, rng=numpy_rng(0))
+    result = bitstrings.rand(30, 10, rng=numpy_rng(0))
     check.is_false(np.all(result == result[0]).item())
 
 
@@ -224,3 +224,29 @@ def test_round_matches_from_strings_on_perturbed_bits(seed: int, count: int, len
     np.testing.assert_allclose(
         bitstrings.round(perturbed), bitstrings.from_strings(strings), rtol=0, strict=True
     )
+
+
+def test_problems_is_empty_for_valid_bitstrings() -> None:
+    valid = bitstrings.from_strings(["01", "10", "11"])
+    problems = bitstrings._problems(valid, num_bits=2, count=3)
+    check.equal(problems, [])
+
+
+def test_problems_reports_shape_and_skips_the_size_checks() -> None:
+    problems = bitstrings._problems(np.zeros(3, dtype=np.int8), num_bits=2, count=2)
+    check.equal(problems, ["bitstrings must be 2-D, got shape (3,)."])
+
+
+def test_problems_reports_row_count() -> None:
+    one_row = bitstrings.from_strings(["01"])
+    problems = bitstrings._problems(one_row, count=2)
+    check.equal(problems, ["bitstrings must have 2 rows, got 1."])
+
+
+def test_problems_shows_the_first_few_non_binary_values_only() -> None:
+    problems = bitstrings._problems(np.full((2, 3), 2, dtype=np.int8))
+    expected = (
+        "bitstrings must contain only 0 and 1, got 6 invalid value(s) {position: value}: "
+        "{(0, 0): 2, (0, 1): 2, (0, 2): 2, (1, 0): 2, (1, 1): 2, ...}."
+    )
+    check.equal(problems, [expected])

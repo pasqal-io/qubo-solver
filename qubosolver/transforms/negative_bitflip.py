@@ -25,7 +25,7 @@ Typical usage:
 from qubosolver.transforms import negative_bitflip
 from qubosolver.solving import brute_force
 
-flipped_instance = negative_bitflip.apply(instance, time_limit_s=60.0)
+flipped_instance = negative_bitflip.apply(instance, time_limit=60.0)
 flipped_solution = brute_force.solve(flipped_instance)
 solution = negative_bitflip.lift(flipped_solution, flipped_instance)
 ```
@@ -33,7 +33,6 @@ solution = negative_bitflip.lift(flipped_solution, flipped_instance)
 
 from __future__ import annotations
 
-import copy
 import json
 import time
 from dataclasses import dataclass
@@ -61,14 +60,14 @@ class _Edge:
     q: float
 
 
-def _has_negative_offdiagonal(Q: NDArray[np.float64], eps: float = 0.0) -> bool:
+def _has_negative_offdiagonal(Q: NDArray[np.float64], atol: float = 0.0) -> bool:
     """Return True if Q has at least one negative off-diagonal coefficient."""
     n = Q.shape[0]
     offdiag_mask = ~np.eye(n, dtype=bool)
-    return bool(np.any(Q[offdiag_mask] < -eps))
+    return bool(np.any(Q[offdiag_mask] < -atol))
 
 
-def _extract_upper_edges(Q: NDArray[np.float64], eps: float = 0.0) -> list[_Edge]:
+def _extract_upper_edges(Q: NDArray[np.float64], atol: float = 0.0) -> list[_Edge]:
     """Extract non-zero upper-triangular off-diagonal QUBO coefficients."""
     n = Q.shape[0]
     edges: list[_Edge] = []
@@ -76,7 +75,7 @@ def _extract_upper_edges(Q: NDArray[np.float64], eps: float = 0.0) -> list[_Edge
     for i in range(n):
         for j in range(i + 1, n):
             q = float(Q[i, j])
-            if abs(q) > eps:
+            if abs(q) > atol:
                 edges.append(_Edge(i=i, j=j, q=q))
 
     return edges
@@ -128,10 +127,10 @@ def _coefficient_after_bitflip(q: float, fi: int, fj: int) -> float:
 def _compute_negative_weight_metrics(
     Q: NDArray[np.float64],
     flips: NDArray[np.int8],
-    eps: float = 0.0,
+    atol: float = 0.0,
 ) -> dict[str, Any]:
     """Compute negative off-diagonal count and weight before and after bit flips."""
-    edges = _extract_upper_edges(Q, eps=eps)
+    edges = _extract_upper_edges(Q, atol=atol)
 
     neg_count_before = 0
     neg_count_after = 0
@@ -141,12 +140,12 @@ def _compute_negative_weight_metrics(
     for edge in edges:
         q = edge.q
 
-        if q < -eps:
+        if q < -atol:
             neg_count_before += 1
             neg_weight_before += abs(q)
 
         q_after = _coefficient_after_bitflip(q, int(flips[edge.i]), int(flips[edge.j]))
-        if q_after < -eps:
+        if q_after < -atol:
             neg_count_after += 1
             neg_weight_after += abs(q_after)
 
@@ -166,7 +165,7 @@ def _compute_negative_weight_metrics(
     }
 
 
-def _bitflip_qubo(instance: qubosolver.Instance, *, eps: float = 0.0) -> qubosolver.Instance:
+def _bitflip_qubo(instance: qubosolver.Instance, *, atol: float = 0.0) -> qubosolver.Instance:
     """Build the QUBO ``Q_f`` whose minimum gives the best bit flips for `Q`.
 
     The bit-flip problem picks flips ``f`` minimizing the negative off-diagonal
@@ -176,14 +175,14 @@ def _bitflip_qubo(instance: qubosolver.Instance, *, eps: float = 0.0) -> qubosol
 
     Args:
         instance: QUBO instance; only the upper triangle of its matrix is read.
-        eps: Off-diagonal coefficients with ``abs(q) <= eps`` are ignored.
+        atol: Off-diagonal coefficients with ``abs(q) <= atol`` are ignored.
 
     Returns:
         An instance holding ``Q_f``, in the dtype of `instance`. Its matrix is
-        all zeros when no off-diagonal coefficient survives `eps`.
+        all zeros when no off-diagonal coefficient survives `atol`.
     """
     C = np.triu(instance.matrix, k=1)
-    C = np.where(np.abs(C) > eps, C, np.zeros_like(C))
+    C = np.where(np.abs(C) > atol, C, np.zeros_like(C))
     C = C + C.T
 
     return qubosolver.Instance(np.diag(C.sum(axis=1)) - C)
@@ -194,19 +193,19 @@ def _solve_bitflip(
     *,
     method: Literal["local_search", "tabu_search"],
     time_limit: float,
-    eps: float,
+    atol: float,
     rng: np.random.Generator | None,
 ) -> Solution:
     # time_limit is a budget for local search and tabu search together.
     deadline = time.monotonic() + time_limit
-    bitflip_instance = _bitflip_qubo(instance, eps=eps)
+    bitflip_instance = _bitflip_qubo(instance, atol=atol)
 
     solution = solving.trivial_solution_search.solve(bitflip_instance)
     if solution:
         return solution
 
     n_starts = 100
-    starts = solving.random_sampling.solve(bitflip_instance, max_bitstrings=n_starts, rng=rng)
+    starts = solving.random_sampling.solve(bitflip_instance, num_samples=n_starts, rng=rng)
     # Add the zero bitstring (no flip) as the last start, so it doesn't win
     # ties in the local search; the search doesn't need sorted starts.
     starts.bitstrings[-1] = 0
@@ -222,7 +221,7 @@ def _solve_bitflip(
 
     return solving.tabu_search.solve(
         bitflip_instance,
-        starts=solution.bitstrings,
+        starts=solution,
         max_iter=1000,
         max_no_improve=100,
         time_limit=max(0.0, deadline - time.monotonic()),
@@ -250,7 +249,7 @@ class Instance(qubosolver.Instance):
                 A deep copy is kept internally for later reconstruction.
         """
         super().__init__(parent_instance.matrix.copy())
-        self._parent_instance = copy.deepcopy(parent_instance)
+        self._parent_instance = parent_instance.copy()
 
         self.flips: NDArray[np.int8] = np.zeros(parent_instance.size, dtype=np.int8)
         """Flip vector applied to the parent matrix, all-zero until [`apply`][] populates it."""
@@ -317,8 +316,8 @@ def apply(
     instance: qubosolver.Instance,
     *,
     method: Literal["local_search", "tabu_search"] = "local_search",
-    time_limit_s: float = 60.0,
-    eps: float = 0.0,
+    time_limit: float = 60.0,
+    atol: float = 0.0,
     rng: np.random.Generator | None = None,
 ) -> Instance:
     """Find the bit flips minimizing negative weight and apply them to the QUBO matrix.
@@ -335,9 +334,10 @@ def apply(
             on ``Q_f``, from random starts plus the no-flip start),
             ``"tabu_search"`` (the same local search, refined with
             [`solving.tabu_search.solve`][qubosolver.solving.classical.tabu_search.solve]).
-        time_limit_s: Time limit in seconds. For ``"tabu_search"``, it is shared
+        time_limit: Time limit in seconds. For ``"tabu_search"``, it is shared
             by the local search and the tabu search.
-        eps: Tolerance below which a coefficient is treated as zero.
+        atol: Absolute tolerance: coefficients with ``abs(q) <= atol`` are
+            treated as zero.
         rng: NumPy random number generator controlling the random starts of
             the local search.
 
@@ -351,16 +351,16 @@ def apply(
         msg = f"Unknown bit-flip method {method!r}."
         raise ValueError(msg)
 
-    if not _has_negative_offdiagonal(instance.matrix, eps=eps):
+    if not _has_negative_offdiagonal(instance.matrix, atol=atol):
         return Instance(instance)
 
     bitflip_solution = _solve_bitflip(
-        instance, method=method, time_limit=time_limit_s, eps=eps, rng=rng
+        instance, method=method, time_limit=time_limit, atol=atol, rng=rng
     )
 
     flips = bitflip_solution[0].bitstring
     objective_value = bitflip_solution[0].cost
-    metrics = _compute_negative_weight_metrics(instance.matrix, flips, eps)
+    metrics = _compute_negative_weight_metrics(instance.matrix, flips, atol)
 
     Q_flipped, offset = _transform_qubo_with_bitflips(instance.matrix, flips)
 
@@ -390,14 +390,13 @@ def lift(flipped_solution: Solution, flipped_instance: Instance) -> Solution:
     """
     flipped = np.any(flipped_instance.flips != 0)
     if not flipped:
-        return copy.deepcopy(flipped_solution)
+        return flipped_solution.copy()
 
     solution = Solution()
     solution.bitstrings = _apply_bitflips(flipped_solution.bitstrings, flipped_instance.flips)
     solution.costs = np.asarray(
         [flipped_instance._parent_instance.cost(b) for b in solution.bitstrings], dtype=np.float64
     )
-    solution.counts = flipped_solution.counts
-    solution.probabilities = flipped_solution.probabilities
+    solution.counts = flipped_solution.counts.copy()
 
     return solution

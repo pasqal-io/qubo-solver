@@ -66,7 +66,7 @@ def test_with_perfect_embedding(
     instance = Instance(matrix=Q)
 
     # Get all bitstrings with minimum cost
-    bf_solution = solving.brute_force.solve(instance, max_bitstrings=10)
+    bf_solution = solving.brute_force.solve(instance, top_k=10)
     expected_optimal_solutions = gather_optimal_solutions(bf_solution)
     check.is_not(expected_optimal_solutions, [])
 
@@ -108,7 +108,8 @@ def test_with_perfect_embedding(
     for solution in optimal_solutions:
         check.is_in(solution.string, expected_optimal_bitstrings)
 
-    cumulated_probability = sum(s.probability for s in optimal_solutions)
+    optimal = np.isclose(quantum_solution.costs, min_cost)
+    cumulated_probability = float(quantum_solution.probabilities[optimal].sum())
     check.greater(cumulated_probability, 0.5)
 
 
