@@ -101,7 +101,7 @@
             <div class="md-banner__inner md-grid md-typeset">
               
   You're viewing an unstable, in-development version of the documentation.
-  <a href="../../../">
+  <a href="../../../latest/">
     <strong>Click here to go to the latest stable version.</strong>
   </a>
 
@@ -3417,7 +3417,7 @@ f  = bitstring.round([1.0, 0.0, 0.9999999])         # from a MIP solver's output
             <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;rand&lt;/span&gt; (&lt;code&gt;qubosolver.bitstring.rand&lt;/code&gt;)" href="#qubosolver.bitstring.rand">rand</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Creates a bitstring of length <em>n</em> with independent uniformly random bits.</p>
+              <p>Creates a bitstring of <code>num_bits</code> independent uniformly random bits.</p>
             </div>
           </li>
           <li class="doc-section-item field-body">
@@ -3529,22 +3529,24 @@ f  = bitstring.round([1.0, 0.0, 0.9999999])         # from a MIP solver's output
 
 
 </h3>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">rand</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/index.html#module-numpy">np</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.random&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/random/index.html#module-numpy.random">random</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.random.Generator&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/random/generator.html#numpy.random.Generator">Generator</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.NDArray&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.NDArray">NDArray</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/index.html#module-numpy">np</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.int8&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.int8">int8</a></span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">rand</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">num_bits</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/index.html#module-numpy">np</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.random&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/random/index.html#module-numpy.random">random</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.random.Generator&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/random/generator.html#numpy.random.Generator">Generator</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.typing.NDArray&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/typing.html#numpy.typing.NDArray">NDArray</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/index.html#module-numpy">np</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;numpy.int8&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.int8">int8</a></span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Creates a bitstring of length <em>n</em> with independent uniformly random bits.</p>
+        <p>Creates a bitstring of <code>num_bits</code> independent uniformly random bits.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-            <b><code>n</code></b>
+            <b><code>num_bits</code></b>
               (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>)
           –
           <div class="doc-md-description">
-            <p>Length of the bitstring.</p>
+            <p>Number of bits.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3585,18 +3587,18 @@ f  = bitstring.round([1.0, 0.0, 0.9999999])         # from a MIP solver's output
 <span class="normal"><a href="#qubosolver.bitstring.rand--source--__codelineno-0-87">87</a></span>
 <span class="normal"><a href="#qubosolver.bitstring.rand--source--__codelineno-0-88">88</a></span>
 <span class="normal"><a href="#qubosolver.bitstring.rand--source--__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#qubosolver.bitstring.rand--source--__codelineno-0-90">90</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.bitstring.rand--source--__codelineno-0-79" name="qubosolver.bitstring.rand--source--__codelineno-0-79"></a><span class="k">def</span><span class="w"> </span><span class="nf">rand</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">]:</span>
-<a id="qubosolver.bitstring.rand--source--__codelineno-0-80" name="qubosolver.bitstring.rand--source--__codelineno-0-80"></a><span class="w">    </span><span class="sd">"""Creates a bitstring of length *n* with independent uniformly random bits.</span>
+<span class="normal"><a href="#qubosolver.bitstring.rand--source--__codelineno-0-90">90</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.bitstring.rand--source--__codelineno-0-79" name="qubosolver.bitstring.rand--source--__codelineno-0-79"></a><span class="k">def</span><span class="w"> </span><span class="nf">rand</span><span class="p">(</span><span class="n">num_bits</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">Generator</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">]:</span>
+<a id="qubosolver.bitstring.rand--source--__codelineno-0-80" name="qubosolver.bitstring.rand--source--__codelineno-0-80"></a><span class="w">    </span><span class="sd">"""Creates a bitstring of `num_bits` independent uniformly random bits.</span>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-81" name="qubosolver.bitstring.rand--source--__codelineno-0-81"></a>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-82" name="qubosolver.bitstring.rand--source--__codelineno-0-82"></a><span class="sd">    Args:</span>
-<a id="qubosolver.bitstring.rand--source--__codelineno-0-83" name="qubosolver.bitstring.rand--source--__codelineno-0-83"></a><span class="sd">        n: Length of the bitstring.</span>
+<a id="qubosolver.bitstring.rand--source--__codelineno-0-83" name="qubosolver.bitstring.rand--source--__codelineno-0-83"></a><span class="sd">        num_bits: Number of bits.</span>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-84" name="qubosolver.bitstring.rand--source--__codelineno-0-84"></a><span class="sd">        rng: NumPy random number generator controlling the sampling.</span>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-85" name="qubosolver.bitstring.rand--source--__codelineno-0-85"></a>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-86" name="qubosolver.bitstring.rand--source--__codelineno-0-86"></a><span class="sd">    Returns:</span>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-87" name="qubosolver.bitstring.rand--source--__codelineno-0-87"></a><span class="sd">        A 1-D ``int8`` array of 0s and 1s.</span>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-88" name="qubosolver.bitstring.rand--source--__codelineno-0-88"></a><span class="sd">    """</span>
 <a id="qubosolver.bitstring.rand--source--__codelineno-0-89" name="qubosolver.bitstring.rand--source--__codelineno-0-89"></a>    <span class="n">rng</span> <span class="o">=</span> <span class="n">rng</span> <span class="ow">or</span> <span class="n">numpy_rng</span><span class="p">()</span>
-<a id="qubosolver.bitstring.rand--source--__codelineno-0-90" name="qubosolver.bitstring.rand--source--__codelineno-0-90"></a>    <span class="k">return</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">(</span><span class="n">n</span><span class="p">,),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">)</span>
+<a id="qubosolver.bitstring.rand--source--__codelineno-0-90" name="qubosolver.bitstring.rand--source--__codelineno-0-90"></a>    <span class="k">return</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="p">(</span><span class="n">num_bits</span><span class="p">,),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

@@ -101,7 +101,7 @@
             <div class="md-banner__inner md-grid md-typeset">
               
   You're viewing an unstable, in-development version of the documentation.
-  <a href="../../../">
+  <a href="../../../latest/">
     <strong>Click here to go to the latest stable version.</strong>
   </a>
 
@@ -3581,7 +3581,7 @@
 <p><code>Solution</code> represents a collection of candidate bitstrings for a QUBO problem, together with their costs, sample counts, and probabilities. Solvers return one <code>Solution</code>, sorted by ascending cost, so the best candidate is always first.</p>
 <h3 id="features_1">Features</h3>
 <ul>
-<li>Store candidate <code>bitstrings</code>, their <code>costs</code>, <code>counts</code>, and <code>probabilities</code>.</li>
+<li>Store candidate <code>bitstrings</code>, their <code>costs</code> and <code>counts</code>, and derive <code>probabilities</code> from the counts.</li>
 <li>Iterable: iterating (or indexing) a <code>Solution</code> yields <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Candidate&lt;/span&gt;
 
 
@@ -3608,12 +3608,12 @@
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Iterate over every candidate</span>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">solution</span><span class="p">:</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">candidate</span><span class="o">.</span><span class="n">string</span><span class="p">,</span> <span class="n">candidate</span><span class="o">.</span><span class="n">cost</span><span class="p">,</span> <span class="n">candidate</span><span class="o">.</span><span class="n">probability</span><span class="p">)</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">candidate</span><span class="o">.</span><span class="n">string</span><span class="p">,</span> <span class="n">candidate</span><span class="o">.</span><span class="n">cost</span><span class="p">,</span> <span class="n">candidate</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Best bitstring: 000, cost: 0.0
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>000 0.0 1.0
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>000 0.0 1
 </code></pre></div>
 </div>
 </div>

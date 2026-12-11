@@ -97,7 +97,7 @@
             <div class="md-banner__inner md-grid md-typeset">
               
   You're viewing an unstable, in-development version of the documentation.
-  <a href="../../../">
+  <a href="../../../latest/">
     <strong>Click here to go to the latest stable version.</strong>
   </a>
 
@@ -3645,17 +3645,17 @@ the shots where every atom was detected.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">solution</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">from_results</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">instance</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Standard results: </span><span class="si">{</span><span class="n">solution</span><span class="o">.</span><span class="n">counts</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> shots, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">solution</span><span class="p">)</span><span class="si">}</span><span class="s2"> distinct bitstrings"</span><span class="p">)</span>
 
-<span class="c1"># For this demo, keep only the 7 best candidates. `truncate` works in place, so the merge</span>
+<span class="c1"># For this demo, keep only the 7 best candidates, so the merge</span>
 <span class="c1"># below only uses these 7 candidates.</span>
-<span class="n">solution</span><span class="o">.</span><span class="n">truncate</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span>
+<span class="n">solution</span> <span class="o">=</span> <span class="n">solution</span><span class="p">[:</span><span class="mi">7</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">solution = Solution.from_results(results, instance)
 print(f"Standard results: {solution.counts.sum()} shots, {len(solution)} distinct bitstrings")
 
-# For this demo, keep only the 7 best candidates. `truncate` works in place, so the merge
+# For this demo, keep only the 7 best candidates, so the merge
 # below only uses these 7 candidates.
-solution.truncate(7)
+solution = solution[:7]
 print(analysis.to_dataframe([solution]))</div>
 </div>
 </div>
@@ -3789,14 +3789,14 @@ atoms with <code>1</code> instead.</p>
         <span class="n">bitstrings</span><span class="o">=</span><span class="n">bitstrings</span><span class="o">.</span><span class="n">from_strings</span><span class="p">(</span><span class="n">zeroed</span><span class="p">),</span>
         <span class="n">counts</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">fromiter</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
     <span class="p">)</span>
-    <span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>  <span class="c1"># compute costs, sort by cost, compute probabilities</span>
+    <span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>  <span class="c1"># compute costs, sort by cost</span>
     <span class="o">.</span><span class="n">deduplicate</span><span class="p">()</span>
 <span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Raw solution: </span><span class="si">{</span><span class="n">raw_solution</span><span class="o">.</span><span class="n">counts</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2"> shots, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">raw_solution</span><span class="p">)</span><span class="si">}</span><span class="s2"> distinct bitstrings"</span><span class="p">)</span>
 
 <span class="c1"># For this demo, keep only the 6 best candidates, as for the standard solution above.</span>
-<span class="n">raw_solution</span><span class="o">.</span><span class="n">truncate</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+<span class="n">raw_solution</span> <span class="o">=</span> <span class="n">raw_solution</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">raw_solution</span><span class="p">]))</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4"># Read every missing atom as 0.
@@ -3807,14 +3807,14 @@ raw_solution = (
         bitstrings=bitstrings.from_strings(zeroed),
         counts=np.fromiter(raw.values(), dtype=np.int64),
     )
-    .update(instance)  # compute costs, sort by cost, compute probabilities
+    .update(instance)  # compute costs, sort by cost
     .deduplicate()
 )
 
 print(f"Raw solution: {raw_solution.counts.sum()} shots, {len(raw_solution)} distinct bitstrings")
 
 # For this demo, keep only the 6 best candidates, as for the standard solution above.
-raw_solution.truncate(6)
+raw_solution = raw_solution[:6]
 print(analysis.to_dataframe([raw_solution]))</div>
 </div>
 </div>

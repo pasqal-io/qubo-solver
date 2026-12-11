@@ -101,7 +101,7 @@
             <div class="md-banner__inner md-grid md-typeset">
               
   You're viewing an unstable, in-development version of the documentation.
-  <a href="../../../../">
+  <a href="../../../../latest/">
     <strong>Click here to go to the latest stable version.</strong>
   </a>
 
@@ -3679,7 +3679,7 @@ them, and returns an <code>Instance</code> that records the flip vector and metr
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">reduced_hard</span> <span class="o">=</span> <span class="n">transforms</span><span class="o">.</span><span class="n">negative_bitflip</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">Q_hard</span><span class="p">,</span> <span class="n">time_limit_s</span><span class="o">=</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy_rng</span><span class="p">(</span><span class="mi">223130196</span><span class="p">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">Q_hard</span><span class="p">,</span> <span class="n">time_limit</span><span class="o">=</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy_rng</span><span class="p">(</span><span class="mi">223130196</span><span class="p">)</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">)</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
 <a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Flip vector: </span><span class="si">{</span><span class="n">reduced_hard</span><span class="o">.</span><span class="n">flips</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -3729,7 +3729,7 @@ not modify its argument in place.</p>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">reduced_hard</span> <span class="o">=</span> <span class="n">transforms</span><span class="o">.</span><span class="n">negative_bitflip</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">Q_hard</span><span class="p">,</span> <span class="n">time_limit_s</span><span class="o">=</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy_rng</span><span class="p">(</span><span class="mi">223130196</span><span class="p">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">Q_hard</span><span class="p">,</span> <span class="n">time_limit</span><span class="o">=</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy_rng</span><span class="p">(</span><span class="mi">223130196</span><span class="p">)</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">)</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">zeroed_hard</span> <span class="o">=</span> <span class="n">transforms</span><span class="o">.</span><span class="n">zeroing</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">reduced_hard</span><span class="p">)</span>
 <a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
