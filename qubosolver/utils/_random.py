@@ -14,7 +14,7 @@ import numpy as np
 from qubosolver.types import numpy_rng
 
 try:
-    import torch  # deptry: ignore[DEP004] (optional, installed via pulser[torch])
+    import torch  # noqa: TID251  # deptry: ignore[DEP004] (optional, installed via qoolqit[extras])
 except ImportError:  # no cov
     torch = None  # type: ignore[assignment]
 
