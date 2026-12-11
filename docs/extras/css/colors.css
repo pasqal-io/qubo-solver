@@ -5,3 +5,8 @@
     --md-primary-fg-color: var(--soft-green);
     --md-typeset-a-color:var(--indigo);
 }
+
+/* Center the "outdated version" banner text. */
+.md-banner__inner {
+    text-align: center;
+}
