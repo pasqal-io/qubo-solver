@@ -71,7 +71,7 @@ def _pre_remote_job(  # noqa: PLR0913
     if connection is None:
         backend = LocalEmulator(num_shots=num_shots)
     else:
-        backend = RemoteEmulator(connection=connection, num_shots=num_shots)
+        backend = RemoteEmulator(backend_type="qutip", connection=connection, num_shots=num_shots)
 
     if drive_method == "proportional_diagonal":
         drive = drive_shaping.proportional_diagonal.build_drive(

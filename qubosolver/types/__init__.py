@@ -17,20 +17,13 @@ from qubosolver.types import (
     bitstrings,
     protocols,
 )
-from qubosolver.types.backends import (
-    AutoLocalEmulatorBackend,
-    AutoRemoteEmulatorBackend,
-    LocalEmulator,
-    RemoteEmulator,
-)
+from qubosolver.types.backends import LocalEmulator, RemoteEmulator
 from qubosolver.types.dataset import Dataset
 from qubosolver.types.instance import Instance
 from qubosolver.types.random import numpy_rng
 from qubosolver.types.solution import Candidate, Solution
 
 __all__ = [
-    "AutoLocalEmulatorBackend",
-    "AutoRemoteEmulatorBackend",
     "Candidate",
     "Dataset",
     "Instance",

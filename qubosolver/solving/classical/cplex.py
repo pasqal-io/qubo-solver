@@ -11,8 +11,8 @@ solution within the given time limit.
 
 Note:
     This module requires the ``cplex`` Python package (part of IBM CPLEX
-    Optimization Studio) to be installed. Install it with the ``extras``
-    extra: ``pip install 'qubo-solver[extras]'``.
+    Optimization Studio) to be installed. Install it with the ``all``
+    extra: ``pip install 'qubo-solver[all]'``.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ def _import_cplex() -> Any:  # noqa: ANN401 (dynamically imported optional modul
     except ImportError as e:  # no cov
         msg = (
             "Solving with CPLEX requires the 'cplex' package. Install it with: "
-            "pip install 'qubo-solver[extras]'"
+            "pip install 'qubo-solver[all]'"
         )
         raise ImportError(msg) from e
     return cplex
