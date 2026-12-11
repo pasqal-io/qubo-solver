@@ -400,6 +400,7 @@ def test_dmm_requested_on_device_without_dmm(caplog: pytest.LogCaptureFixture) -
     check.is_in("does not support a DMM channel", caplog.text)
 
 
+@pytest.mark.usefixtures("restore_rng_state")
 def test_default_rng_follows_the_global_seed() -> None:
     instance = Instance(np.asarray([[-1.0, 0.5], [0.5, -1.0]]))
     device = AnalogDeviceWithDMM()
