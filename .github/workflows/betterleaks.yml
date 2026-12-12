@@ -30,7 +30,7 @@ jobs:
           test -n "${version}"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
       - name: Run betterleaks
-        uses: dortort/betterleaks-action@cd0b905aa4befb8f42f8b1ab98150180c9e77515 # v0.1.0
+        uses: dortort/betterleaks-action@a7fd234802174258836b901156ac35c5d692990c # v0.2.0
         with:
           version: ${{ steps.betterleaks-version.outputs.version }}
           config: .betterleaks.toml  # Since v1.10.0, betterleaks no longer auto-loads it
