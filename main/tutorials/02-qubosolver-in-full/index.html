@@ -3685,8 +3685,8 @@ print(analysis.to_dataframe([solution]))</div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=eda400cb">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=eda400cb">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -3773,27 +3773,9 @@ print(analysis.to_dataframe([solution]))</div>
 </div>
 </div>
 </div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
 </div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  labels bitstrings  costs  counts  probs
-0      0        110   -0.2     442  0.442
-1      0        100   -0.2      69  0.069
-2      0        001    0.0     278  0.278
-3      0        010    0.0      60  0.060
-4      0        000    0.0     151  0.151
-</pre>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=b6c421ae">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=b6c421ae">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -3813,8 +3795,9 @@ print(analysis.to_dataframe([solution]))</div>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">qoolqit</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>  <span class="c1"># deptry: ignore[DEP004]</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">qoolqit.execution</span><span class="w"> </span><span class="kn">import</span> <span class="n">QPU</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qoolqit.execution.example_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExampleConnection</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Instance</span><span class="p">,</span>
@@ -3848,16 +3831,17 @@ print(analysis.to_dataframe([solution]))</div>
         <span class="n">project_id</span><span class="o">=</span><span class="n">PROJECT_ID</span><span class="p">,</span>
     <span class="p">)</span>
 <span class="k">else</span><span class="p">:</span>
-    <span class="c1"># Use a mock local connection for tutorial</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver.utils._local_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalConnection</span>
-
-    <span class="n">connection</span> <span class="o">=</span> <span class="n">LocalConnection</span><span class="p">()</span>
+    <span class="c1"># Without credentials, emulate the cloud locally, so the tutorial still runs.</span>
+    <span class="n">connection</span> <span class="o">=</span> <span class="n">ExampleConnection</span><span class="p">()</span>
 
 <span class="n">emulate</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="k">if</span> <span class="n">emulate</span><span class="p">:</span>
+    <span class="c1"># The free "qutip" remote emulator (the default).</span>
     <span class="n">device</span> <span class="o">=</span> <span class="n">qoolqit</span><span class="o">.</span><span class="n">AnalogDevice</span><span class="p">()</span>
     <span class="n">backend</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">)</span>
 <span class="k">else</span><span class="p">:</span>
+    <span class="c1"># A real QPU requires a Pasqal Cloud connection.</span>
+    <span class="k">assert</span> <span class="n">PASSWORD</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Available devices: </span><span class="si">{</span><span class="n">connection</span><span class="o">.</span><span class="n">fetch_available_devices</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">device</span> <span class="o">=</span> <span class="n">qoolqit</span><span class="o">.</span><span class="n">Device</span><span class="o">.</span><span class="n">from_connection</span><span class="p">(</span><span class="n">connection</span><span class="p">,</span> <span class="s2">"FRESNEL_CAN1"</span><span class="p">)</span>
     <span class="n">backend</span> <span class="o">=</span> <span class="n">QPU</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
@@ -3872,8 +3856,9 @@ print(analysis.to_dataframe([solution]))</div>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">import numpy as np
 import qoolqit
-from pasqal_cloud import PasqalCloudConnection
+from pasqal_cloud import PasqalCloudConnection  # deptry: ignore[DEP004]
 from qoolqit.execution import QPU
+from qoolqit.execution.example_connection import ExampleConnection
 
 from qubosolver import (
     Instance,
@@ -3907,16 +3892,17 @@ if PASSWORD is not None:
         project_id=PROJECT_ID,
     )
 else:
-    # Use a mock local connection for tutorial
-    from qubosolver.utils._local_connection import LocalConnection
-
-    connection = LocalConnection()
+    # Without credentials, emulate the cloud locally, so the tutorial still runs.
+    connection = ExampleConnection()
 
 emulate = True
 if emulate:
+    # The free "qutip" remote emulator (the default).
     device = qoolqit.AnalogDevice()
     backend = RemoteEmulator(connection=connection)
 else:
+    # A real QPU requires a Pasqal Cloud connection.
+    assert PASSWORD is not None
     print(f"Available devices: {connection.fetch_available_devices()}")
     device = qoolqit.Device.from_connection(connection, "FRESNEL_CAN1")
     backend = QPU(connection=connection, num_shots=1000)
@@ -3928,24 +3914,6 @@ job = backend.run(program)
 solution = Solution.from_results(job.results(), instance)
 
 print(analysis.to_dataframe([solution]))</div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  labels bitstrings  costs  counts  probs
-0      0        110   -0.2     454  0.454
-1      0        100   -0.2      65  0.065
-2      0        000    0.0     150  0.150
-3      0        001    0.0     270  0.270
-4      0        010    0.0      61  0.061
-</pre>
 </div>
 </div>
 </div>
@@ -4026,8 +3994,8 @@ with data_file.open("wb") as f:
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ddd0d545">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=ddd0d545">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -4072,25 +4040,6 @@ print(f"Job status: {status}")
 if status == JobStatus.DONE:
     solution = Solution.from_results(reloaded_job.results(), reloaded_instance)
     print(analysis.to_dataframe([solution]))</div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Job status: JobStatus.DONE
-  labels bitstrings  costs  counts  probs
-0      0        110   -0.2     454  0.454
-1      0        100   -0.2      65  0.065
-2      0        000    0.0     150  0.150
-3      0        001    0.0     270  0.270
-4      0        010    0.0      61  0.061
-</pre>
 </div>
 </div>
 </div>

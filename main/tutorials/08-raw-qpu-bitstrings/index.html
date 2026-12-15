@@ -3528,7 +3528,7 @@ size instead.</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>  <span class="c1"># deptry: ignore[DEP004]</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulser.backend.results</span><span class="w"> </span><span class="kn">import</span> <span class="n">Results</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">qoolqit.execution</span><span class="w"> </span><span class="kn">import</span> <span class="n">retrieve_remote_job</span>
 
@@ -3570,7 +3570,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from pasqal_cloud import PasqalCloudConnection
+from pasqal_cloud import PasqalCloudConnection  # deptry: ignore[DEP004]
 from pulser.backend.results import Results
 from qoolqit.execution import retrieve_remote_job
 

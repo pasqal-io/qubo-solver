@@ -1087,6 +1087,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#qoolqit-emulators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qoolqit emulators
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#qpu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3411,6 +3422,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#qoolqit-emulators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Qoolqit emulators
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#qpu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3475,13 +3497,13 @@
 <p>The same register and drive can be run on several kinds of backends: a local emulator, a remote emulator, or a real QPU. All of them implement the same <code>run(program)</code> interface, so switching backends never affects embedding, drive shaping, or compilation — only where and how the program is executed.</p>
 <p>Emulators (local or remote) simulate the Rydberg Hamiltonian on classical hardware, so their cost grows quickly with the number of qubits. <code>qubosolver</code> ships three emulator engines, each tractable over a different qubit range:</p>
 <ul>
-<li><strong>Qutip</strong> (<code>QutipBackendV2</code> / <code>RemoteEmuFreeBackend</code>): exact simulation, tractable for small problems (&lt; 15 qubits) — becomes intractable beyond this limit,</li>
-<li><strong>State-vector</strong> (<code>SVBackend</code> / <code>RemoteSVBackend</code>): tractable for medium problems (15-25 qubits),</li>
-<li><strong>Tensor network</strong> (<code>MPSBackend</code> / <code>RemoteMPSBackend</code>): state of the art tensor network techniques, tractable for large problems (≥ 26 qubits).</li>
+<li><strong><code>"qutip"</code></strong>: exact simulation, tractable for small problems (&lt; 15 qubits) — becomes intractable beyond this limit; free when run remotely,</li>
+<li><strong><code>"emu_sv"</code></strong>: state-vector emulator, tractable for medium problems (15-25 qubits),</li>
+<li><strong><code>"emu_mps"</code></strong>: state of the art tensor network techniques, tractable for large problems (≥ 26 qubits).</li>
 </ul>
 <p><strong>Note:</strong> The number of qubits used may differ from the input QUBO size due to preprocessing or decomposition — e.g. <a href="../embedding/#partial-embedding-and-decomposition">decomposition</a> breaks large QUBOs into smaller subproblems, changing the qubit count that drives backend selection.</p>
 <h2 id="local-emulator">Local emulator</h2>
-<p><code>LocalEmulator</code> runs a program on the local machine. Left to pick automatically, it selects the emulator engine best suited to the register's qubit count:</p>
+<p><code>LocalEmulator</code> is a convenience wrapper around <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a> that runs a program on an emulator on the local machine. With the default <code>backend_type="auto"</code>, it selects the engine best suited to the register's qubit count, for each program it runs:</p>
 <ul>
 <li>API reference: <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalEmulator&lt;/span&gt;" href="../../../api/qubosolver/#qubosolver.LocalEmulator"><code>qubosolver.LocalEmulator</code></a></li>
 <li>Tutorial: <a href="../../../tutorials/02-qubosolver-in-full/">Solving a QUBO problem flexibly</a></li>
@@ -3542,24 +3564,17 @@
 </div>
 </div>
 </div>
-<p>You can also pick a specific engine instead of relying on automatic selection:</p>
+<p>You can also pick a specific engine instead of relying on automatic selection. A warning is emitted when it is not the engine recommended for the problem size:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-16--__tabbed_1_1" name="exec-16--__tabbed_1" type="radio" /><input id="exec-16--__tabbed_1_2" name="exec-16--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-16--__tabbed_1_1">Source</label><label for="exec-16--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalEmulator</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pulser_simulation</span><span class="w"> </span><span class="kn">import</span> <span class="n">QutipBackendV2</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">emu_sv</span><span class="w"> </span><span class="kn">import</span> <span class="n">SVBackend</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">emu_mps</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPSBackend</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">local_backends</span> <span class="o">=</span> <span class="p">[</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">LocalEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">QutipBackendV2</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">),</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">LocalEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">SVBackend</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">),</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">LocalEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">MPSBackend</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">),</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">]</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">job</span> <span class="o">=</span> <span class="n">local_backends</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">solution</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">from_results</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">results</span><span class="p">(),</span> <span class="n">instance</span><span class="p">)</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">backend_types</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"qutip"</span><span class="p">,</span> <span class="s2">"emu_sv"</span><span class="p">,</span> <span class="s2">"emu_mps"</span><span class="p">]</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">job</span> <span class="o">=</span> <span class="n">LocalEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">backend_types</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">solution</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">from_results</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">results</span><span class="p">(),</span> <span class="n">instance</span><span class="p">)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -3571,27 +3586,19 @@
 </div>
 </div>
 <h2 id="remote-emulator">Remote emulator</h2>
-<p><code>RemoteEmulator</code> submits a program to a remote emulator via <a href="https://docs.pasqal.com/cloud/">pasqal-cloud</a>, rather than running it on the local machine. It offers the same engines as the local emulator, under different tractability trade-offs since remote runs are billed:</p>
+<p><code>RemoteEmulator</code> is a convenience wrapper around <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a> that submits a program through a <code>connection</code> to a remote emulator, e.g. via <a href="https://docs.pasqal.com/cloud/">pasqal-cloud</a>, rather than running it on the local machine. It offers the same engines and the same automatic selection, but remote runs of <code>"emu_sv"</code> and <code>"emu_mps"</code> are billed; only <code>"qutip"</code> is free.</p>
+<p>So <code>RemoteEmulator</code> defaults to the free <code>"qutip"</code> engine, regardless of problem size. Automatic selection, opted into with <code>backend_type="auto"</code>, <strong>will incur fees</strong> as soon as the problem reaches 15 qubits, since it switches away from the free engine.</p>
 <ul>
-<li><strong>RemoteEmuFreeBackend</strong>: free, for small problems (&lt; 15 qubits) — becomes intractable beyond this limit; the default,</li>
-<li><strong>RemoteSVBackend</strong>: paid state-vector emulator, for medium problems (15-25 qubits),</li>
-<li>
-<p><strong>RemoteMPSBackend</strong>: paid tensor network emulator, for large problems (≥ 26 qubits).</p>
-</li>
-<li>
-<p>API reference: <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteEmulator&lt;/span&gt;" href="../../../api/qubosolver/#qubosolver.RemoteEmulator"><code>qubosolver.RemoteEmulator</code></a></p>
-</li>
-<li>Tutorial: <a href="../../../tutorials/02-qubosolver-in-full/">Solving a QUBO problem flexibly</a></li>
+<li>API reference: <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteEmulator&lt;/span&gt;" href="../../../api/qubosolver/#qubosolver.RemoteEmulator"><code>qubosolver.RemoteEmulator</code></a></li>
 </ul>
-<p>Unlike the local emulator, automatic selection here <strong>will incur fees</strong> as soon as the problem reaches 15 qubits, since it switches away from the free engine — so <code>RemoteEmulator</code> defaults to the free engine rather than automatic selection. Opt into automatic selection explicitly via <code>AutoRemoteEmulatorBackend</code> if you want it.</p>
 <h3 id="code-example_1">Code example</h3>
-<p>Replace <code>USERNAME</code>, <code>PROJECT_ID</code> and <code>PASSWORD</code> with your <a href="https://docs.pasqal.com/cloud/set-up/">Pasqal Cloud</a> credentials to run this example against the real cloud. Without a password, it falls back to a <code>LocalConnection</code>, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out or for tests.</p>
+<p>Replace <code>USERNAME</code>, <code>PROJECT_ID</code> and <code>PASSWORD</code> with your <a href="https://docs.pasqal.com/cloud/set-up/">Pasqal Cloud</a> credentials to run this example against the real cloud. Without a password, it falls back to Qoolqit's <code>ExampleConnection</code>, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-17--__tabbed_1_1" name="exec-17--__tabbed_1" type="radio" /><input id="exec-17--__tabbed_1_2" name="exec-17--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-17--__tabbed_1_1">Source</label><label for="exec-17--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteEmulator</span><span class="p">,</span> <span class="n">AutoRemoteEmulatorBackend</span><span class="p">,</span> <span class="n">Solution</span><span class="p">,</span> <span class="n">analysis</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteEmulator</span><span class="p">,</span> <span class="n">Solution</span><span class="p">,</span> <span class="n">analysis</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud.backends</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteEmuFreeBackend</span><span class="p">,</span> <span class="n">RemoteSVBackend</span><span class="p">,</span> <span class="n">RemoteMPSBackend</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qoolqit.execution.example_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExampleConnection</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">USERNAME</span> <span class="o">=</span> <span class="s2">"#TO_PROVIDE"</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">PROJECT_ID</span> <span class="o">=</span> <span class="s2">"#TO_PROVIDE"</span>
@@ -3605,28 +3612,21 @@
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="p">)</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="k">else</span><span class="p">:</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="c1"># Local fallback so this snippet runs without credentials.</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver.utils._local_connection</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalConnection</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">connection</span> <span class="o">=</span> <span class="n">ExampleConnection</span><span class="p">()</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">connection</span> <span class="o">=</span> <span class="n">LocalConnection</span><span class="p">()</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># Default: the free engine, regardless of problem size.</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="n">backend</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="c1"># Automatic engine selection based on problem size.</span>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="c1"># WARNING: will use paid engines for problems &gt;= 15 qubits.</span>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="n">auto_backend</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>    <span class="n">backend_type</span><span class="o">=</span><span class="n">AutoRemoteEmulatorBackend</span><span class="p">,</span> <span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="p">)</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="c1"># Manual engine selection (only supported by a real cloud connection).</span>
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="n">remote_backends</span> <span class="o">=</span> <span class="p">[</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>    <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">btype</span><span class="p">,</span> <span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>    <span class="k">for</span> <span class="n">btype</span> <span class="ow">in</span> <span class="p">[</span><span class="n">RemoteEmuFreeBackend</span><span class="p">,</span> <span class="n">RemoteSVBackend</span><span class="p">,</span> <span class="n">RemoteMPSBackend</span><span class="p">]</span>
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="p">]</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="n">job</span> <span class="o">=</span> <span class="n">backend</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="n">solution</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">from_results</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">results</span><span class="p">(),</span> <span class="n">instance</span><span class="p">)</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="c1"># The free remote engine, regardless of problem size (the default).</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">backend</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># Automatic engine selection based on problem size.</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="c1"># WARNING: will use paid engines for problems &gt;= 15 qubits.</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">auto_backend</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># "emu_sv" and "emu_mps" are paid engines when run remotely.</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="n">backend_types</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"qutip"</span><span class="p">,</span> <span class="s2">"emu_sv"</span><span class="p">,</span> <span class="s2">"emu_mps"</span><span class="p">]</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="n">job</span> <span class="o">=</span> <span class="n">backend</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="n">solution</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">from_results</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">results</span><span class="p">(),</span> <span class="n">instance</span><span class="p">)</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -3634,6 +3634,27 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>0      0       0101   -5.0     492  0.984
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>1      0       0100   -3.0       6  0.012
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>2      0       0001   -2.0       2  0.004
+</code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="qoolqit-emulators">Qoolqit emulators</h2>
+<p><code>LocalEmulator</code> and <code>RemoteEmulator</code> are only convenience wrappers around Qoolqit's emulators. Any backend with a <code>run(program)</code> method returning a job can be used instead, so <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a> and <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a> can be used directly. They take an emulator name, without automatic selection, or any Pulser emulator backend class:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-18--__tabbed_1_1" name="exec-18--__tabbed_1" type="radio" /><input id="exec-18--__tabbed_1_2" name="exec-18--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-18--__tabbed_1_1">Source</label><label for="exec-18--__tabbed_1_2">Result</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qoolqit.execution</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalEmulator</span> <span class="k">as</span> <span class="n">QoolqitLocalEmulator</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">backend</span> <span class="o">=</span> <span class="n">QoolqitLocalEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="s2">"qutip"</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">job</span> <span class="o">=</span> <span class="n">backend</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">solution</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">from_results</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">results</span><span class="p">(),</span> <span class="n">instance</span><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>  labels bitstrings  costs  counts  probs
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>0      0       0101   -5.0     499  0.998
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>1      0       0100   -3.0       1  0.002
 </code></pre></div>
 </div>
 </div>
@@ -3646,7 +3667,7 @@
 </ul>
 <h3 id="code-example_2">Code example</h3>
 <p>Submitting to a real QPU requires a <code>PasqalCloudConnection</code> — there is no local equivalent of the hardware itself. Without a password, the snippet below falls back to emulating the same instance locally with <code>LocalEmulator</code> instead, so it stays runnable without credentials.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-18--__tabbed_1_1" name="exec-18--__tabbed_1" type="radio" /><input id="exec-18--__tabbed_1_2" name="exec-18--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-18--__tabbed_1_1">Source</label><label for="exec-18--__tabbed_1_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-19--__tabbed_1_1" name="exec-19--__tabbed_1" type="radio" /><input id="exec-19--__tabbed_1_2" name="exec-19--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-19--__tabbed_1_1">Source</label><label for="exec-19--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -3705,7 +3726,10 @@
 </div>
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>  labels bitstrings  costs  counts  probs
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>0      0       0101   -5.0     500    1.0
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>0      0       0101   -5.0     497  0.994
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>1      0       1101   -2.0       1  0.002
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>2      0       1100   -2.0       1  0.002
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>3      0       0001   -2.0       1  0.002
 </code></pre></div>
 </div>
 </div>

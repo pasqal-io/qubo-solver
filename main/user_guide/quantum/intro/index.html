@@ -3363,7 +3363,7 @@ Q_{ij} \;\longleftrightarrow\; \tilde{J}_{ij} \tag{2}
 <li><strong>Compiling and running</strong> — compile the register and drive into a program, and run it on a <a href="../backend/">backend</a>: a local emulator, a remote emulator, or a real QPU.</li>
 </ol>
 <h2 id="example">Example</h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-34--__tabbed_1_1" name="exec-34--__tabbed_1" type="radio" /><input id="exec-34--__tabbed_1_2" name="exec-34--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-34--__tabbed_1_1">Source</label><label for="exec-34--__tabbed_1_2">Result</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-35--__tabbed_1_1" name="exec-35--__tabbed_1" type="radio" /><input id="exec-35--__tabbed_1_2" name="exec-35--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-35--__tabbed_1_1">Source</label><label for="exec-35--__tabbed_1_2">Result</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -3423,7 +3423,7 @@ Q_{ij} \;\longleftrightarrow\; \tilde{J}_{ij} \tag{2}
 </div>
 </div>
 <p>You can plot the register and the drive.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-35--__tabbed_1_1" name="exec-35--__tabbed_1" type="radio" /><input id="exec-35--__tabbed_1_2" name="exec-35--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-35--__tabbed_1_1">Plots</label><label for="exec-35--__tabbed_1_2">Source</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="exec-36--__tabbed_1_1" name="exec-36--__tabbed_1" type="radio" /><input id="exec-36--__tabbed_1_2" name="exec-36--__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="exec-36--__tabbed_1_1">Plots</label><label for="exec-36--__tabbed_1_2">Source</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><figure><figcaption>Register of atoms embedding the QUBO instance</figcaption><img src="quantum_intro_register.svg" alt="Register of atoms embedding the QUBO instance"></figure>
@@ -3450,7 +3450,7 @@ Q_{ij} \;\longleftrightarrow\; \tilde{J}_{ij} \tag{2}
 </div>
 </div>
 <p>Each call returns a plain object you can inspect or pass to a different step: swap <code>embedding.blade.embed</code> for <a href="../embedding/"><code>embedding.greedy.embed</code></a>, try another <a href="../drive_shaping/">drive shaping method</a>, or run on a different <a href="../backend/">backend</a> — the rest of the pipeline is unaffected.</p>
-<p>To run remotely (on a remote emulator or a real QPU), pass a <code>RemoteEmulator</code> or <code>QPU</code> backend instead of <code>LocalEmulator</code>. Remote runs are asynchronous: <code>backend.run(program)</code> returns as soon as the job is queued, so you can save its identifiers and retrieve the results later. See the <a href="../../../tutorials/02-qubosolver-in-full/">qubosolver-in-full tutorial</a> for the full remote and save/retrieve example, as well as the equivalent classical functional call.</p>
+<p>To run remotely (on a remote emulator or a real QPU), use a <code>RemoteEmulator</code> or a <code>QPU</code> backend instead. Remote runs are asynchronous: <code>backend.run(program)</code> returns as soon as the job is queued, so you can save its identifiers and retrieve the results later. See the <a href="../../../tutorials/02-qubosolver-in-full/">qubosolver-in-full tutorial</a> for the full remote and save/retrieve example, as well as the equivalent classical functional call.</p>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li>Learn how variables are mapped onto atoms in <a href="../embedding/">Embedding</a>.</li>

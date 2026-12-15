@@ -2520,28 +2520,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#qubosolver.AutoLocalEmulatorBackend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;AutoLocalEmulatorBackend
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#qubosolver.AutoRemoteEmulatorBackend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;AutoRemoteEmulatorBackend
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#qubosolver.Candidate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3853,28 +3831,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#qubosolver.AutoLocalEmulatorBackend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;AutoLocalEmulatorBackend
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#qubosolver.AutoRemoteEmulatorBackend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;AutoRemoteEmulatorBackend
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#qubosolver.Candidate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4573,20 +4529,6 @@ build and run quantum, hybrid, and classical QUBO solvers.</p>
 <p><span class="doc-section-title">Classes:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-          <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AutoLocalEmulatorBackend&lt;/span&gt; (&lt;code&gt;qubosolver.AutoLocalEmulatorBackend&lt;/code&gt;)" href="#qubosolver.AutoLocalEmulatorBackend">AutoLocalEmulatorBackend</a></code></b>
-          –
-          <div class="doc-md-description">
-            <p>Factory class that automatically selects optimal emulator backends.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-          <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AutoRemoteEmulatorBackend&lt;/span&gt; (&lt;code&gt;qubosolver.AutoRemoteEmulatorBackend&lt;/code&gt;)" href="#qubosolver.AutoRemoteEmulatorBackend">AutoRemoteEmulatorBackend</a></code></b>
-          –
-          <div class="doc-md-description">
-            <p>Factory class that automatically selects optimal remote emulator backends.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
           <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Candidate&lt;/span&gt;
 
 
@@ -4621,14 +4563,14 @@ build and run quantum, hybrid, and classical QUBO solvers.</p>
           <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalEmulator&lt;/span&gt; (&lt;code&gt;qubosolver.LocalEmulator&lt;/code&gt;)" href="#qubosolver.LocalEmulator">LocalEmulator</a></code></b>
           –
           <div class="doc-md-description">
-            <p>Local quantum emulator with automatic backend selection.</p>
+            <p>Local quantum emulator with automatic emulator selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
           <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteEmulator&lt;/span&gt; (&lt;code&gt;qubosolver.RemoteEmulator&lt;/code&gt;)" href="#qubosolver.RemoteEmulator">RemoteEmulator</a></code></b>
           –
           <div class="doc-md-description">
-            <p>Remote quantum emulator with automatic backend selection.</p>
+            <p>Remote quantum emulator, with optional automatic emulator selection.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -4679,140 +4621,6 @@ build and run quantum, hybrid, and classical QUBO solvers.</p>
 
 
 
-
-<div class="doc doc-object doc-class">
-
-
-
-<h3 id="qubosolver.AutoLocalEmulatorBackend" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">AutoLocalEmulatorBackend</span>
-
-
-</h3>
-
-
-    <div class="doc doc-contents ">
-
-
-
-        <p>Factory class that automatically selects optimal emulator backends.</p>
-<p>This factory uses <code>__new__</code> to return instances of different backend types
-based on quantum register size for optimal performance:</p>
-<ul>
-<li><a href="https://pasqal-io.github.io/emulators/latest/emu_mps/api/#mpsbackend"><code>MPSBackend</code></a>
-    for large problems (≥26 qubits)</li>
-<li><a href="https://pasqal-io.github.io/emulators/latest/emu_sv/api/#svbackend"><code>SVBackend</code></a>
-    for medium problems (15-25 qubits)</li>
-<li><a href="https://docs.pasqal.com/pulser/apidoc/_autosummary/pulser_simulation.QutipBackendV2"><code>QutipBackendV2</code></a>
-    for small problems (&lt;15 qubits)</li>
-</ul>
-
-
-<details class="note" open>
-  <summary>Note</summary>
-  <p>This class acts as a factory and never instantiates itself.
-The <code>__new__</code> method directly returns instances of the selected backend type.</p>
-</details>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-class">
-
-
-
-<h3 id="qubosolver.AutoRemoteEmulatorBackend" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">AutoRemoteEmulatorBackend</span>
-
-
-</h3>
-
-
-    <div class="doc doc-contents ">
-
-
-
-        <p>Factory class that automatically selects optimal remote emulator backends.</p>
-<p>This factory uses <code>__new__</code> to return instances of different remote backend types
-based on quantum register size for optimal performance:</p>
-<ul>
-<li><a href="https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteMPSBackend"><code>RemoteMPSBackend</code></a>
-    for large problems (≥26 qubits)</li>
-<li><a href="https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteSVBackend"><code>RemoteSVBackend</code></a>
-    for medium problems (15-25 qubits)</li>
-<li><a href="https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteEmuFreeBackend"><code>RemoteEmuFreeBackend</code></a>
-    for small problems (&lt;15 qubits)</li>
-</ul>
-
-
-<details class="note" open>
-  <summary>Note</summary>
-  <p>This class acts as a factory and never instantiates itself.
-The <code>__new__</code> method directly returns instances of the selected remote backend type.</p>
-</details>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
-
-    </div>
-
-</div>
 
 <div class="doc doc-object doc-class">
 
@@ -7466,38 +7274,38 @@ no provenance).</p>
 
 </h3>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">LocalEmulator</span><span class="p">(</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#type">type</a></span><span class="p">[</span><span class="n"><span title="pulser.backend.abc.EmulatorBackend">EmulatorBackend</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AutoLocalEmulatorBackend&lt;/span&gt; (&lt;code&gt;qubosolver.types.backends.AutoLocalEmulatorBackend&lt;/code&gt;)" href="#qubosolver.AutoLocalEmulatorBackend">AutoLocalEmulatorBackend</a></span><span class="p">,</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">backend_type</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.EmulatorName&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.EmulatorName">EmulatorName</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Literal&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a></span><span class="p">[</span><span class="s2">"auto"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
 
 
-        <p>Local quantum emulator with automatic backend selection.</p>
-<p>This class wraps <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a> and automatically selects
-the optimal local backend based on the quantum register size.
-It provides the same interface as the base <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a> but with
-improved performance through intelligent backend selection.</p>
-<p>The optimal backend selection follows these guidelines:</p>
+        <p>Local quantum emulator with automatic emulator selection.</p>
+<p>This class is a convenience wrapper around <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a>, which
+adds the <code>"auto"</code> emulator name. <code>"auto"</code> selects the optimal emulator from the register
+size of each program run:</p>
 <ul>
-<li>Small problems (&lt; 15 qubits): <a href="https://docs.pasqal.com/pulser/apidoc/_autosummary/pulser_simulation.QutipBackendV2"><code>QutipBackendV2</code></a></li>
-<li>Medium problems (15-25 qubits): <a href="https://pasqal-io.github.io/emulators/latest/emu_sv/api/#svbackend"><code>SVBackend</code></a></li>
-<li>Large problems (≥ 26 qubits): <a href="https://pasqal-io.github.io/emulators/latest/emu_mps/api/#mpsbackend"><code>MPSBackend</code></a></li>
+<li>Small problems (&lt; 15 qubits): <code>"qutip"</code></li>
+<li>Medium problems (15-25 qubits): <code>"emu_sv"</code></li>
+<li>Large problems (≥ 26 qubits): <code>"emu_mps"</code></li>
 </ul>
+<p>With an explicit emulator name, a warning is emitted when it is suboptimal for the
+program's register size.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
             <b><code>backend_type</code></b>
-              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#type">type</a>[<span title="pulser.backend.abc.EmulatorBackend">EmulatorBackend</span>]</code>, default:
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AutoLocalEmulatorBackend&lt;/span&gt; (&lt;code&gt;qubosolver.types.backends.AutoLocalEmulatorBackend&lt;/code&gt;)" href="#qubosolver.AutoLocalEmulatorBackend">AutoLocalEmulatorBackend</a></code>
+              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.EmulatorName&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.EmulatorName">EmulatorName</a> | <a class="autorefs autorefs-external" title="&lt;code&gt;typing.Literal&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a>[&#39;auto&#39;]</code>, default:
+                  <code>&#39;auto&#39;</code>
 )
           –
           <div class="doc-md-description">
-            <p>Backend type to use.</p>
+            <p><code>"auto"</code> (default) for automatic selection, or an emulator name of
+<a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -7507,8 +7315,9 @@ improved performance through intelligent backend selection.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Additional keyword arguments passed to the base
-<a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a>.</p>
+            <p>Forwarded to <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a> (e.g. <code>emulation_config</code>,
+<code>num_shots</code>). With <code>"auto"</code>, they are given to every selected emulator, so they
+must suit all of them, and invalid ones are only detected at the first <code>run</code>.</p>
           </div>
         </li>
     </ul>
@@ -7518,7 +7327,8 @@ improved performance through intelligent backend selection.</p>
   <summary>Example</summary>
   <div class="highlight"><pre><span></span><code><a id="qubosolver.LocalEmulator--__codelineno-0-1" name="qubosolver.LocalEmulator--__codelineno-0-1" href="#qubosolver.LocalEmulator--__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalEmulator</span>
 <a id="qubosolver.LocalEmulator--__codelineno-0-2" name="qubosolver.LocalEmulator--__codelineno-0-2" href="#qubosolver.LocalEmulator--__codelineno-0-2"></a><span class="n">emulator</span> <span class="o">=</span> <span class="n">LocalEmulator</span><span class="p">(</span><span class="n">num_shots</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
-<a id="qubosolver.LocalEmulator--__codelineno-0-3" name="qubosolver.LocalEmulator--__codelineno-0-3" href="#qubosolver.LocalEmulator--__codelineno-0-3"></a><span class="c1"># Backend will be automatically selected based on problem size</span>
+<a id="qubosolver.LocalEmulator--__codelineno-0-3" name="qubosolver.LocalEmulator--__codelineno-0-3" href="#qubosolver.LocalEmulator--__codelineno-0-3"></a><span class="c1"># Emulator will be automatically selected based on problem size</span>
+<a id="qubosolver.LocalEmulator--__codelineno-0-4" name="qubosolver.LocalEmulator--__codelineno-0-4" href="#qubosolver.LocalEmulator--__codelineno-0-4"></a><span class="n">sv_emulator</span> <span class="o">=</span> <span class="n">LocalEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="s2">"emu_sv"</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
 </code></pre></div>
 </details>
 
@@ -7538,7 +7348,7 @@ improved performance through intelligent backend selection.</p>
             <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-method&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;run&lt;/span&gt; (&lt;code&gt;qubosolver.LocalEmulator.run&lt;/code&gt;)" href="#qubosolver.LocalEmulator.run">run</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Run the quantum program on the selected backend.</p>
+              <p>Run the quantum program on the selected emulator.</p>
             </div>
           </li>
     </ul>
@@ -7547,19 +7357,35 @@ improved performance through intelligent backend selection.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>qubosolver/types/backends.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-266">266</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-267">267</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-268">268</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-269">269</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-270">270</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-271">271</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-272">272</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.LocalEmulator--source--__codelineno-0-266" name="qubosolver.LocalEmulator--source--__codelineno-0-266"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="qubosolver.LocalEmulator--source--__codelineno-0-267" name="qubosolver.LocalEmulator--source--__codelineno-0-267"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="qubosolver.LocalEmulator--source--__codelineno-0-268" name="qubosolver.LocalEmulator--source--__codelineno-0-268"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">EmulatorBackend</span><span class="p">]</span> <span class="o">=</span> <span class="n">AutoLocalEmulatorBackend</span><span class="p">,</span>
-<a id="qubosolver.LocalEmulator--source--__codelineno-0-269" name="qubosolver.LocalEmulator--source--__codelineno-0-269"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator)</span>
-<a id="qubosolver.LocalEmulator--source--__codelineno-0-270" name="qubosolver.LocalEmulator--source--__codelineno-0-270"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="qubosolver.LocalEmulator--source--__codelineno-0-271" name="qubosolver.LocalEmulator--source--__codelineno-0-271"></a><span class="w">    </span><span class="sd">"""Create a local emulator backend of the given `backend_type`."""</span>
-<a id="qubosolver.LocalEmulator--source--__codelineno-0-272" name="qubosolver.LocalEmulator--source--__codelineno-0-272"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">backend_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-135">135</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-136">136</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-137">137</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator--source--__codelineno-0-138">138</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.LocalEmulator--source--__codelineno-0-124" name="qubosolver.LocalEmulator--source--__codelineno-0-124"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-125" name="qubosolver.LocalEmulator--source--__codelineno-0-125"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-126" name="qubosolver.LocalEmulator--source--__codelineno-0-126"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-127" name="qubosolver.LocalEmulator--source--__codelineno-0-127"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="n">EmulatorName</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"auto"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-128" name="qubosolver.LocalEmulator--source--__codelineno-0-128"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator)</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-129" name="qubosolver.LocalEmulator--source--__codelineno-0-129"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-130" name="qubosolver.LocalEmulator--source--__codelineno-0-130"></a><span class="w">    </span><span class="sd">"""Create a local emulator."""</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-131" name="qubosolver.LocalEmulator--source--__codelineno-0-131"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_backend_type</span> <span class="o">=</span> <span class="n">backend_type</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-132" name="qubosolver.LocalEmulator--source--__codelineno-0-132"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_kwargs</span> <span class="o">=</span> <span class="n">kwargs</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-133" name="qubosolver.LocalEmulator--source--__codelineno-0-133"></a>    <span class="c1"># One emulator per name, created on first use.</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-134" name="qubosolver.LocalEmulator--source--__codelineno-0-134"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_emulators</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">EmulatorName</span><span class="p">,</span> <span class="n">QoolqitLocalEmulator</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-135" name="qubosolver.LocalEmulator--source--__codelineno-0-135"></a>    <span class="c1"># With an explicit name, create the emulator now to validate the arguments early.</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-136" name="qubosolver.LocalEmulator--source--__codelineno-0-136"></a>    <span class="c1"># With "auto", it is only known at `run`.</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-137" name="qubosolver.LocalEmulator--source--__codelineno-0-137"></a>    <span class="k">if</span> <span class="n">backend_type</span> <span class="o">!=</span> <span class="s2">"auto"</span><span class="p">:</span>
+<a id="qubosolver.LocalEmulator--source--__codelineno-0-138" name="qubosolver.LocalEmulator--source--__codelineno-0-138"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_get_emulator</span><span class="p">(</span><span class="n">backend_type</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -7584,12 +7410,12 @@ improved performance through intelligent backend selection.</p>
 
 
 </h4>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">run</span><span class="p">(</span><span class="n">program</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit">qoolqit</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.QuantumProgram&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit.QuantumProgram">QuantumProgram</a></span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">run</span><span class="p">(</span><span class="n">program</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit">qoolqit</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.QuantumProgram&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit.QuantumProgram">QuantumProgram</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Job&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Job">Job</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Results&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Results">Results</a></span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Run the quantum program on the selected backend.</p>
+        <p>Run the quantum program on the selected emulator.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -7599,27 +7425,7 @@ improved performance through intelligent backend selection.</p>
               (<code><a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit">qoolqit</a>.<a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.QuantumProgram&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit.QuantumProgram">QuantumProgram</a></code>)
           –
           <div class="doc-md-description">
-            <p>The quantum program to execute.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>*args</code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>, default:
-                  <code>()</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>Additional positional arguments from <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a>.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>**kwargs</code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>, default:
-                  <code>{}</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>Additional keyword arguments from <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator"><code>qoolqit.execution.LocalEmulator</code></a>.</p>
+            <p>The compiled quantum program to run.</p>
           </div>
         </li>
     </ul>
@@ -7628,10 +7434,11 @@ improved performance through intelligent backend selection.</p>
 <p><span class="doc-section-title">Returns:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>
+              <code><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Job&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Job">Job</a>[<a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Results&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Results">Results</a>]</code>
           –
           <div class="doc-md-description">
-            <p>The execution results from the local backend.</p>
+            <p>A <code>Job</code> handler, to retrieve the results,
+see <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.LocalEmulator.run"><code>qoolqit.execution.LocalEmulator.run</code></a>.</p>
           </div>
         </li>
     </ul>
@@ -7639,41 +7446,29 @@ improved performance through intelligent backend selection.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>qubosolver/types/backends.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-274">274</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-275">275</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-276">276</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-277">277</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-278">278</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-279">279</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-280">280</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-281">281</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-282">282</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-283">283</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-284">284</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-285">285</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-286">286</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-287">287</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-288">288</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-289">289</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-290">290</a></span>
-<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-291">291</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.LocalEmulator.run--source--__codelineno-0-274" name="qubosolver.LocalEmulator.run--source--__codelineno-0-274"></a><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-275" name="qubosolver.LocalEmulator.run--source--__codelineno-0-275"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-276" name="qubosolver.LocalEmulator.run--source--__codelineno-0-276"></a>    <span class="n">program</span><span class="p">:</span> <span class="n">qoolqit</span><span class="o">.</span><span class="n">QuantumProgram</span><span class="p">,</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-277" name="qubosolver.LocalEmulator.run--source--__codelineno-0-277"></a>    <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator.run)</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-278" name="qubosolver.LocalEmulator.run--source--__codelineno-0-278"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator.run)</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-279" name="qubosolver.LocalEmulator.run--source--__codelineno-0-279"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>  <span class="c1"># noqa: ANN401 (return type mirrors the selected backend's run() result)</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-280" name="qubosolver.LocalEmulator.run--source--__codelineno-0-280"></a><span class="w">    </span><span class="sd">"""Run the quantum program on the selected backend.</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-281" name="qubosolver.LocalEmulator.run--source--__codelineno-0-281"></a>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-282" name="qubosolver.LocalEmulator.run--source--__codelineno-0-282"></a><span class="sd">    Args:</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-283" name="qubosolver.LocalEmulator.run--source--__codelineno-0-283"></a><span class="sd">        program: The quantum program to execute.</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-284" name="qubosolver.LocalEmulator.run--source--__codelineno-0-284"></a><span class="sd">        *args: Additional positional arguments from [`qoolqit.execution.LocalEmulator`][].</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-285" name="qubosolver.LocalEmulator.run--source--__codelineno-0-285"></a><span class="sd">        **kwargs: Additional keyword arguments from [`qoolqit.execution.LocalEmulator`][].</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-286" name="qubosolver.LocalEmulator.run--source--__codelineno-0-286"></a>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-287" name="qubosolver.LocalEmulator.run--source--__codelineno-0-287"></a><span class="sd">    Returns:</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-288" name="qubosolver.LocalEmulator.run--source--__codelineno-0-288"></a><span class="sd">        The execution results from the local backend.</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-289" name="qubosolver.LocalEmulator.run--source--__codelineno-0-289"></a><span class="sd">    """</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-290" name="qubosolver.LocalEmulator.run--source--__codelineno-0-290"></a>    <span class="n">_warn_suboptimal_backend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_backend_type</span><span class="p">,</span> <span class="n">program</span><span class="o">.</span><span class="n">register</span><span class="o">.</span><span class="n">n_qubits</span><span class="p">)</span>
-<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-291" name="qubosolver.LocalEmulator.run--source--__codelineno-0-291"></a>    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-147">147</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-148">148</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-149">149</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-150">150</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-151">151</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-152">152</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-153">153</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-154">154</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-155">155</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#qubosolver.LocalEmulator.run--source--__codelineno-0-157">157</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.LocalEmulator.run--source--__codelineno-0-146" name="qubosolver.LocalEmulator.run--source--__codelineno-0-146"></a><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">program</span><span class="p">:</span> <span class="n">qoolqit</span><span class="o">.</span><span class="n">QuantumProgram</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Job</span><span class="p">[</span><span class="n">Results</span><span class="p">]:</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-147" name="qubosolver.LocalEmulator.run--source--__codelineno-0-147"></a><span class="w">    </span><span class="sd">"""Run the quantum program on the selected emulator.</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-148" name="qubosolver.LocalEmulator.run--source--__codelineno-0-148"></a>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-149" name="qubosolver.LocalEmulator.run--source--__codelineno-0-149"></a><span class="sd">    Args:</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-150" name="qubosolver.LocalEmulator.run--source--__codelineno-0-150"></a><span class="sd">        program: The compiled quantum program to run.</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-151" name="qubosolver.LocalEmulator.run--source--__codelineno-0-151"></a>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-152" name="qubosolver.LocalEmulator.run--source--__codelineno-0-152"></a><span class="sd">    Returns:</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-153" name="qubosolver.LocalEmulator.run--source--__codelineno-0-153"></a><span class="sd">        A `Job` handler, to retrieve the results,</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-154" name="qubosolver.LocalEmulator.run--source--__codelineno-0-154"></a><span class="sd">            see [`qoolqit.execution.LocalEmulator.run`][].</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-155" name="qubosolver.LocalEmulator.run--source--__codelineno-0-155"></a><span class="sd">    """</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-156" name="qubosolver.LocalEmulator.run--source--__codelineno-0-156"></a>    <span class="n">name</span> <span class="o">=</span> <span class="n">_resolve_emulator_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_backend_type</span><span class="p">,</span> <span class="n">program</span><span class="o">.</span><span class="n">register</span><span class="o">.</span><span class="n">n_qubits</span><span class="p">,</span> <span class="n">remote</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="qubosolver.LocalEmulator.run--source--__codelineno-0-157" name="qubosolver.LocalEmulator.run--source--__codelineno-0-157"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_emulator</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -7698,47 +7493,44 @@ improved performance through intelligent backend selection.</p>
 
 </h3>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">RemoteEmulator</span><span class="p">(</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#type">type</a></span><span class="p">[</span><span class="n"><span title="pasqal_cloud.backends.RemoteEmulatorBackend">RemoteEmulatorBackend</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="pasqal_cloud.backends.RemoteEmuFreeBackend">RemoteEmuFreeBackend</span></span><span class="p">,</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.EmulatorName&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.EmulatorName">EmulatorName</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Literal&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a></span><span class="p">[</span><span class="s2">"auto"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"qutip"</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">connection</span><span class="p">:</span> <span class="n"><span title="pulser.backend.remote.RemoteConnection">RemoteConnection</span></span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
 
 
-        <p>Remote quantum emulator with automatic backend selection.</p>
-<p>This class wraps <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a> and provides backend selection
-recommendations based on quantum register size and tractability constraints.</p>
-<p>Backend selection guidelines based on computational tractability:</p>
-<ul>
-<li>Small problems (&lt; 15 qubits):
-    <a href="https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteEmuFreeBackend"><code>RemoteEmuFreeBackend</code></a>
-    (default)</li>
-<li>Medium problems (15-25 qubits):
-    <a href="https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteSVBackend"><code>RemoteSVBackend</code></a></li>
-<li>Large problems (≥ 26 qubits):
-    <a href="https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteMPSBackend"><code>RemoteMPSBackend</code></a></li>
-</ul>
+        <p>Remote quantum emulator, with optional automatic emulator selection.</p>
+<p>Works like <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalEmulator&lt;/span&gt;" href="#qubosolver.LocalEmulator"><code>LocalEmulator</code></a>, but wraps
+<a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a>: programs are submitted through a <code>connection</code>,
+and <code>run</code> returns as soon as the job is submitted.</p>
+<p>Fees may apply for remote execution: the default <code>"qutip"</code> is the free engine, but with
+<code>"auto"</code>, programs of 15 qubits or more run on paid engines.</p>
 
-
-<details class="note" open>
-  <summary>Note</summary>
-  <p><code>RemoteEmuFreeBackend</code> becomes intractable beyond ~15 qubits, similar to its
-local counterpart <code>QutipBackendV2</code>. For larger problems, <code>RemoteSVBackend</code> and
-<code>RemoteMPSBackend</code> are necessary. Fees may apply for remote execution.</p>
-</details>
 
 <p><span class="doc-section-title">Parameters:</span></p>
     <ul>
         <li class="doc-section-item field-body">
             <b><code>backend_type</code></b>
-              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#type">type</a>[<span title="pasqal_cloud.backends.RemoteEmulatorBackend">RemoteEmulatorBackend</span>]</code>, default:
-                  <code><span title="pasqal_cloud.backends.RemoteEmuFreeBackend">RemoteEmuFreeBackend</span></code>
+              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.EmulatorName&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.EmulatorName">EmulatorName</a> | <a class="autorefs autorefs-external" title="&lt;code&gt;typing.Literal&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a>[&#39;auto&#39;]</code>, default:
+                  <code>&#39;qutip&#39;</code>
 )
           –
           <div class="doc-md-description">
-            <p>Backend type to use.</p>
+            <p>An emulator name of <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a> (default
+<code>"qutip"</code>), or <code>"auto"</code> for automatic selection.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>connection</code></b>
+              (<code><span title="pulser.backend.remote.RemoteConnection">RemoteConnection</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Connection to submit the programs to the remote emulators.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -7748,8 +7540,10 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
 )
           –
           <div class="doc-md-description">
-            <p>Additional keyword arguments passed to the base
-<a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a>.</p>
+            <p>Forwarded to <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a> (e.g.
+<code>emulation_config</code>, <code>num_shots</code>). With <code>"auto"</code>, they are given to every selected
+emulator, so they must suit all of them, and invalid ones are only detected at the
+first <code>run</code>.</p>
           </div>
         </li>
     </ul>
@@ -7757,11 +7551,10 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
 
 <details class="example" open>
   <summary>Example</summary>
-  <div class="highlight"><pre><span></span><code><a id="qubosolver.RemoteEmulator--__codelineno-0-1" name="qubosolver.RemoteEmulator--__codelineno-0-1" href="#qubosolver.RemoteEmulator--__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteEmulator</span>
-<a id="qubosolver.RemoteEmulator--__codelineno-0-2" name="qubosolver.RemoteEmulator--__codelineno-0-2" href="#qubosolver.RemoteEmulator--__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>
-<a id="qubosolver.RemoteEmulator--__codelineno-0-3" name="qubosolver.RemoteEmulator--__codelineno-0-3" href="#qubosolver.RemoteEmulator--__codelineno-0-3"></a><span class="n">connection</span> <span class="o">=</span> <span class="n">PasqalCloudConnection</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">password</span><span class="o">=</span><span class="s2">"pass"</span><span class="p">,</span> <span class="n">project_id</span><span class="o">=</span><span class="s2">"project"</span><span class="p">)</span>
-<a id="qubosolver.RemoteEmulator--__codelineno-0-4" name="qubosolver.RemoteEmulator--__codelineno-0-4" href="#qubosolver.RemoteEmulator--__codelineno-0-4"></a><span class="n">emulator</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
-<a id="qubosolver.RemoteEmulator--__codelineno-0-5" name="qubosolver.RemoteEmulator--__codelineno-0-5" href="#qubosolver.RemoteEmulator--__codelineno-0-5"></a><span class="c1"># Uses RemoteEmuFreeBackend by default</span>
+  <div class="highlight"><pre><span></span><code><a id="qubosolver.RemoteEmulator--__codelineno-0-1" name="qubosolver.RemoteEmulator--__codelineno-0-1" href="#qubosolver.RemoteEmulator--__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pasqal_cloud</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasqalCloudConnection</span>
+<a id="qubosolver.RemoteEmulator--__codelineno-0-2" name="qubosolver.RemoteEmulator--__codelineno-0-2" href="#qubosolver.RemoteEmulator--__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteEmulator</span>
+<a id="qubosolver.RemoteEmulator--__codelineno-0-3" name="qubosolver.RemoteEmulator--__codelineno-0-3" href="#qubosolver.RemoteEmulator--__codelineno-0-3"></a><span class="n">connection</span> <span class="o">=</span> <span class="n">PasqalCloudConnection</span><span class="p">(</span><span class="n">username</span><span class="o">=...</span><span class="p">,</span> <span class="n">password</span><span class="o">=...</span><span class="p">,</span> <span class="n">project_id</span><span class="o">=...</span><span class="p">)</span>
+<a id="qubosolver.RemoteEmulator--__codelineno-0-4" name="qubosolver.RemoteEmulator--__codelineno-0-4" href="#qubosolver.RemoteEmulator--__codelineno-0-4"></a><span class="n">emulator</span> <span class="o">=</span> <span class="n">RemoteEmulator</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="s2">"qutip"</span><span class="p">,</span> <span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">num_shots</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
 </code></pre></div>
 </details>
 
@@ -7781,7 +7574,7 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
             <b><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-method&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;run&lt;/span&gt; (&lt;code&gt;qubosolver.RemoteEmulator.run&lt;/code&gt;)" href="#qubosolver.RemoteEmulator.run">run</a></code></b>
             –
             <div class="doc-md-description">
-              <p>Run the quantum program on the selected backend.</p>
+              <p>Submit the quantum program to the selected emulator.</p>
             </div>
           </li>
     </ul>
@@ -7790,19 +7583,41 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>qubosolver/types/backends.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-330">330</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-331">331</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-332">332</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-333">333</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-334">334</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-335">335</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-336">336</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.RemoteEmulator--source--__codelineno-0-330" name="qubosolver.RemoteEmulator--source--__codelineno-0-330"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="qubosolver.RemoteEmulator--source--__codelineno-0-331" name="qubosolver.RemoteEmulator--source--__codelineno-0-331"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="qubosolver.RemoteEmulator--source--__codelineno-0-332" name="qubosolver.RemoteEmulator--source--__codelineno-0-332"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">RemoteEmulatorBackend</span><span class="p">]</span> <span class="o">=</span> <span class="n">RemoteEmuFreeBackend</span><span class="p">,</span>
-<a id="qubosolver.RemoteEmulator--source--__codelineno-0-333" name="qubosolver.RemoteEmulator--source--__codelineno-0-333"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator)</span>
-<a id="qubosolver.RemoteEmulator--source--__codelineno-0-334" name="qubosolver.RemoteEmulator--source--__codelineno-0-334"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="qubosolver.RemoteEmulator--source--__codelineno-0-335" name="qubosolver.RemoteEmulator--source--__codelineno-0-335"></a><span class="w">    </span><span class="sd">"""Create a remote emulator backend of the given `backend_type`."""</span>
-<a id="qubosolver.RemoteEmulator--source--__codelineno-0-336" name="qubosolver.RemoteEmulator--source--__codelineno-0-336"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">backend_type</span><span class="o">=</span><span class="n">backend_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-188">188</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-190">190</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-191">191</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-192">192</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-193">193</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-194">194</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-195">195</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-196">196</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-197">197</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-198">198</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-199">199</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-200">200</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-201">201</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-202">202</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-203">203</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-204">204</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator--source--__codelineno-0-205">205</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.RemoteEmulator--source--__codelineno-0-188" name="qubosolver.RemoteEmulator--source--__codelineno-0-188"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-189" name="qubosolver.RemoteEmulator--source--__codelineno-0-189"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-190" name="qubosolver.RemoteEmulator--source--__codelineno-0-190"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-191" name="qubosolver.RemoteEmulator--source--__codelineno-0-191"></a>    <span class="n">backend_type</span><span class="p">:</span> <span class="n">EmulatorName</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"auto"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"qutip"</span><span class="p">,</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-192" name="qubosolver.RemoteEmulator--source--__codelineno-0-192"></a>    <span class="n">connection</span><span class="p">:</span> <span class="n">RemoteConnection</span><span class="p">,</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-193" name="qubosolver.RemoteEmulator--source--__codelineno-0-193"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator)</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-194" name="qubosolver.RemoteEmulator--source--__codelineno-0-194"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-195" name="qubosolver.RemoteEmulator--source--__codelineno-0-195"></a><span class="w">    </span><span class="sd">"""Create a remote emulator."""</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-196" name="qubosolver.RemoteEmulator--source--__codelineno-0-196"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_backend_type</span> <span class="o">=</span> <span class="n">backend_type</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-197" name="qubosolver.RemoteEmulator--source--__codelineno-0-197"></a>    <span class="c1"># Early validation, even with "auto" where emulators are only created at `run`.</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-198" name="qubosolver.RemoteEmulator--source--__codelineno-0-198"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="o">=</span> <span class="n">PulserRemoteBackend</span><span class="o">.</span><span class="n">validate_connection</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-199" name="qubosolver.RemoteEmulator--source--__codelineno-0-199"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_kwargs</span> <span class="o">=</span> <span class="n">kwargs</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-200" name="qubosolver.RemoteEmulator--source--__codelineno-0-200"></a>    <span class="c1"># One emulator per name, created on first use.</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-201" name="qubosolver.RemoteEmulator--source--__codelineno-0-201"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_emulators</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">EmulatorName</span><span class="p">,</span> <span class="n">QoolqitRemoteEmulator</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-202" name="qubosolver.RemoteEmulator--source--__codelineno-0-202"></a>    <span class="c1"># With an explicit name, create the emulator now to validate the arguments early.</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-203" name="qubosolver.RemoteEmulator--source--__codelineno-0-203"></a>    <span class="c1"># With "auto", it is only known at `run`.</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-204" name="qubosolver.RemoteEmulator--source--__codelineno-0-204"></a>    <span class="k">if</span> <span class="n">backend_type</span> <span class="o">!=</span> <span class="s2">"auto"</span><span class="p">:</span>
+<a id="qubosolver.RemoteEmulator--source--__codelineno-0-205" name="qubosolver.RemoteEmulator--source--__codelineno-0-205"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_get_emulator</span><span class="p">(</span><span class="n">backend_type</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
                   </details>
 
@@ -7827,12 +7642,13 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
 
 
 </h4>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">run</span><span class="p">(</span><span class="n">program</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit">qoolqit</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.QuantumProgram&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit.QuantumProgram">QuantumProgram</a></span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">run</span><span class="p">(</span><span class="n">program</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit">qoolqit</a></span><span class="o">.</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.QuantumProgram&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit.QuantumProgram">QuantumProgram</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Job&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Job">Job</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Results&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Results">Results</a></span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Run the quantum program on the selected backend.</p>
+        <p>Submit the quantum program to the selected emulator.</p>
+<p><code>run</code> returns as soon as the job is submitted, the job runs remotely.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -7842,27 +7658,7 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
               (<code><a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit">qoolqit</a>.<a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.QuantumProgram&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/qoolqit/#qoolqit.QuantumProgram">QuantumProgram</a></code>)
           –
           <div class="doc-md-description">
-            <p>The quantum program to execute.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>*args</code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>, default:
-                  <code>()</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>Additional positional arguments for <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a>.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>**kwargs</code></b>
-              (<code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>, default:
-                  <code>{}</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>Additional keyword arguments for <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator"><code>qoolqit.execution.RemoteEmulator</code></a>.</p>
+            <p>The compiled quantum program to run.</p>
           </div>
         </li>
     </ul>
@@ -7871,10 +7667,11 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
 <p><span class="doc-section-title">Returns:</span></p>
     <ul>
         <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>
+              <code><a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Job&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Job">Job</a>[<a class="autorefs autorefs-external" title="&lt;code&gt;qoolqit.execution.Results&lt;/code&gt;" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.Results">Results</a>]</code>
           –
           <div class="doc-md-description">
-            <p>The execution results from the remote backend.</p>
+            <p>A <code>Job</code> handler, to check the status and retrieve the results,
+see <a class="autorefs autorefs-external" href="https://docs.pasqal.com/qoolqit/reference/execution/#qoolqit.execution.RemoteEmulator.run"><code>qoolqit.execution.RemoteEmulator.run</code></a>.</p>
           </div>
         </li>
     </ul>
@@ -7882,41 +7679,33 @@ local counterpart <code>QutipBackendV2</code>. For larger problems, <code>Remote
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>qubosolver/types/backends.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-338">338</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-339">339</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-340">340</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-341">341</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-342">342</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-343">343</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-344">344</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-345">345</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-346">346</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-347">347</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-348">348</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-349">349</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-350">350</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-351">351</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-352">352</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-353">353</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-354">354</a></span>
-<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-355">355</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-338" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-338"></a><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-339" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-339"></a>    <span class="bp">self</span><span class="p">,</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-340" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-340"></a>    <span class="n">program</span><span class="p">:</span> <span class="n">qoolqit</span><span class="o">.</span><span class="n">QuantumProgram</span><span class="p">,</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-341" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-341"></a>    <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator.run)</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-342" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-342"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>  <span class="c1"># noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator.run)</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-343" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-343"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>  <span class="c1"># noqa: ANN401 (return type mirrors the selected backend's run() result)</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-344" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-344"></a><span class="w">    </span><span class="sd">"""Run the quantum program on the selected backend.</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-345" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-345"></a>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-346" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-346"></a><span class="sd">    Args:</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-347" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-347"></a><span class="sd">        program: The quantum program to execute.</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-348" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-348"></a><span class="sd">        *args: Additional positional arguments for [`qoolqit.execution.RemoteEmulator`][].</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-349" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-349"></a><span class="sd">        **kwargs: Additional keyword arguments for [`qoolqit.execution.RemoteEmulator`][].</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-350" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-350"></a>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-351" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-351"></a><span class="sd">    Returns:</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-352" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-352"></a><span class="sd">        The execution results from the remote backend.</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-353" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-353"></a><span class="sd">    """</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-354" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-354"></a>    <span class="n">_warn_suboptimal_backend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_backend_type</span><span class="p">,</span> <span class="n">program</span><span class="o">.</span><span class="n">register</span><span class="o">.</span><span class="n">n_qubits</span><span class="p">)</span>
-<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-355" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-355"></a>    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-215">215</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-216">216</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-217">217</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-218">218</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-219">219</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-220">220</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-221">221</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-222">222</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-223">223</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-224">224</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-225">225</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-226">226</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-227">227</a></span>
+<span class="normal"><a href="#qubosolver.RemoteEmulator.run--source--__codelineno-0-228">228</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-215" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-215"></a><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">program</span><span class="p">:</span> <span class="n">qoolqit</span><span class="o">.</span><span class="n">QuantumProgram</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Job</span><span class="p">[</span><span class="n">Results</span><span class="p">]:</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-216" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-216"></a><span class="w">    </span><span class="sd">"""Submit the quantum program to the selected emulator.</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-217" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-217"></a>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-218" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-218"></a><span class="sd">    `run` returns as soon as the job is submitted, the job runs remotely.</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-219" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-219"></a>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-220" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-220"></a><span class="sd">    Args:</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-221" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-221"></a><span class="sd">        program: The compiled quantum program to run.</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-222" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-222"></a>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-223" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-223"></a><span class="sd">    Returns:</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-224" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-224"></a><span class="sd">        A `Job` handler, to check the status and retrieve the results,</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-225" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-225"></a><span class="sd">            see [`qoolqit.execution.RemoteEmulator.run`][].</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-226" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-226"></a><span class="sd">    """</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-227" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-227"></a>    <span class="n">name</span> <span class="o">=</span> <span class="n">_resolve_emulator_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_backend_type</span><span class="p">,</span> <span class="n">program</span><span class="o">.</span><span class="n">register</span><span class="o">.</span><span class="n">n_qubits</span><span class="p">,</span> <span class="n">remote</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="qubosolver.RemoteEmulator.run--source--__codelineno-0-228" name="qubosolver.RemoteEmulator.run--source--__codelineno-0-228"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_emulator</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">program</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
