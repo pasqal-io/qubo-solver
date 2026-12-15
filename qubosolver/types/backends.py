@@ -3,16 +3,14 @@
 # Licensed under the Pasqal Open-Source Software License 2026 (MIT-derived).
 # See LICENSE.md in the project root for the full terms.
 
-"""Local and remote quantum backend implementation with automatic backend selection.
+"""Local and remote quantum emulators with automatic emulator selection.
 
-This module provides wrapper classes for quantum emulators that automatically
-select the optimal backend implementation based on the quantum register size.
-
-The automatic selection optimizes performance by choosing backends that are
-most efficient for the given problem size:
-- Small problems (< 15 qubits): QutipBackendV2 (local) / RemoteEmuFreeBackend (remote)
-- Medium problems (15-25 qubits): SVBackend (local) / RemoteSVBackend (remote)
-- Large problems (≥ 26 qubits): MPSBackend (local) / RemoteMPSBackend (remote)
+This module provides `LocalEmulator` and `RemoteEmulator`, wrappers of
+`qoolqit.execution.LocalEmulator` and `qoolqit.execution.RemoteEmulator` that can select
+the optimal emulator from the quantum register size:
+- Small problems (< 15 qubits): "qutip"
+- Medium problems (15-25 qubits): "emu_sv"
+- Large problems (≥ 26 qubits): "emu_mps"
 
 References:
 - SVBackend performance benchmarks: https://pasqal-io.github.io/emulators/latest/emu_sv/benchmarks/performance/
@@ -24,332 +22,207 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal
 
-from emu_mps import MPSBackend
-from emu_sv import SVBackend
-from pasqal_cloud.backends import (
-    RemoteEmuFreeBackend,
-    RemoteEmulatorBackend,
-    RemoteMPSBackend,
-    RemoteSVBackend,
-)
-from pulser.backend.abc import EmulatorBackend
-from pulser_simulation import QutipBackendV2
-from qoolqit.execution import (
-    LocalEmulator as QoolqitLocalEmulator,
-)
-from qoolqit.execution import (
-    RemoteEmulator as QoolqitRemoteEmulator,
-)
+from qoolqit.execution import EmulatorName
+from qoolqit.execution import LocalEmulator as QoolqitLocalEmulator
+from qoolqit.execution import RemoteEmulator as QoolqitRemoteEmulator
+from qoolqit.execution.backends import PulserRemoteBackend
 
 if TYPE_CHECKING:
-    import pulser
     import qoolqit
+    from pulser.backend.remote import RemoteConnection
+    from qoolqit.execution import Job, Results
 
 logger = logging.getLogger(__name__)
 
-# Thresholds for automatic backend selection based on number of qubits
-_MPS_THRESHOLD = 26  # Use MPS-based backends for problems with ≥26 qubits
-_SV_THRESHOLD = 15  # Use state-vector backends for problems with ≥15 qubits
+# Thresholds for automatic emulator selection based on number of qubits
+_MPS_THRESHOLD = 26  # Use MPS-based emulators for problems with ≥26 qubits
+_SV_THRESHOLD = 15  # Use state-vector emulators for problems with ≥15 qubits
 
 
-def _get_backend_type(
-    backend_id: Literal["qutip", "emu_sv", "emu_mps"], remote: bool
-) -> type[EmulatorBackend | RemoteEmulatorBackend]:
-    """Get the backend type for a given backend ID and execution mode.
-
-    Args:
-        backend_id: Backend identifier.
-        remote: Whether to get a remote or local backend type.
-
-    Returns:
-        The backend class for the specified ID and execution mode.
-
-    Raises:
-        ValueError: If the backend_id is not recognized.
-    """
-    match (backend_id, remote):
-        case ("qutip", True):
-            return RemoteEmuFreeBackend
-        case ("qutip", False):
-            return QutipBackendV2
-        case ("emu_sv", True):
-            return RemoteSVBackend
-        case ("emu_sv", False):
-            return cast("type[EmulatorBackend]", SVBackend)
-        case ("emu_mps", True):
-            return RemoteMPSBackend
-        case ("emu_mps", False):
-            return cast("type[EmulatorBackend]", MPSBackend)
-        case _:
-            msg = f"Backend ID '{backend_id}' is not recognized"
-            raise ValueError(msg)
-
-
-def _select_backend_type(
-    n_qubits: int, remote: bool
-) -> type[EmulatorBackend | RemoteEmulatorBackend]:
-    """Select the appropriate backend class based on the number of qubits.
+def _select_emulator_name(n_qubits: int) -> EmulatorName:
+    """Select the appropriate emulator name based on the number of qubits.
 
     Args:
         n_qubits: Number of qubits in the quantum register.
-        remote: Whether to select a remote or local backend.
 
     Returns:
-        The selected backend class appropriate for the given problem size.
-            `QutipBackendV2`/`RemoteEmuFreeBackend` become intractable beyond 15 qubits.
+        The emulator name appropriate for the given problem size.
+            `"qutip"` becomes intractable beyond 15 qubits.
     """
     if n_qubits >= _MPS_THRESHOLD:
-        return _get_backend_type("emu_mps", remote)
+        return "emu_mps"
     if n_qubits >= _SV_THRESHOLD:
-        return _get_backend_type("emu_sv", remote)
-    return _get_backend_type("qutip", remote)
+        return "emu_sv"
+    return "qutip"
 
 
-class AutoLocalEmulatorBackend(EmulatorBackend):
-    """Factory class that automatically selects optimal emulator backends.
+def _resolve_emulator_name(
+    backend_type: EmulatorName | Literal["auto"], n_qubits: int, *, remote: bool
+) -> EmulatorName:
+    """Return the emulator name to run a program of `n_qubits` qubits on.
 
-    This factory uses `__new__` to return instances of different backend types
-    based on quantum register size for optimal performance:
-
-    - [`MPSBackend`](https://pasqal-io.github.io/emulators/latest/emu_mps/api/#mpsbackend)
-        for large problems (≥26 qubits)
-    - [`SVBackend`](https://pasqal-io.github.io/emulators/latest/emu_sv/api/#svbackend)
-        for medium problems (15-25 qubits)
-    - [`QutipBackendV2`](https://docs.pasqal.com/pulser/apidoc/_autosummary/pulser_simulation.QutipBackendV2)
-        for small problems (<15 qubits)
-
-    Note:
-        This class acts as a factory and never instantiates itself.
-        The `__new__` method directly returns instances of the selected backend type.
-    """
-
-    def __new__(  # type: ignore[misc]
-        cls,
-        sequence: pulser.Sequence,
-        *args: Any,  # noqa: ANN401 (forwarded to the selected backend's constructor)
-        **kwargs: Any,  # noqa: ANN401 (forwarded to the selected backend's constructor)
-    ) -> EmulatorBackend:
-        """Create a local emulator backend selected from the sequence size.
-
-        Args:
-            sequence: The pulse sequence to simulate.
-            *args: Additional positional arguments passed to the selected backend.
-            **kwargs: Additional keyword arguments passed to the selected backend.
-
-        Returns:
-            An instance of the automatically selected backend (`MPSBackend`, `SVBackend`,
-                or `QutipBackendV2`).
-
-        Note:
-            Required by `qoolqit.LocalEmulator` which expects backend_type to pass
-            `issubclass(backend_type, EmulatorBackend)` checks.
-            Type checking is suppressed (`type: ignore[misc]`) because this factory pattern,
-            where `__new__` returns an instance of a different class, confuses static analyzers.
-        """
-        n_qubits = len(sequence.register.qubit_ids)
-        backend_type = _select_backend_type(n_qubits, False)
-        logger.info("Selected %s for %d qubits.", backend_type.__name__, n_qubits)
-        return backend_type(sequence, *args, **kwargs)
-
-
-class AutoRemoteEmulatorBackend(RemoteEmulatorBackend):
-    """Factory class that automatically selects optimal remote emulator backends.
-
-    This factory uses `__new__` to return instances of different remote backend types
-    based on quantum register size for optimal performance:
-
-    - [`RemoteMPSBackend`](https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteMPSBackend)
-        for large problems (≥26 qubits)
-    - [`RemoteSVBackend`](https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteSVBackend)
-        for medium problems (15-25 qubits)
-    - [`RemoteEmuFreeBackend`](https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteEmuFreeBackend)
-        for small problems (<15 qubits)
-
-    Note:
-        This class acts as a factory and never instantiates itself.
-        The `__new__` method directly returns instances of the selected remote backend type.
-    """
-
-    def __new__(  # type: ignore[misc]
-        cls,
-        sequence: pulser.Sequence,
-        *args: Any,  # noqa: ANN401 (forwarded to the selected backend's constructor)
-        **kwargs: Any,  # noqa: ANN401 (forwarded to the selected backend's constructor)
-    ) -> RemoteEmulatorBackend:
-        """Create a remote emulator backend selected from the sequence size.
-
-        Args:
-            sequence: The pulse sequence to simulate.
-            *args: Additional positional arguments passed to the selected backend.
-            **kwargs: Additional keyword arguments passed to the selected backend.
-
-        Returns:
-            An instance of the automatically selected remote backend (`RemoteMPSBackend`,
-                `RemoteSVBackend`, or `RemoteEmuFreeBackend`).
-
-        Note:
-            Required by `qoolqit.RemoteLocalEmulator` which expects backend_type to pass
-            `issubclass(backend_type, EmulatorBackend)` checks.
-            Type checking is suppressed (`type: ignore[misc]`) because this factory pattern,
-            where `__new__` returns an instance of a different class, confuses static analyzers.
-        """
-        n_qubits = len(sequence.register.qubit_ids)
-        backend_type = _select_backend_type(n_qubits, True)
-        logger.info("Selected %s for %d qubits.", backend_type.__name__, n_qubits)
-        backend = backend_type(sequence, *args, **kwargs)
-        assert isinstance(backend, RemoteEmulatorBackend)  # nosec B101
-        return backend
-
-
-def _warn_suboptimal_backend(
-    backend_type: type[EmulatorBackend | RemoteEmulatorBackend],
-    n_qubits: int,
-) -> None:
-    """Warn if using a suboptimal backend for the given problem size.
+    With `"auto"`, select the optimal emulator and log it. With an explicit name, return it,
+    and warn when it is suboptimal.
 
     Args:
-        backend_type: The currently selected backend type.
-        n_qubits: Number of qubits in the quantum program.
+        backend_type: `"auto"` for automatic selection, or an emulator name.
+        n_qubits: Number of qubits in the quantum register.
+        remote: Whether the emulator runs remotely, to mention fees in the warning.
+
+    Returns:
+        The emulator name.
     """
-    if backend_type in [AutoLocalEmulatorBackend, AutoRemoteEmulatorBackend]:
-        return
-
-    remote = issubclass(backend_type, RemoteEmulatorBackend)
-
-    optimal_backend_type = _select_backend_type(n_qubits, remote)
-
-    if backend_type is optimal_backend_type:
-        return
-
-    warning_msg = (
-        f"Using {backend_type.__name__} for {n_qubits} qubits. "
-        f"Consider using {optimal_backend_type.__name__} which is recommended "
-        f"for this problem size."
-    )
-
-    if remote:
-        warning_msg += " Note: Fees may apply for remote execution."
-
-    logger.warning(warning_msg)
-    warnings.warn(warning_msg, UserWarning, stacklevel=2)
+    optimal_name = _select_emulator_name(n_qubits)
+    if backend_type == "auto":
+        logger.info("Selected emulator %r for %d qubits.", optimal_name, n_qubits)
+        return optimal_name
+    if backend_type != optimal_name:
+        warning_msg = (
+            f"Using emulator {backend_type!r} for {n_qubits} qubits. "
+            f"Consider using {optimal_name!r} which is recommended "
+            f"for this problem size."
+        )
+        if remote:
+            warning_msg += " Note: Fees may apply for remote execution."
+        # Points at the caller of `LocalEmulator.run` / `RemoteEmulator.run`.
+        warnings.warn(warning_msg, UserWarning, stacklevel=3)
+    return backend_type
 
 
-class LocalEmulator(QoolqitLocalEmulator):
-    """Local quantum emulator with automatic backend selection.
+class LocalEmulator:
+    """Local quantum emulator with automatic emulator selection.
 
-    This class wraps [`qoolqit.execution.LocalEmulator`][] and automatically selects
-    the optimal local backend based on the quantum register size.
-    It provides the same interface as the base [`qoolqit.execution.LocalEmulator`][] but with
-    improved performance through intelligent backend selection.
+    This class is a convenience wrapper around [`qoolqit.execution.LocalEmulator`][], which
+    adds the `"auto"` emulator name. `"auto"` selects the optimal emulator from the register
+    size of each program run:
 
-    The optimal backend selection follows these guidelines:
+    - Small problems (< 15 qubits): `"qutip"`
+    - Medium problems (15-25 qubits): `"emu_sv"`
+    - Large problems (≥ 26 qubits): `"emu_mps"`
 
-    - Small problems (< 15 qubits): [`QutipBackendV2`](https://docs.pasqal.com/pulser/apidoc/_autosummary/pulser_simulation.QutipBackendV2)
-    - Medium problems (15-25 qubits): [`SVBackend`](https://pasqal-io.github.io/emulators/latest/emu_sv/api/#svbackend)
-    - Large problems (≥ 26 qubits): [`MPSBackend`](https://pasqal-io.github.io/emulators/latest/emu_mps/api/#mpsbackend)
+    With an explicit emulator name, a warning is emitted when it is suboptimal for the
+    program's register size.
 
     Args:
-        backend_type: Backend type to use.
-        **kwargs: Additional keyword arguments passed to the base
+        backend_type: `"auto"` (default) for automatic selection, or an emulator name of
             [`qoolqit.execution.LocalEmulator`][].
+        **kwargs: Forwarded to [`qoolqit.execution.LocalEmulator`][] (e.g. `emulation_config`,
+            `num_shots`). With `"auto"`, they are given to every selected emulator, so they
+            must suit all of them, and invalid ones are only detected at the first `run`.
 
     Example:
         ```python
         from qubosolver import LocalEmulator
         emulator = LocalEmulator(num_shots=1000)
-        # Backend will be automatically selected based on problem size
+        # Emulator will be automatically selected based on problem size
+        sv_emulator = LocalEmulator(backend_type="emu_sv", num_shots=1000)
         ```
     """
 
     def __init__(
         self,
-        backend_type: type[EmulatorBackend] = AutoLocalEmulatorBackend,
+        *,
+        backend_type: EmulatorName | Literal["auto"] = "auto",
         **kwargs: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator)
     ) -> None:
-        """Create a local emulator backend of the given `backend_type`."""
-        super().__init__(backend_type=backend_type, **kwargs)
+        """Create a local emulator."""
+        self._backend_type = backend_type
+        self._kwargs = kwargs
+        # One emulator per name, created on first use.
+        self._emulators: dict[EmulatorName, QoolqitLocalEmulator] = {}
+        # With an explicit name, create the emulator now to validate the arguments early.
+        # With "auto", it is only known at `run`.
+        if backend_type != "auto":
+            self._get_emulator(backend_type)
 
-    def run(
-        self,
-        program: qoolqit.QuantumProgram,
-        *args: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator.run)
-        **kwargs: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator.run)
-    ) -> Any:  # noqa: ANN401 (return type mirrors the selected backend's run() result)
-        """Run the quantum program on the selected backend.
+    def _get_emulator(self, name: EmulatorName) -> QoolqitLocalEmulator:
+        """Return the qoolqit emulator named `name`, creating it on first use."""
+        if name not in self._emulators:
+            self._emulators[name] = QoolqitLocalEmulator(backend_type=name, **self._kwargs)
+        return self._emulators[name]
+
+    def run(self, program: qoolqit.QuantumProgram) -> Job[Results]:
+        """Run the quantum program on the selected emulator.
 
         Args:
-            program: The quantum program to execute.
-            *args: Additional positional arguments from [`qoolqit.execution.LocalEmulator`][].
-            **kwargs: Additional keyword arguments from [`qoolqit.execution.LocalEmulator`][].
+            program: The compiled quantum program to run.
 
         Returns:
-            The execution results from the local backend.
+            A `Job` handler, to retrieve the results,
+                see [`qoolqit.execution.LocalEmulator.run`][].
         """
-        _warn_suboptimal_backend(self._backend_type, program.register.n_qubits)
-        return super().run(program, *args, **kwargs)
+        name = _resolve_emulator_name(self._backend_type, program.register.n_qubits, remote=False)
+        return self._get_emulator(name).run(program)
 
 
-class RemoteEmulator(QoolqitRemoteEmulator):
-    """Remote quantum emulator with automatic backend selection.
+class RemoteEmulator:
+    """Remote quantum emulator, with optional automatic emulator selection.
 
-    This class wraps [`qoolqit.execution.RemoteEmulator`][] and provides backend selection
-    recommendations based on quantum register size and tractability constraints.
+    Works like [`LocalEmulator`][qubosolver.LocalEmulator], but wraps
+    [`qoolqit.execution.RemoteEmulator`][]: programs are submitted through a `connection`,
+    and `run` returns as soon as the job is submitted.
 
-    Backend selection guidelines based on computational tractability:
-
-    - Small problems (< 15 qubits):
-        [`RemoteEmuFreeBackend`](https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteEmuFreeBackend)
-        (default)
-    - Medium problems (15-25 qubits):
-        [`RemoteSVBackend`](https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteSVBackend)
-    - Large problems (≥ 26 qubits):
-        [`RemoteMPSBackend`](https://docs.pasqal.com/cloud/pasqal-cloud/reference/backends/#pasqal_cloud.backends.RemoteMPSBackend)
-
-    Note:
-        `RemoteEmuFreeBackend` becomes intractable beyond ~15 qubits, similar to its
-        local counterpart `QutipBackendV2`. For larger problems, `RemoteSVBackend` and
-        `RemoteMPSBackend` are necessary. Fees may apply for remote execution.
+    Fees may apply for remote execution: the default `"qutip"` is the free engine, but with
+    `"auto"`, programs of 15 qubits or more run on paid engines.
 
     Args:
-        backend_type: Backend type to use.
-        **kwargs: Additional keyword arguments passed to the base
-            [`qoolqit.execution.RemoteEmulator`][].
+        backend_type: An emulator name of [`qoolqit.execution.RemoteEmulator`][] (default
+            `"qutip"`), or `"auto"` for automatic selection.
+        connection: Connection to submit the programs to the remote emulators.
+        **kwargs: Forwarded to [`qoolqit.execution.RemoteEmulator`][] (e.g.
+            `emulation_config`, `num_shots`). With `"auto"`, they are given to every selected
+            emulator, so they must suit all of them, and invalid ones are only detected at the
+            first `run`.
 
     Example:
         ```python
-        from qubosolver import RemoteEmulator
         from pasqal_cloud import PasqalCloudConnection
-        connection = PasqalCloudConnection(username="user", password="pass", project_id="project")
-        emulator = RemoteEmulator(connection=connection, num_shots=1000)
-        # Uses RemoteEmuFreeBackend by default
+        from qubosolver import RemoteEmulator
+        connection = PasqalCloudConnection(username=..., password=..., project_id=...)
+        emulator = RemoteEmulator(backend_type="qutip", connection=connection, num_shots=1000)
         ```
     """
 
     def __init__(
         self,
-        backend_type: type[RemoteEmulatorBackend] = RemoteEmuFreeBackend,
+        *,
+        backend_type: EmulatorName | Literal["auto"] = "qutip",
+        connection: RemoteConnection,
         **kwargs: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator)
     ) -> None:
-        """Create a remote emulator backend of the given `backend_type`."""
-        super().__init__(backend_type=backend_type, **kwargs)
+        """Create a remote emulator."""
+        self._backend_type = backend_type
+        # Early validation, even with "auto" where emulators are only created at `run`.
+        self._connection = PulserRemoteBackend.validate_connection(connection)
+        self._kwargs = kwargs
+        # One emulator per name, created on first use.
+        self._emulators: dict[EmulatorName, QoolqitRemoteEmulator] = {}
+        # With an explicit name, create the emulator now to validate the arguments early.
+        # With "auto", it is only known at `run`.
+        if backend_type != "auto":
+            self._get_emulator(backend_type)
 
-    def run(
-        self,
-        program: qoolqit.QuantumProgram,
-        *args: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator.run)
-        **kwargs: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.RemoteEmulator.run)
-    ) -> Any:  # noqa: ANN401 (return type mirrors the selected backend's run() result)
-        """Run the quantum program on the selected backend.
+    def _get_emulator(self, name: EmulatorName) -> QoolqitRemoteEmulator:
+        """Return the qoolqit emulator named `name`, creating it on first use."""
+        if name not in self._emulators:
+            self._emulators[name] = QoolqitRemoteEmulator(
+                backend_type=name, connection=self._connection, **self._kwargs
+            )
+        return self._emulators[name]
+
+    def run(self, program: qoolqit.QuantumProgram) -> Job[Results]:
+        """Submit the quantum program to the selected emulator.
+
+        `run` returns as soon as the job is submitted, the job runs remotely.
 
         Args:
-            program: The quantum program to execute.
-            *args: Additional positional arguments for [`qoolqit.execution.RemoteEmulator`][].
-            **kwargs: Additional keyword arguments for [`qoolqit.execution.RemoteEmulator`][].
+            program: The compiled quantum program to run.
 
         Returns:
-            The execution results from the remote backend.
+            A `Job` handler, to check the status and retrieve the results,
+                see [`qoolqit.execution.RemoteEmulator.run`][].
         """
-        _warn_suboptimal_backend(self._backend_type, program.register.n_qubits)
-        return super().run(program, *args, **kwargs)
+        name = _resolve_emulator_name(self._backend_type, program.register.n_qubits, remote=True)
+        return self._get_emulator(name).run(program)
