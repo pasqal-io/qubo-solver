@@ -100,7 +100,8 @@ class Instance:
         Raises:
             AssertionError: If the internal matrix is not 2-D or not square.
         """
-        assert self._matrix.ndim == 2 and self._matrix.shape[0] == self._matrix.shape[1]  # nosec B101  # noqa: PLR2004 (2-D matrix)
+        assert self._matrix.ndim == 2  # nosec B101  # noqa: PLR2004 (2-D matrix)
+        assert self._matrix.shape[0] == self._matrix.shape[1]  # nosec B101
         return self._matrix
 
     @property

@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 
 def _detunings(
-    d: NDArray[np.float64], use_dmm: bool
+    d: NDArray[np.float64], *, use_dmm: bool
 ) -> tuple[float, float, NDArray[np.float64], bool]:
 
     d_min = d.min().item()
@@ -144,7 +144,7 @@ def build_drive(
 
     # Target local final detunings.
     d = -0.5 * np.diag(instance.matrix)
-    delta_g_T, delta_dmm_T, weights, use_dmm = _detunings(d, use_dmm)
+    delta_g_T, delta_dmm_T, weights, use_dmm = _detunings(d, use_dmm=use_dmm)
 
     # Final detuning effectively applied to each qubit:
     #
@@ -206,7 +206,7 @@ def build_drive(
         )
         d = d * (max_detuning / max_abs_d)
         # Recompute the DMM encoding after rescaling the target local detunings.
-        delta_g_T, delta_dmm_T, weights, use_dmm = _detunings(d, use_dmm)
+        delta_g_T, delta_dmm_T, weights, use_dmm = _detunings(d, use_dmm=use_dmm)
 
     # Keep the initial detuning rule identical to the standard heuristic drive.
     delta_0 = -np.abs(d).max().item()

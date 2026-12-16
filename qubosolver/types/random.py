@@ -30,5 +30,5 @@ def numpy_rng(seed: int | Literal["global"] | None = None) -> np.random.Generato
         A `numpy.random.Generator` instance, optionally seeded.
     """
     if seed == "global":
-        seed = int(np.random.randint(2**62, dtype=np.int64))
+        seed = int(np.random.randint(2**62, dtype=np.int64))  # noqa: NPY002 (documented "global" mode)
     return np.random.default_rng(seed)

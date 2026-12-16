@@ -21,7 +21,7 @@ from qubosolver.drive_shaping._device_specs import (
 
 @pytest.mark.parametrize("check_against_qoolqit", [False, True])
 def test_pulser_specs_normalized(
-    check_against_qoolqit: bool, caplog: pytest.LogCaptureFixture
+    *, check_against_qoolqit: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     device = qoolqit.DigitalAnalogDevice()
     with caplog.at_level(logging.WARNING):
@@ -34,7 +34,7 @@ def test_pulser_specs_normalized(
 
 
 @pytest.mark.parametrize("complete_with_pulser", [False, True])
-def test_qoolqit_specs_completion(complete_with_pulser: bool) -> None:
+def test_qoolqit_specs_completion(*, complete_with_pulser: bool) -> None:
     device = qoolqit.DigitalAnalogDevice()
     specs = qoolqit_specs(device, complete_with_pulser=complete_with_pulser)
     expected = pulser_specs(device, normalize=True) if complete_with_pulser else {}

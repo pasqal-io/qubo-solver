@@ -128,6 +128,7 @@ class Greedy:
         placed_traps: NDArray[np.int64],
         available_traps: NDArray[np.int64],
         p: Literal[1, 2] = 1,
+        *,
         return_candidates: bool = False,
     ) -> tuple[int, float, list[tuple[int, float]]]:
         """Evaluate every free trap t for node u and pick the one that minimizes s(t).
@@ -351,7 +352,7 @@ class Greedy:
         ax_top.set_title("Greedy embedding algo demo", fontsize=13, pad=10)
         ax_top.set_xlim(xmin, xmax)
         ax_top.set_ylim(ymin, ymax)
-        ax_top.grid(True, alpha=0.20)
+        ax_top.grid(visible=True, alpha=0.20)
         # Traps (subtle gray)
         ax_top.scatter(X, Y, s=28, color="#bdbdbd", alpha=0.45, zorder=1)
 

@@ -36,9 +36,9 @@ def test_global_rngs_follow_global_seed() -> None:
     def draw() -> NDArray[np.int64]:
         return numpy_rng("global").integers(0, 2, (64,))
 
-    np.random.seed(1)
+    np.random.seed(1)  # noqa: NPY002 (tests the global RNG)
     c1, c2 = draw(), draw()
-    np.random.seed(1)
+    np.random.seed(1)  # noqa: NPY002 (tests the global RNG)
     c3, c4 = draw(), draw()
 
     np.testing.assert_array_equal(c1, c3)
@@ -48,22 +48,22 @@ def test_global_rngs_follow_global_seed() -> None:
 
 @pytest.mark.usefixtures("restore_rng_state")
 def test_global_rng_advances_global_state() -> None:
-    np.random.seed(1)
-    before = np.random.get_state(legacy=False)
+    np.random.seed(1)  # noqa: NPY002 (tests the global RNG)
+    before = np.random.get_state(legacy=False)  # noqa: NPY002 (tests the global RNG)
     numpy_rng("global")
-    after = np.random.get_state(legacy=False)
+    after = np.random.get_state(legacy=False)  # noqa: NPY002 (tests the global RNG)
     check.not_equal(before["state"]["pos"], after["state"]["pos"])
 
 
 @pytest.mark.usefixtures("restore_rng_state")
 def test_unseeded_rng_ignores_global_seed() -> None:
-    np.random.seed(1)
-    before = np.random.get_state(legacy=False)
+    np.random.seed(1)  # noqa: NPY002 (tests the global RNG)
+    before = np.random.get_state(legacy=False)  # noqa: NPY002 (tests the global RNG)
     a = numpy_rng().integers(0, 2, (64,))
-    np.random.seed(1)
+    np.random.seed(1)  # noqa: NPY002 (tests the global RNG)
     b = numpy_rng().integers(0, 2, (64,))
 
     check.is_false(np.array_equal(a, b))
-    after = np.random.get_state(legacy=False)
+    after = np.random.get_state(legacy=False)  # noqa: NPY002 (tests the global RNG)
     np.testing.assert_array_equal(after["state"]["key"], before["state"]["key"])
     check.equal(after["state"]["pos"], before["state"]["pos"])

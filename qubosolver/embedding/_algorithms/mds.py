@@ -46,6 +46,7 @@ def reduce_distances_by_shortest_paths(
 def embed_mds(
     matrix: NDArray[np.float64],
     max_iter: int = 3000,
+    *,
     shortest_path_infinite_only: bool = False,
 ) -> NDArray[np.float64]:
     """Compute 2D positions for a QUBO with multi-dimensional scaling.

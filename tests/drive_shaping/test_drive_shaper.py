@@ -37,11 +37,10 @@ def test_proportional_diagonal_drive_on_digital_analog_device(
     check.almost_equal(drive.detuning.max(), 1.5, abs=1e-4)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 def test_shaper_does_not_overflow_device() -> None:
     data_graph = DataGraph.triangular(4, 4, 1)
-    np.random.seed(0)
-    removed = np.random.choice(
+    rng = np.random.default_rng(0)
+    removed = rng.choice(
         data_graph.number_of_nodes(), data_graph.number_of_nodes() - 8, replace=False
     )
     data_graph.remove_nodes_from(removed)

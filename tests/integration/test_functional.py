@@ -124,6 +124,7 @@ def check_solution(
 @pytest.mark.parametrize("postprocessing", [True, False], ids=["post", "no-post"])
 @pytest.mark.parametrize("preprocessing", [True, False], ids=["pre", "no-pre"])
 def test_quantum_solve(
+    *,
     preprocessing: bool,
     postprocessing: bool,
     embedding_method: str,
@@ -209,6 +210,7 @@ def test_quantum_solve(
 @pytest.mark.parametrize("postprocessing", [True, False], ids=["post", "no-post"])
 @pytest.mark.parametrize("preprocessing", [True, False], ids=["pre", "no-pre"])
 def test_classical_solve(
+    *,
     preprocessing: bool,
     postprocessing: bool,
     solving_method: str,

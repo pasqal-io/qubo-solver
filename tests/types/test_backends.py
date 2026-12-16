@@ -98,7 +98,7 @@ def attach_bitstring(
 
 
 @pytest.mark.parametrize(
-    "n_qubits, expected_name",
+    ("n_qubits", "expected_name"),
     [
         (1, "qutip"),
         (14, "qutip"),
@@ -113,7 +113,7 @@ def test_select_emulator_name(n_qubits: int, expected_name: EmulatorName) -> Non
 
 
 @pytest.mark.parametrize(
-    "backend_type, remote, size, expected_type, optimal_name",
+    ("backend_type", "remote", "size", "expected_type", "optimal_name"),
     [
         # "auto" selects the optimal emulator, and never warns.
         ("auto", False, 2, QutipBackendV2, "qutip"),
@@ -132,6 +132,7 @@ def test_select_emulator_name(n_qubits: int, expected_name: EmulatorName) -> Non
 @pytest.mark.usefixtures("restore_rng_state")
 def test_emulator_selection(
     backend_type: EmulatorName | Literal["auto"],
+    *,
     remote: bool,
     size: int,
     expected_type: type,
@@ -174,7 +175,7 @@ def test_emulator_selection(
 
 
 @pytest.mark.parametrize(
-    "size, expected_name",
+    ("size", "expected_name"),
     [
         (2, "qutip"),
         (20, "emu_sv"),

@@ -55,7 +55,7 @@ def probability_based_ojective(
 @pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [44445, 1218, 990])
 @pytest.mark.parametrize("use_probability_based_objective", [True, False])
-def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective: bool) -> None:
+def test_equilateral_triangular_qubo(seed: int, *, use_probability_based_objective: bool) -> None:
 
     manual_seed(seed)
 
@@ -127,7 +127,7 @@ def test_equilateral_triangular_qubo(seed: int, use_probability_based_objective:
 @pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [600, 6983, 5674])
 @pytest.mark.parametrize("use_probability_based_objective", [True, False])
-def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> None:
+def test_triangular_qubo(seed: int, *, use_probability_based_objective: bool) -> None:
 
     manual_seed(seed)
 
@@ -197,7 +197,7 @@ def test_triangular_qubo(seed: int, use_probability_based_objective: bool) -> No
 
 
 @pytest.mark.parametrize("raise_exception", [True, False])
-def test_errors(raise_exception: bool) -> None:
+def test_errors(*, raise_exception: bool) -> None:
 
     # Set a Register and compute the associated QUBO
     vertices = np.asarray(

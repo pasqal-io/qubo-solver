@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 def manual_seed(seed: int) -> np.random.Generator:
     """Set random seeds for reproducibility."""
-    np.random.seed(seed)
+    np.random.seed(seed)  # noqa: NPY002 (seeds the global RNG used by third-party code)
     random.seed(seed)
     if torch is not None:
         torch.manual_seed(seed)
@@ -33,7 +33,7 @@ def manual_seed(seed: int) -> np.random.Generator:
 
 def reset_seed() -> np.random.Generator:
     """Reset random seeds to a non-deterministic state."""
-    np.random.seed(None)
+    np.random.seed(None)  # noqa: NPY002 (reseeds the global RNG used by third-party code)
     random.seed(None)
     if torch is not None:
         torch.seed()
@@ -44,13 +44,13 @@ def reset_seed() -> np.random.Generator:
 def seed_context(seed: int) -> Generator[np.random.Generator]:
     """Temporarily seed numpy/random/torch, restoring prior state on exit."""
     py_state = random.getstate()
-    np_state = np.random.get_state()
+    np_state = np.random.get_state()  # noqa: NPY002 (saves the global RNG state)
     torch_state = torch.random.get_rng_state() if torch is not None else None
     try:
         yield manual_seed(seed)
     finally:
         random.setstate(py_state)
-        np.random.set_state(np_state)
+        np.random.set_state(np_state)  # noqa: NPY002 (restores the global RNG state)
         if torch is not None:
             torch.random.set_rng_state(torch_state)
 

@@ -52,7 +52,7 @@ def test_to_dataframe_with_labels(basic_solution: Solution) -> None:
 
 
 def test_to_dataframe_errors(basic_solution: Solution) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="number of labels must equal"):
         analysis.to_dataframe([basic_solution], labels=["0", "1"])
 
 

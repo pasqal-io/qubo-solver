@@ -59,9 +59,9 @@ def test_random_qubos(density: float) -> None:
 
     for seed in [545, 87, 89993]:
         dataset = Dataset.from_random(1, size, densities=[density], rng=numpy_rng(seed))
-        manual_seed(seed)
+        rng = manual_seed(seed)
         for instance, _ in dataset:
-            bitstring_ = (np.random.rand(size) > 0.5).astype(np.int8)
+            bitstring_ = (rng.random(size) > 0.5).astype(np.int8)
             cost = instance.cost(bitstring_)
             solution = Solution(
                 bitstrings=bitstring_[np.newaxis],
