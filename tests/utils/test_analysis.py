@@ -62,12 +62,12 @@ def test_filter_by_percentage_keeps_all_rows_when_group_never_reaches_threshold(
 
 
 def test_filter_by_percentage_missing_column_raises() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="gaps data is not available"):
         analysis._filter_by_percentage(_df(), column="gaps")
 
 
 def test_filter_by_percentage_invalid_top_percent_raises() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="top_percent must be a float between 0 and 1"):
         analysis._filter_by_percentage(_df(), top_percent=0.0)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="top_percent must be a float between 0 and 1"):
         analysis._filter_by_percentage(_df(), top_percent=1.5)

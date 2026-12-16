@@ -359,14 +359,14 @@ def test_metrics_skip_zero_edges_and_handle_no_negative_coefficient() -> None:
 
 
 @pytest.mark.parametrize("has_negative_offdiagonal", [False, True])
-def test_apply_rejects_unknown_method(has_negative_offdiagonal: bool) -> None:
+def test_apply_rejects_unknown_method(*, has_negative_offdiagonal: bool) -> None:
     # Without negative off-diagonal coefficients, `apply` returns early: the
     # method must be rejected before that.
     if has_negative_offdiagonal:
         instance, _ = bipartisable_negative_qubo()
     else:
         instance = Instance(np.asarray([[1.0, 0.0], [0.0, 1.0]]))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown bit-flip method 'dummy'"):
         transforms.negative_bitflip.apply(instance, method="dummy")  # type: ignore[arg-type]
 
 

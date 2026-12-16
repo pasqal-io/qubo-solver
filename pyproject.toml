@@ -253,6 +253,15 @@ select = [
     "PL", # Pylint
     "TRY", # tryceratops
     "FLY", # flynt
+    "FBT", # flake8-boolean-trap
+    "EXE", # flake8-executable
+    "FA", # flake8-future-annotations
+    "INP", # flake8-no-pep420
+    "INT", # flake8-gettext
+    "NPY", # NumPy-specific rules
+    "PD", # pandas-vet
+    "PT", # flake8-pytest-style
+    "YTT", # flake8-2020
     "PERF", # Perflint
     "FURB", # refurb
     "LOG", # flake8-logging
@@ -276,7 +285,7 @@ flake8-unused-arguments = { ignore-variadic-names = true }
 flake8-copyright = { notice-rgx = "Copyright \\(c\\) Pasqal, 2026", min-file-size = 1 }
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D100", "D101", "D102", "D103", "D104", "D105", "D107", "T201", "PLR2004"]
+"tests/**" = ["INP001", "D100", "D101", "D102", "D103", "D104", "D105", "D107", "T201", "PLR2004"]
 "docs/**" = ["T201", "TID251"]  # Docs show users how to use the optional dependencies
 "*.ipynb" = ["CPY001"]
 

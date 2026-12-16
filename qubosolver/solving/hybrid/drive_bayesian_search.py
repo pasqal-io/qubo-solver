@@ -285,7 +285,7 @@ def solve(  # noqa: PLR0913
 
     initial_params = config.initial_amplitude_knots + config.initial_detuning_knots
 
-    def run(x: list[float], evaluate: bool = True) -> tuple[float, Solution, qoolqit.Drive]:
+    def run(x: list[float], *, evaluate: bool = True) -> tuple[float, Solution, qoolqit.Drive]:
 
         solution = Solution()
         drive = _build_drive(

@@ -208,7 +208,7 @@ def test_hansen_fixing_relative_margin(ulps: int, sign: float, expected: dict[in
 @pytest.mark.parametrize("integer", [True, False], ids=["integer", "float"])
 @pytest.mark.parametrize("seed", [633965010, 1610731958, 2402977655])
 def test_hansen_fixing_is_scale_invariant(
-    seed: int, integer: bool, scale: float, strategy: Literal["conservative", "aggressive"]
+    seed: int, *, integer: bool, scale: float, strategy: Literal["conservative", "aggressive"]
 ) -> None:
     # Scaling by a power of 2 is exact, so the bounds and margins scale exactly.
     instance = random_instance(40, seed, integer=integer)
@@ -464,7 +464,7 @@ def test_apply_recursively_aggressive_keeps_an_optimum(seed: int) -> None:
 @pytest.mark.parametrize("integer", [True, False], ids=["integer", "float"])
 @pytest.mark.parametrize("seed", [633965010, 1610731958, 2402977655])
 @pytest.mark.parametrize("n", [7, 40])
-def test_hansen_fixing_matches_reference(n: int, seed: int, integer: bool) -> None:
+def test_hansen_fixing_matches_reference(n: int, seed: int, *, integer: bool) -> None:
     instance = random_instance(n, seed, integer=integer)
 
     reduced = transforms.variable_fixing.apply(instance)

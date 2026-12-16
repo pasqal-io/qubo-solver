@@ -619,7 +619,7 @@ class Solution:
         num_solutions = len(self)
         num_bits = instance.size if instance is not None else None
 
-        def check(condition: bool, message: str) -> bool:
+        def check(condition: bool, message: str) -> bool:  # noqa: FBT001 (assert-like helper)
             if condition:
                 return True
             logger.warning(message)

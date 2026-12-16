@@ -116,7 +116,7 @@ def test_triangular_qubo(traps: int, relative_noise: float, max_min_dist_ratio: 
     np.testing.assert_allclose(Q, expected_U, atol=atol, rtol=rtol, strict=True)
 
     if traps < 3:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Not enough traps"):
             Greedy().launch_greedy(Q=Q, params=parameters, max_min_dist_ratio=max_min_dist_ratio)
         return
 
@@ -172,7 +172,7 @@ def test_square_qubo(
     np.testing.assert_allclose(Q, expected_U, atol=atol, rtol=rtol, strict=True)
 
     if traps < 4:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="Not enough traps"):
             Greedy().launch_greedy(Q=Q, params=parameters, max_min_dist_ratio=max_min_dist_ratio)
         return
 
@@ -258,7 +258,7 @@ def test_too_large_spacing(
     greedy = Greedy()
 
     if too_large == "extremely":
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="no traps found to place qubit"):
             greedy.launch_greedy(Q=Q, params=parameters, max_min_dist_ratio=max_min_dist_ratio)
         return
 
@@ -317,7 +317,7 @@ def test_max_distance_constraint() -> None:
         "spacing": spacing,
     }
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="no traps found to place qubit"):
         Greedy().launch_greedy(Q=Q.matrix, params=parameters, max_min_dist_ratio=max_min_dist_ratio)
 
 
@@ -370,7 +370,7 @@ def squared_pair_distances(vertices: NDArray[np.float64]) -> NDArray[np.float64]
 
 
 @pytest.mark.parametrize(
-    "p, expected_squared_distances, expected_distance",
+    ("p", "expected_squared_distances", "expected_distance"),
     [
         (1, [1.0, 1.0, 2.0], 0.470),
         (2, [1.0, 2.0, 5.0], 0.421561),
@@ -418,7 +418,7 @@ def l2_norm(deviations: NDArray[np.float64]) -> float:
 
 
 @pytest.mark.parametrize(
-    "p, reference_norm",
+    ("p", "reference_norm"),
     [(1, l1_norm), (2, l2_norm)],
     ids=["l1", "l2"],
 )
@@ -464,7 +464,7 @@ def test_single_atom_embedding() -> None:
 
 
 @pytest.mark.parametrize(
-    "Q, traps",
+    ("Q", "traps"),
     [
         (np.zeros((1, 1)), 1),
         (np.zeros((1, 1)), 2),

@@ -32,6 +32,7 @@ def gather_optimal_solutions(solutions: Solution) -> list[Candidate]:
 def check_solution(
     solution: Solution,
     qubo: Instance,
+    *,
     expect_optimality: bool = True,
 ) -> float:
 
@@ -99,7 +100,7 @@ def check_hamiltonian_qubo(
 @pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [16844214, 650], ids=[f"seed{i}" for i in range(2)])
 @pytest.mark.parametrize(
-    "qubo_id, expected_diag_error, expected_offdiag_error, expected_optimum_prob",
+    ("qubo_id", "expected_diag_error", "expected_offdiag_error", "expected_optimum_prob"),
     [
         (0, 0.001, 0.1, 0.8),
         (1, 1.2, 0.1, 0.001),
@@ -156,7 +157,7 @@ def test_quantum_solve_blade_proportional_diagonal(
 @pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [42, 271828], ids=[f"seed{i}" for i in range(2)])
 @pytest.mark.parametrize(
-    "qubo_id, expected_diag_error, expected_offdiag_error, expected_optimum_prob",
+    ("qubo_id", "expected_diag_error", "expected_offdiag_error", "expected_optimum_prob"),
     [
         (0, 0.001, 0.5, 0.2),
         (1, 1.2, 0.5, 0.001),
@@ -205,7 +206,7 @@ def test_quantum_solve_greedy_proportional_diagonal(
     solution._compute_costs(instance.matrix)._sort_by_cost()
 
     expect_optimality = expected_optimum_prob > 0.0
-    optimum_prob = check_solution(solution, instance, expect_optimality)
+    optimum_prob = check_solution(solution, instance, expect_optimality=expect_optimality)
     check.greater_equal(optimum_prob, expected_optimum_prob)
 
     diag_error, offdiag_error = check_hamiltonian_qubo(register, drive, instance)

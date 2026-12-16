@@ -48,7 +48,7 @@ def test_close_batch_records_the_batch_id(connection: MockConnection) -> None:
 
 
 @pytest.mark.parametrize("supported", [True, False])
-def test_supports_open_batch(connection: MockConnection, supported: bool) -> None:
+def test_supports_open_batch(connection: MockConnection, *, supported: bool) -> None:
     connection._support_open_batch = supported
     check.equal(connection.supports_open_batch(), supported)
 

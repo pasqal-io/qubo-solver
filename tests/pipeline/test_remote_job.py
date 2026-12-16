@@ -119,6 +119,7 @@ def test_quantum_remote_job(
     make_mock_connection: type[MockConnection],
     drive_method: _DriveShapingAlgorithm,
     embedding_method: _EmbeddingAlgorithm,
+    *,
     preprocessing: bool,
     dmm: bool,
 ) -> None:
@@ -163,8 +164,8 @@ def test_quantum_remote_job(
     io_utils.save_string(mock_file, remote_job.job_id())
     io_utils.save_string(mock_file, get_batch_id(remote_job))
 
-    with pytest.raises(ValueError):
-        invalid_job = retrieve_remote_job(connection, "invalid_job_id", batch_id="invalid_batch_id")
+    invalid_job = retrieve_remote_job(connection, "invalid_job_id", batch_id="invalid_batch_id")
+    with pytest.raises(ValueError, match="Job invalid_job_id not found"):
         invalid_job.get_status()
 
     mock_file.seek(0)

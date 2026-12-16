@@ -41,6 +41,7 @@ def gather_optimal_solutions(solution: Solution) -> list[Candidate]:
 def test_with_perfect_embedding(
     seed: int,
     device_type: type[DigitalAnalogDevice | AnalogDevice],
+    *,
     constant_diagonal: bool,
     diagonal_scale: float,
 ) -> None:

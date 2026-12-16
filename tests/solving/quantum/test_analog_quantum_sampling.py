@@ -29,7 +29,7 @@ def test_too_large_register() -> None:
     # ratio for that device, which without the new exception would only surface as a
     # hard-to-pinpoint compile error deep inside qoolqit.
 
-    np.random.seed(1048)
+    np.random.seed(1048)  # noqa: NPY002 (BLaDE draws from NumPy's global RNG)
 
     instance = Instance(np.asarray([[0, 1, 0], [1, 0, 0], [0, 0, 0]], dtype=np.float64))
 
@@ -85,7 +85,7 @@ def test_single_atom_register() -> None:
 
 
 @pytest.mark.parametrize(("x", "fits"), [(3.0, True), (100.0, False)])
-def test_single_atom_register_radial_distance(x: float, fits: bool) -> None:
+def test_single_atom_register_radial_distance(x: float, *, fits: bool) -> None:
     # A single atom has no minimum distance: its radial distance is measured in units
     # of the device's minimum distance.
     instance = Instance(np.asarray([[-2.0]]))

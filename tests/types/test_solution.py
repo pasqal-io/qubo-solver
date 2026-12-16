@@ -247,7 +247,7 @@ def test_deduplicate_update_false_skips_sort() -> None:
 
 
 @pytest.mark.parametrize("update", [True, False])
-def test_deduplicate_keeps_first_appearance_order_for_ties(update: bool) -> None:
+def test_deduplicate_keeps_first_appearance_order_for_ties(*, update: bool) -> None:
     # 17 distinct, equal-cost bitstrings in random order, each
     # repeated twice, all copies placed after the first ones. Merged rows must
     # keep the first-appearance order rather than np.unique's lexicographic one.
@@ -573,7 +573,7 @@ def test_concat_empty_sequence_is_empty() -> None:
 
 
 @pytest.mark.parametrize("empty_first", [True, False])
-def test_concat_one_empty_returns_other(instance: Instance, empty_first: bool) -> None:
+def test_concat_one_empty_returns_other(instance: Instance, *, empty_first: bool) -> None:
     nonempty = Solution(
         bitstrings=np.asarray([[1, 0], [0, 1]], dtype=np.int8),
         costs=np.asarray([1.0, 2.0]),

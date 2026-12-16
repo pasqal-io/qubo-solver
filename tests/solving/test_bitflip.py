@@ -159,7 +159,7 @@ def test_unknown_strategy_raises() -> None:
     solution = Solution(np.zeros((1, 2), dtype=np.int8), counts=np.asarray([1], dtype=np.int64))
     solution.update(instance)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown postprocessing strategy"):
         solving.iterative_bitflip_local_search.solve(
             instance,
             starts=solution,
@@ -394,7 +394,7 @@ def test_best_improvement_batch_matches_per_row_result() -> None:
 
 
 @pytest.mark.parametrize(
-    "variables, starts, strategy, expected_elapsed, expected_cplex_gap",
+    ("variables", "starts", "strategy", "expected_elapsed", "expected_cplex_gap"),
     [
         (10, 10, "best_improvement", 0.5, 0.0001),
         (10, 100, "best_improvement", 0.5, 0.0001),
@@ -484,13 +484,13 @@ def test_search_functions_raise_on_zero_size_matrix() -> None:
     Q = np.zeros((0, 0))
     X = np.zeros((1, 0), dtype=np.int8)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="does not support a 0x0 matrix"):
         _best_improvement_search_batch(Q, X)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="does not support a 0x0 matrix"):
         _first_improvement_search(Q, X[0])
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="does not support a 0x0 matrix"):
         _greedy_sweep_search(Q, X[0])
 
 

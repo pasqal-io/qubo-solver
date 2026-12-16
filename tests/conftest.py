@@ -121,15 +121,13 @@ def generate_qubo_matrix(
     Returns:
         NDArray[np.float64]: Qubo matrix.
     """
-    np.random.seed(seed)
+    rng = np.random.default_rng(seed)
     matrix_ = np.zeros((size, size))
     for i in range(size):
-        matrix_[i, i] = -np.abs(np.random.uniform(0, 100))  # Negative diagonal
+        matrix_[i, i] = -np.abs(rng.uniform(0, 100))  # Negative diagonal
         for j in range(i + 1, size):
-            if np.random.rand() < density:
-                value = np.abs(
-                    np.random.uniform(value_range[0], value_range[1])
-                )  # Positive off-diagonal
+            if rng.random() < density:
+                value = np.abs(rng.uniform(value_range[0], value_range[1]))  # Positive off-diagonal
                 matrix_[i, j] = value
                 matrix_[j, i] = value
     return np.asarray(matrix_, dtype=np.float64)
@@ -143,17 +141,17 @@ def decomposable_qubo() -> Instance:
 @pytest.fixture
 def small_decomposable_qubo() -> Instance:
     # Hansen fixing leaves all 12 variables of this one.
-    return Instance(generate_qubo_matrix(12, 0.50, (0, 20), 2))
+    return Instance(generate_qubo_matrix(12, 0.50, (0, 20), 1475433738))
 
 
 @pytest.fixture
 def restore_rng_state() -> Generator:
     py_state = random.getstate()
-    np_state = np.random.get_state()
+    np_state = np.random.get_state()  # noqa: NPY002 (saves the global RNG state)
 
     yield  # run the test
 
-    np.random.set_state(np_state)
+    np.random.set_state(np_state)  # noqa: NPY002 (restores the global RNG state)
     random.setstate(py_state)
 
 

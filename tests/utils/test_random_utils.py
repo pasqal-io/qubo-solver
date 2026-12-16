@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 
 def draw() -> tuple[float, float, NDArray[np.float64]]:
-    return random.random(), np.random.rand(), numpy_rng("global").random(4)  # noqa: S311 (seeded test data, not cryptographic)
+    return random.random(), np.random.rand(), numpy_rng("global").random(4)  # noqa: NPY002, S311 (tests the global RNGs, not cryptographic)
 
 
 @pytest.fixture

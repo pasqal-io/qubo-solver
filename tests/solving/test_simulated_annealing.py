@@ -60,7 +60,7 @@ vectorized_params = [
 _MAX_SEQUENTIAL_WORK = 2000
 
 
-def skip_if_sequential_too_slow(vectorized: bool, *, n_starts: int, max_iter: int) -> None:
+def skip_if_sequential_too_slow(*, vectorized: bool, n_starts: int, max_iter: int) -> None:
     if not vectorized and n_starts * max_iter > _MAX_SEQUENTIAL_WORK:
         pytest.skip("n_starts * max_iter too large for the non-vectorized path")
 
@@ -140,9 +140,11 @@ def test_shrink_noop_when_already_within_top_k() -> None:
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_costs_match_bitstrings(instance: Instance, vectorized: bool) -> None:
+def test_simulated_annealing_costs_match_bitstrings(
+    instance: Instance, *, vectorized: bool
+) -> None:
     """Every reported cost must correspond to x^T Q x of its own bitstring."""
-    skip_if_sequential_too_slow(vectorized, n_starts=1, max_iter=3000)
+    skip_if_sequential_too_slow(vectorized=vectorized, n_starts=1, max_iter=3000)
     start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
@@ -167,7 +169,7 @@ def test_simulated_annealing_costs_match_bitstrings(instance: Instance, vectoriz
 
 @pytest.mark.duration(6)
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_energy_does_not_drift_on_large_batch(vectorized: bool) -> None:
+def test_simulated_annealing_energy_does_not_drift_on_large_batch(*, vectorized: bool) -> None:
     """On a large batch/instance, accumulated rounding error must not make costs drift.
 
     Reported costs must not drift from the true `x^T Q x`, for either path: both
@@ -189,14 +191,14 @@ def test_simulated_annealing_energy_does_not_drift_on_large_batch(vectorized: bo
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_solution_is_internally_consistent(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """The returned Solution must pass the full consistency check.
 
     Checks shapes, costs, sortedness, no duplicate bitstrings, non-negative integer counts,
     and probabilities matching normalised counts.
     """
-    skip_if_sequential_too_slow(vectorized, n_starts=1, max_iter=3000)
+    skip_if_sequential_too_slow(vectorized=vectorized, n_starts=1, max_iter=3000)
     start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
 
@@ -216,7 +218,7 @@ def test_simulated_annealing_solution_is_internally_consistent(
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_counts_sum_to_visits(instance: Instance, vectorized: bool) -> None:
+def test_simulated_annealing_counts_sum_to_visits(instance: Instance, *, vectorized: bool) -> None:
     """Counts must be strictly positive integers.
 
     Their total must be at least the number of returned bitstrings.
@@ -241,7 +243,7 @@ def test_simulated_annealing_counts_sum_to_visits(instance: Instance, vectorized
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_respects_top_k(instance: Instance, vectorized: bool) -> None:
+def test_simulated_annealing_respects_top_k(instance: Instance, *, vectorized: bool) -> None:
     """The number of returned solutions never exceeds top_k."""
     start = Solution.zeros(instance.size)
     rng = numpy_rng(0)
@@ -263,7 +265,7 @@ def test_simulated_annealing_respects_top_k(instance: Instance, vectorized: bool
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_deterministic_with_seeded_rng(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """Two runs with the same seed must produce identical solutions."""
     start = Solution.zeros(instance.size)
@@ -300,7 +302,7 @@ def test_simulated_annealing_deterministic_with_seeded_rng(
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_zero_max_iter_returns_start(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """With max_iter=0, only the starting bitstring is returned."""
     start = Solution.zeros(instance.size)
@@ -325,7 +327,7 @@ def test_simulated_annealing_zero_max_iter_returns_start(
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_zero_time_limit_returns_start(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """An exhausted time budget stops the loop before any iteration runs."""
     start = Solution.zeros(instance.size)
@@ -350,7 +352,7 @@ def test_simulated_annealing_zero_time_limit_returns_start(
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_explicit_cooling_rate_used(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """When cooling_rate is provided, final_temp is ignored.
 
@@ -425,7 +427,7 @@ def test_simulated_annealing_raises_on_starts_without_counts() -> None:
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_merge_false_returns_one_solution_per_start(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """With merge=False, one Solution must be returned per row of `start`.
 
@@ -454,7 +456,7 @@ def test_simulated_annealing_merge_false_returns_one_solution_per_start(
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """merge=True (the default) must be equivalent to manually merging the per-start results.
 
@@ -498,7 +500,9 @@ def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
 
 
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_int_starts_generates_that_many_random_runs(vectorized: bool) -> None:
+def test_simulated_annealing_int_starts_generates_that_many_random_runs(
+    *, vectorized: bool
+) -> None:
     """Passing an int for `starts` must generate that many uniformly random bitstrings.
 
     They are generated from `rng`, giving the same result as pre-generating them with
@@ -536,7 +540,7 @@ def test_simulated_annealing_int_starts_generates_that_many_random_runs(vectoriz
 
 
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_default_starts_is_one_random_start(vectorized: bool) -> None:
+def test_simulated_annealing_default_starts_is_one_random_start(*, vectorized: bool) -> None:
     """Omitting `starts` must default to a single uniformly random start.
 
     This produces exactly one run's worth of results.
@@ -597,7 +601,7 @@ def test_simulated_annealing_zero_variables_merge_false_keeps_start_counts() -> 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_stats_per_run_sets_single_run_counts_to_one(
-    instance: Instance, vectorized: bool
+    instance: Instance, *, vectorized: bool
 ) -> None:
     """With a single run (one start), stats='per_run' must set every count to 1.
 
@@ -626,6 +630,7 @@ def test_simulated_annealing_stats_per_run_sets_single_run_counts_to_one(
 
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement(
+    *,
     vectorized: bool,
 ) -> None:
     """With stats='per_run', top_k=1, and merge=True (default), each run contributes one count.
@@ -634,7 +639,7 @@ def test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement(
     count is the number of runs that converged on it -- neither always 1 nor uniform
     across bitstrings.
     """
-    skip_if_sequential_too_slow(vectorized, n_starts=8, max_iter=300)
+    skip_if_sequential_too_slow(vectorized=vectorized, n_starts=8, max_iter=300)
     start = Solution.random(instance_symmetric.size, 8, rng=numpy_rng(11))
 
     solution = solving.simulated_annealing.solve(
@@ -655,6 +660,7 @@ def test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement(
 
 @pytest.mark.parametrize("vectorized", vectorized_params)
 def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_equivalent(
+    *,
     vectorized: bool,
 ) -> None:
     """merge=True, top_k=1, stats='per_run' must be equivalent to a manual condensed run.
@@ -670,7 +676,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
     with stats='full' to keep the complete per-run results available if
     needed.
     """
-    skip_if_sequential_too_slow(vectorized, n_starts=8, max_iter=300)
+    skip_if_sequential_too_slow(vectorized=vectorized, n_starts=8, max_iter=300)
     start = Solution.random(instance_symmetric.size, 8, rng=numpy_rng(1350))
 
     per_run_solution = solving.simulated_annealing.solve(
@@ -718,7 +724,9 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
 
 @pytest.mark.parametrize("instance", instances, ids=instance_ids)
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_stats_per_run_is_default(instance: Instance, vectorized: bool) -> None:
+def test_simulated_annealing_stats_per_run_is_default(
+    instance: Instance, *, vectorized: bool
+) -> None:
     """Omitting stats must be equivalent to passing stats='per_run' explicitly."""
     start = Solution.zeros(instance.size)
 
@@ -870,7 +878,7 @@ def test_simulated_annealing_full_stats_counts_iterations(instance: Instance) ->
 
 
 @pytest.mark.parametrize("vectorized", vectorized_params)
-def test_simulated_annealing_start_counts_scale_run_counts(vectorized: bool) -> None:
+def test_simulated_annealing_start_counts_scale_run_counts(*, vectorized: bool) -> None:
     """A start with count ``c`` must stand for ``c`` runs.
 
     The counts of its run are multiplied by ``c``.
