@@ -75,6 +75,7 @@ dev = [
   "jupyter",
   "ipython",
   "matplotlib",
+  "networkx",
   "tqdm",
   "mypy",
   "ruff>=0.17.4",
