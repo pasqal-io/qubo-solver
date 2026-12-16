@@ -14,4 +14,4 @@
 ??? quote "Yes, first convert your MIS instance into a QUBO formulation"
     The QUBO Solver expects a QUBO instance, so you'll need to map your MIS problem to one before solving it. The [MIS-to-QUBO tutorial](../tutorials/08-mis-to-qubo.ipynb) walks through this conversion with a worked example.
 
-    If you have any questions, please [reach out to us](contact.md).
+If you have any questions, please [reach out to us](contact.md).
