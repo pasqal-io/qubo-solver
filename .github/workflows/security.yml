@@ -162,7 +162,7 @@ jobs:
       - name: Reject GPL-family and undeclared licenses  # Configured in [tool.pip-licenses]
         env:
           # renovate: datasource=pypi depName=pip-licenses versioning=pep440
-          PIP_LICENSES_VERSION: 5.5.5
+          PIP_LICENSES_VERSION: 6.0.1
         run: uvx "pip-licenses==${PIP_LICENSES_VERSION}" --python .venv/bin/python
 
   zizmor:
