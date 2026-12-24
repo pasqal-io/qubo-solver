@@ -80,10 +80,6 @@
       "description": "One PR per tool: trivy-action and the trivy version it runs.",
       "matchDepNames": ["aquasecurity/trivy-action", "aquasecurity/trivy"],
       "groupName": "trivy"
-    },
-    {
-      "description": "One PR per tool: the betterleaks hook (whose version CI reads) and betterleaks-action.",
-      "matchDepNames": ["betterleaks/betterleaks", "dortort/betterleaks-action"],
-      "groupName": "betterleaks"
-    }  ]
+    }
+  ]
 }

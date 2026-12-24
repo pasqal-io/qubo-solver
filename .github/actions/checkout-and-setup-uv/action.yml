@@ -1,0 +1,31 @@
+name: Checkout and set up uv
+description: Check out the repository, then install the pinned uv version and Python, so every workflow uses the same ones.
+inputs:
+  fetch-depth:
+    description: Same as the checkout input (0 fetches the whole history).
+    default: "1"
+  persist-credentials:
+    description: Same as the checkout input. Only jobs that push need it.
+    default: "false"
+  python-version:
+    description: Python version to install.
+    default: "3.14"
+  enable-cache:
+    description: Same as the setup-uv input.
+    default: "auto"
+  activate-environment:
+    description: Same as the setup-uv input.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: ${{ inputs.fetch-depth }}
+        persist-credentials: ${{ inputs.persist-credentials }}
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      with:
+        version: 0.13.10
+        python-version: ${{ inputs.python-version }}
+        enable-cache: ${{ inputs.enable-cache }}
+        activate-environment: ${{ inputs.activate-environment }}

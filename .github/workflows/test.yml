@@ -47,14 +47,9 @@ jobs:
         os: ${{ fromJSON(needs.setup.outputs.os) }}
         python-version: ${{ fromJSON(needs.setup.outputs.python-versions) }}
     steps:
-        - name: Checkout main code and submodules
-          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        - name: Checkout and install uv
+          uses: $/.github/actions/checkout-and-setup-uv
           with:
-            persist-credentials: false
-        - name: Install uv
-          uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-          with:
-            version: 0.13.10
             python-version: ${{ matrix.python-version }}
             enable-cache: false
         - name: Perform unit tests
@@ -75,15 +70,9 @@ jobs:
     if: needs.setup.outputs.is-regular-pr != 'true'
     runs-on: ubuntu-latest
     steps:
-        - name: Checkout main code and submodules
-          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        - name: Checkout and install uv
+          uses: $/.github/actions/checkout-and-setup-uv
           with:
-            persist-credentials: false
-        - name: Install uv
-          uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-          with:
-            version: 0.13.10
-            python-version: "3.14"
             enable-cache: false
         - name: Perform unit tests
           env:

@@ -23,16 +23,8 @@ jobs:
             # IMPORTANT: this permission is mandatory for trusted publishing
             id-token: write
         steps:
-        - name: Checkout
-          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-          with:
-            ref: ${{ github.ref }}
-            persist-credentials: false
-        - name: Install uv
-          uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-          with:
-            version: 0.13.10
-            python-version: "3.14"
+        - name: Checkout and install uv
+          uses: $/.github/actions/checkout-and-setup-uv
         - name: Build and publish package
           run: |
             uv build
@@ -52,13 +44,11 @@ jobs:
         name: Publish docs to github pages
         runs-on: ubuntu-latest
         steps:
-        - name: Checkout
-          uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked] mike deploy --push needs the credentials
-        - name: Install uv
-          uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        - name: Checkout and install uv
+          uses: $/.github/actions/checkout-and-setup-uv
           with:
-            version: 0.13.10
-            python-version: '3.14'
+            persist-credentials: true  # mike deploy --push needs the credentials
+            fetch-depth: 0  # scan the release's history: a tag pushed with GITHUB_TOKEN doesn't trigger betterleaks.yml
         - name: Deploy docs
           env:
             REF_NAME: ${{ github.ref_name }}
@@ -69,16 +59,10 @@ jobs:
             uv run --group doc --group cpu --no-default-groups mike deploy --push --update-aliases "$REF_NAME" latest
             # Make the site root redirect to the latest release (otherwise it is a 404).
             uv run --group doc --group cpu --no-default-groups mike set-default --push latest
+        - name: Scan the gh-pages history for secrets
+          # mike pushes with GITHUB_TOKEN, which doesn't trigger betterleaks.yml. Reports a leak once
+          # the docs are live: the docs build on the PR is the one that blocks it.
+          timeout-minutes: 10
+          run: uv run --only-group betterleaks prek run --stage manual betterleaks-history
         permissions:
             contents: write # TODO: wide permissions needed for deployment with mike
-
-    betterleaks:
-        name: Secret Detection
-        needs: [public_docs]
-        permissions:
-            contents: read
-            security-events: write
-        # A tag pushed with GITHUB_TOKEN (e.g. by a bot) does not trigger the `push` event of
-        # betterleaks.yml, so scan the release here. The self-repository path (`$/`) runs the
-        # workflow from the release commit itself.
-        uses: $/.github/workflows/betterleaks.yml

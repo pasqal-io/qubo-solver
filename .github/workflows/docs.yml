@@ -26,20 +26,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: 0.13.10
-          python-version: "3.14"
+      - name: Checkout and install uv
+        uses: $/.github/actions/checkout-and-setup-uv
 
       - name: Build documentation
         run: |
           uv run --group doc --group cpu --no-default-groups properdocs build --clean --strict
+
+      - name: Scan the rendered docs for secrets
+        timeout-minutes: 10
+        run: uv run --only-group betterleaks prek run --stage manual betterleaks-doc
 
   publish-dev-docs:
     name: Publish development docs to GitHub Pages
@@ -48,16 +44,18 @@ jobs:
     permissions:
       contents: write # TODO: wide permissions needed for deployment with mike
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked] mike deploy --push needs the credentials
-      - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Checkout and install uv
+        uses: $/.github/actions/checkout-and-setup-uv
         with:
-          version: 0.13.10
-          python-version: "3.14"
+          persist-credentials: true  # mike deploy --push needs the credentials
       - name: Deploy docs
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
           git fetch origin gh-pages
           uv run --group doc --group cpu --no-default-groups mike deploy --push --update-aliases main development
+      - name: Scan the gh-pages history for secrets
+        # mike pushes with GITHUB_TOKEN, which doesn't trigger betterleaks.yml. Reports a leak once
+        # the docs are live: the build job's scan is the one that blocks it.
+        timeout-minutes: 10
+        run: uv run --only-group betterleaks prek run --stage manual betterleaks-history

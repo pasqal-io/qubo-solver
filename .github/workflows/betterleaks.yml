@@ -3,10 +3,12 @@ name: Secret Detection
 on:
   push:
   workflow_dispatch: {}
-  workflow_call: {}
 
 permissions:
   contents: read  # Minimal permissions — read-only access to repo contents
+
+env:
+  UV_LOCKED: "1"  # uv run/sync fail if uv.lock is out of sync with pyproject.toml
 
 jobs:
 
@@ -15,31 +17,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write  # Required for SARIF upload
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout and install uv
+        uses: $/.github/actions/checkout-and-setup-uv
         with:
           fetch-depth: 0  # Required for git scan mode
-          persist-credentials: false
-      - name: Read the betterleaks version from the pre-commit hook
-        id: betterleaks-version
-        # The `# frozen:` comment of the hook (maintained by Renovate) is the single source of truth.
-        # yq (mikefarah, preinstalled on GitHub runners) parses the YAML, so formatting changes don't break it.
-        run: |
-          version=$(yq '.repos[] | select(.repo == "https://github.com/betterleaks/betterleaks") | .rev | line_comment | sub("^frozen: ", "")' .pre-commit-config.yaml)
-          test -n "${version}"
-          echo "version=${version}" >> "${GITHUB_OUTPUT}"
-      - name: Run betterleaks
-        uses: dortort/betterleaks-action@d3e841507264cb7b91d2afbb410417ab06c16c12 # v0.3.0
-        with:
-          version: ${{ steps.betterleaks-version.outputs.version }}
-          config: .betterleaks.toml  # Since v1.10.0, betterleaks no longer auto-loads it
-          scan-mode: git
-          report-format: sarif
-          report-path: betterleaks-report.sarif
-          github-token: ${{ github.token }}
-      - name: Upload Betterleaks SARIF to GitHub Security tab
-        if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: betterleaks-report.sarif
+      - name: Run betterleaks on the history of all branches and tags
+        timeout-minutes: 10
+        run: uv run --only-group betterleaks prek run --stage manual betterleaks-history
