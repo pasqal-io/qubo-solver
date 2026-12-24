@@ -1,4 +1,4 @@
-name: Security & Quality
+name: Security
 
 on:
   push:
@@ -22,32 +22,6 @@ env:
 
 jobs:
 
-  bandit:
-    # SAST (Static Application Security Testing) — scans Python source code for
-    # common security issues (hardcoded secrets, unsafe calls, injection risks, etc.)
-    # Results are uploaded to the GitHub Security tab as SARIF annotations.
-    name: SAST - Bandit
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write  # Required for SARIF upload
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: 0.13.10
-          python-version: "3.14"
-      - name: Run Bandit
-        # Same bandit as the pre-commit hook: the version locked in uv.lock (dev group only, no project install).
-        run: uv run --locked --only-group dev bandit -r qubosolver/ -c pyproject.toml -f sarif -o bandit-results.sarif || true  #TODO: remove 'true' once all warnings are fixed
-      - name: Upload Bandit SARIF to GitHub Security tab
-        if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          sarif_file: bandit-results.sarif
-
   trivy:
     # SCA (Software Composition Analysis) — scans dependencies for known CVEs and license info.
     # SBOM (Software Bill of Materials) — generates a full inventory of all dependencies
@@ -59,14 +33,9 @@ jobs:
       contents: write
       security-events: write  # Required for SARIF upload to GitHub Security tab
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout and install uv
+        uses: $/.github/actions/checkout-and-setup-uv
         with:
-          persist-credentials: false
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: 0.13.10
-          python-version: "3.14"
           activate-environment: true  # Creates .venv and exports VIRTUAL_ENV for Trivy
 
       - name: Install dependencies
@@ -141,29 +110,6 @@ jobs:
           format: github
           output: dependency-snapshot.json
           github-pat: ${{ secrets.GITHUB_TOKEN }}
-
-  licenses:
-    # License check — fails if a dependency shipped to users (runtime + extras, not the
-    # dependency groups) is GPL-family (GPL/LGPL/AGPL) or declares no license.
-    name: Licenses - pip-licenses
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: 0.13.10
-          python-version: "3.14"
-      - name: Install runtime dependencies and extras only
-        run: uv sync --no-default-groups --all-extras
-      - name: Reject GPL-family and undeclared licenses  # Configured in [tool.pip-licenses]
-        env:
-          # renovate: datasource=pypi depName=pip-licenses versioning=pep440
-          PIP_LICENSES_VERSION: 5.5.5
-        run: uvx "pip-licenses==${PIP_LICENSES_VERSION}" --python .venv/bin/python
 
   zizmor:
     # GitHub Actions static analysis — scans workflows for security issues (template injection,

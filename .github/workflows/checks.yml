@@ -1,0 +1,53 @@
+name: Checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request: {}
+  workflow_dispatch: {}
+
+permissions:
+    contents: read
+
+env:
+  UV_LOCKED: "1"  # uv run/sync fail if uv.lock is out of sync with pyproject.toml
+
+jobs:
+  hooks:
+    name: Hooks
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.14"]
+    steps:
+        - name: Checkout and install uv
+          uses: $/.github/actions/checkout-and-setup-uv
+          with:
+            python-version: ${{ matrix.python-version }}
+            enable-cache: true
+        - name: Run all prek hooks
+          env:
+            # betterleaks-branch needs origin/main, absent from this shallow clone; betterleaks.yml
+            # scans the full history. git-repack only prepares the betterleaks git scans.
+            SKIP: betterleaks-branch,git-repack
+          run: |
+            uv run --no-default-groups --group dev --group cpu prek run --all-files
+
+  licenses:
+    # License check — fails if a dependency shipped to users (runtime + extras, not the
+    # dependency groups) is GPL-family (GPL/LGPL/AGPL) or declares no license.
+    name: Licenses
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout and install uv
+        uses: $/.github/actions/checkout-and-setup-uv
+      - name: Install runtime dependencies and extras only
+        run: uv sync --no-default-groups --all-extras
+      - name: Reject GPL-family and undeclared licenses  # Configured in [tool.pip-licenses]
+        env:
+          # renovate: datasource=pypi depName=pip-licenses versioning=pep440
+          PIP_LICENSES_VERSION: 5.5.5
+        run: uvx "pip-licenses==${PIP_LICENSES_VERSION}" --python .venv/bin/python

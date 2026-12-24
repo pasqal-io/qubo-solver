@@ -63,7 +63,10 @@ all = [
 ]
 
 [dependency-groups]
+# betterleaks and prek only: CI jobs that only scan for secrets skip the dev group.
+betterleaks = ["betterleaks-cli>=2.0.3", "prek"]
 dev = [
+  {include-group = "betterleaks"},
   "pytest>=9.0.3",
   "pytest-check",
   "pytest-cov",
@@ -79,10 +82,9 @@ dev = [
   "mypy",
   "ruff>=0.17.4",
   "typing_extensions",
-  "bandit[sarif,toml]>=1.9.4",
+  "bandit[toml]>=1.9.4",
   "deptry",
   "nb-clean>=6",
-  "prek",
   "pasqal-cloud<1",
 ]
 doc = [
@@ -113,7 +115,7 @@ cuda = [
 
 [tool.uv]
 # Minimum uv version, so an outdated local uv doesn't rewrite uv.lock. CI pins the exact version
-# (setup-uv `version:`); raise this floor when a uv bump changes how uv.lock is written.
+# (.github/actions/checkout-and-setup-uv); raise this floor when a uv bump changes how uv.lock is written.
 required-version = ">=0.13.9"
 default-groups = ["dev", "doc"]
 conflicts = [[{ group = "cpu" }, { group = "cuda" }]]
@@ -142,6 +144,8 @@ pulser = false
 pulser-core = false
 pulser-simulation = false
 qoolqit = false
+# TODO: remove once betterleaks-cli 2.0.3 (uploaded 2026-12-16) is 15 days old, i.e. from 2026-12-31.
+betterleaks-cli = "7 days"
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu", group = "cpu" }]
@@ -316,7 +320,7 @@ ignore_missing_imports = true
 [tool.deptry]
 extend_exclude = ["docs/tutorials/retired"]
 
-# License check run in .github/workflows/security.yml: rejects GPL-family (GPL/LGPL/AGPL) and
+# License check run in .github/workflows/checks.yml: rejects GPL-family (GPL/LGPL/AGPL) and
 # undeclared licenses among the dependencies shipped to users.
 [tool.pip-licenses]
 from = "mixed"

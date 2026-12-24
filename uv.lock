@@ -63,6 +63,7 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P15D"
 
 [options.exclude-newer-package]
+betterleaks-cli = { timestamp = "0001-01-01T00:00:00Z", span = "P7D" }
 emu-base = false
 emu-mps = false
 emu-sv = false
@@ -446,12 +447,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/05/a4/a26d5b25671d27e03afb5401a0be5899d94ff8fab6a698b1ac5be3ec29ef/bandit-1.9.4-py3-none-any.whl", hash = "sha256:f89ffa663767f5a0585ea075f01020207e966a9c0f2b9ef56a57c7963a3f6f8e", size = 134741, upload-time = "2026-02-25T06:44:13.694Z" },
 ]
 
-[package.optional-dependencies]
-sarif = [
-    { name = "jschema-to-python" },
-    { name = "sarif-om" },
-]
-
 [[package]]
 name = "beautifulsoup4"
 version = "4.15.0"
@@ -464,6 +459,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/43/65/318323f98dbee45d42dff61d8f047181bc6f2268a9068cfad035a46be5af/beautifulsoup4-4.15.0.tar.gz", hash = "sha256:288e3ca7d54b06f2ac191970bc275c1939cb46d450b255bf6718b04aa37ab4f7", size = 632571, upload-time = "2026-06-07T16:44:20.453Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl", hash = "sha256:d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9", size = 109924, upload-time = "2026-06-07T16:44:21.566Z" },
+]
+
+[[package]]
+name = "betterleaks-cli"
+version = "2.0.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/32/7b269ee67d580bded1d5297d4ffd8fc3ee308dbd9ecc502194546ceb306b/betterleaks_cli-2.0.3.tar.gz", hash = "sha256:15274f493643582ec11a4263446de218d3ad056ff99fc8d0af84db0645908c41", size = 2033741, upload-time = "2026-12-16T18:52:34.543Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/86/71/0e59bcd9026dad67ae649332044ca102a71504b949753a03c0b3577a999a/betterleaks_cli-2.0.3-py3-none-macosx_13_0_arm64.whl", hash = "sha256:75c130f846ab2bcfbf099be8f9716ce939538d43f1668e992738b28c31644a05", size = 10906918, upload-time = "2026-12-16T18:52:17.904Z" },
+    { url = "https://files.pythonhosted.org/packages/02/99/62eeefb198e96c45893e26182784efd5906a5373cf0187ea56ce8345d1a9/betterleaks_cli-2.0.3-py3-none-macosx_13_0_x86_64.whl", hash = "sha256:7b9454b9ed2045ba6b9f93a275f8f38c8a52b74d508af065539f19434eec3ded", size = 11853176, upload-time = "2026-12-16T18:52:20.473Z" },
+    { url = "https://files.pythonhosted.org/packages/da/ba/a17a7d7b94d9632dba3d85acd1b28979fb4ce2829858d289a6c11727a077/betterleaks_cli-2.0.3-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:71f9d52b22ba2226ef6abfe25e70403d26c885f87593ca007f6d0b43818e0fcb", size = 10534953, upload-time = "2026-12-16T18:52:23.134Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/1d/3c5f7fcc0fbea3d17f5c4b25b2de92f89c1d48d3674ba24fde222a20e82f/betterleaks_cli-2.0.3-py3-none-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:4420aa9c434a25b0cc5ad9e68b61627cbb058c5a9714d58e16d8271c4bd17fe4", size = 11689028, upload-time = "2026-12-16T18:52:25.776Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/cb/b31e2239558ccf7b693eef37a4c4c8e0308185ccb9525132cbf47049775c/betterleaks_cli-2.0.3-py3-none-win_amd64.whl", hash = "sha256:ec06a553c9002c6f0572df7c712742a89c690fc7540fdce8fb9f0e6b3b8d49a0", size = 11927771, upload-time = "2026-12-16T18:52:28.987Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/6d/b5c113dc48795c629596909911dd162d749656fb9e582b02fd9845c4c319/betterleaks_cli-2.0.3-py3-none-win_arm64.whl", hash = "sha256:763d3363a85c12f3417f2a34a6723d96607469fa71699609d8bf1a9b45b54786", size = 10653987, upload-time = "2026-12-16T18:52:32.193Z" },
 ]
 
 [[package]]
@@ -1723,35 +1732,12 @@ wheels = [
 ]
 
 [[package]]
-name = "jschema-to-python"
-version = "1.2.3"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "attrs" },
-    { name = "jsonpickle" },
-    { name = "pbr" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/1d/7f/5ae3d97ddd86ec33323231d68453afd504041efcfd4f4dde993196606849/jschema_to_python-1.2.3.tar.gz", hash = "sha256:76ff14fe5d304708ccad1284e4b11f96a658949a31ee7faed9e0995279549b91", size = 10061, upload-time = "2019-10-05T20:02:39.657Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/9e/1b6819a87c3f59170406163ba17bc55b0abe18ae552f53d2b0a2025f9c63/jschema_to_python-1.2.3-py3-none-any.whl", hash = "sha256:8a703ca7604d42d74b2815eecf99a33359a8dccbb80806cce386d5e2dd992b05", size = 10400, upload-time = "2019-10-05T20:02:37.948Z" },
-]
-
-[[package]]
 name = "json5"
 version = "0.17.3"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/16/1f/58a4d7ee466f81bc3c7337036380fc6d49de3afb7855d74f8121b1e89b32/json5-0.17.3.tar.gz", hash = "sha256:8d0278ad34ebaa9c3af76d9519274811830224a2d1cd5af156dbd067f461b8a4", size = 54234, upload-time = "2026-10-09T21:19:28.335Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ae/39/e689b616c4279a821d5842a8a85c1874540f8d58e35028df93f2182120c2/json5-0.17.3-py3-none-any.whl", hash = "sha256:2c8b22a893c35cd6a3c5ccbf1dd1c7d02c25dc1b5897fea658f9bf08c2e05f9a", size = 34809, upload-time = "2026-10-09T21:19:27.357Z" },
-]
-
-[[package]]
-name = "jsonpickle"
-version = "4.1.4"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c2/37/95fb728a57b0b17864041daea006bbedd9765e8030755e4ca84ba20ae137/jsonpickle-4.1.4.tar.gz", hash = "sha256:8adf24cca611809b55ff5ed2ace850e1a3e4370dad5d363df71569b8f46c9645", size = 317936, upload-time = "2026-10-15T15:16:53.184Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/c9/25/7fc775e2c25d5484a1333bb2d3d59adf024438dee1ff416675293fb6ea75/jsonpickle-4.1.4-py3-none-any.whl", hash = "sha256:c46024ba4acd8adb9a8b8485d074e141cbfacafe334c2aa982e5b32efabc2f0e", size = 47763, upload-time = "2026-10-15T15:16:51.794Z" },
 ]
 
 [[package]]
@@ -3575,18 +3561,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pbr"
-version = "7.1.3"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "setuptools" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/6b/8d/ce438c28c7958e33184e8ac851ea2225b47a41e5e9e708fa3bddba631135/pbr-7.1.3.tar.gz", hash = "sha256:9a4a85b84e906337708009af0b5f5cdabeeb72d4dc213c9e97974da54fd9acc5", size = 140100, upload-time = "2026-10-07T10:38:15.526Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/bb/a2/79a926b7ab54b247c3419bfa00cfbeb78ad495d21c6d787c978c6261623d/pbr-7.1.3-py2.py3-none-any.whl", hash = "sha256:6583e878a1d97cb135fdc509811f31b9235905cde8d4dacd3dbadf9efc45d745", size = 136717, upload-time = "2026-10-07T10:38:14.069Z" },
-]
-
-[[package]]
 name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4502,6 +4476,10 @@ all = [
 ]
 
 [package.dev-dependencies]
+betterleaks = [
+    { name = "betterleaks-cli" },
+    { name = "prek" },
+]
 cpu = [
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'darwin' and extra == 'group-11-qubo-solver-cpu') or (extra == 'group-11-qubo-solver-cpu' and extra == 'group-11-qubo-solver-cuda')" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'group-11-qubo-solver-cpu') or (extra == 'group-11-qubo-solver-cpu' and extra == 'group-11-qubo-solver-cuda')" },
@@ -4510,7 +4488,8 @@ cuda = [
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" } },
 ]
 dev = [
-    { name = "bandit", extra = ["sarif"] },
+    { name = "bandit" },
+    { name = "betterleaks-cli" },
     { name = "deptry" },
     { name = "ipykernel" },
     { name = "ipython" },
@@ -4564,10 +4543,15 @@ requires-dist = [
 provides-extras = ["all"]
 
 [package.metadata.requires-dev]
+betterleaks = [
+    { name = "betterleaks-cli", specifier = ">=2.0.3" },
+    { name = "prek" },
+]
 cpu = [{ name = "torch", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "qubo-solver", group = "cpu" } }]
 cuda = [{ name = "torch" }]
 dev = [
-    { name = "bandit", extras = ["sarif", "toml"], specifier = ">=1.9.4" },
+    { name = "bandit", extras = ["toml"], specifier = ">=1.9.4" },
+    { name = "betterleaks-cli", specifier = ">=2.0.3" },
     { name = "deptry" },
     { name = "ipykernel" },
     { name = "ipython" },
@@ -4859,19 +4843,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/2e/09/28329441dfa2c463e2d377a69d4ebbe4d51665e9dbd49fb421f3bc80d775/ruff-0.17.6-py3-none-win32.whl", hash = "sha256:c2f4af6670b7a0501904e881bb3f1f24bd0d964dec1eedbd85f0eb73786e1128", size = 9966266, upload-time = "2026-11-19T15:56:21.581Z" },
     { url = "https://files.pythonhosted.org/packages/4b/9d/18ba9730addfc7554c70d6f171fb8dc2c08e774d9fb2b98e7946ef845c59/ruff-0.17.6-py3-none-win_amd64.whl", hash = "sha256:9cd2fd9923e9806b8b6b67a3469e2258e84bd4d21e45d5a1a690afdfb9c8e57d", size = 10365847, upload-time = "2026-11-19T15:56:23.582Z" },
     { url = "https://files.pythonhosted.org/packages/70/8a/59c33e2a64a4f9672f7f842a0dc522915cfbbaffd13d37d0cec57d1c5c5d/ruff-0.17.6-py3-none-win_arm64.whl", hash = "sha256:d8b14e1473dc86ab9069cf7a2ba5041dc012f59110201844ed04cfddf07055a0", size = 9926224, upload-time = "2026-11-19T15:56:25.269Z" },
-]
-
-[[package]]
-name = "sarif-om"
-version = "1.0.4"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "attrs" },
-    { name = "pbr" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/ba/de/bbdd93fe456d4011500784657c5e4a31e3f4fcbb276255d4db1213aed78c/sarif_om-1.0.4.tar.gz", hash = "sha256:cd5f416b3083e00d402a92e449a7ff67af46f11241073eea0461802a3b5aef98", size = 28847, upload-time = "2019-10-05T20:11:23.338Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/7c/1d3d0467565aa8b3e77ab8712042a09dd1158056826f45783f3d2b34adf1/sarif_om-1.0.4-py3-none-any.whl", hash = "sha256:539ef47a662329b1c8502388ad92457425e95dc0aaaf995fe46f4984c4771911", size = 30193, upload-time = "2019-10-05T20:11:21.577Z" },
 ]
 
 [[package]]
