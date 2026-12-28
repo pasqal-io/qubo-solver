@@ -12,6 +12,7 @@ license = { text = "Pasqal Open-Source Software License 2026 (MIT-derived)" }
 keywords = ["quantum", "qubo", "solver", "optimization", "combinatorial"]
 authors = [
   { name = "Antoine Bussy", email = "antoine.bussy@pasqal.com" },
+  { name = "Mathilde Froissart", email = "mathilde.froissart@pasqal.com" },
   { name = "Monique Garzillo", email = "monique.garzillo@pasqal.com" },
   { name = "Manu Lahariya" },
   { name = "Quentin Ma" },

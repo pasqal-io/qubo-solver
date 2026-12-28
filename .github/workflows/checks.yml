@@ -49,5 +49,9 @@ jobs:
       - name: Reject GPL-family and undeclared licenses  # Configured in [tool.pip-licenses]
         env:
           # renovate: datasource=pypi depName=pip-licenses versioning=pep440
-          PIP_LICENSES_VERSION: 5.5.5
-        run: uvx "pip-licenses==${PIP_LICENSES_VERSION}" --python .venv/bin/python
+          PIP_LICENSES_VERSION: 6.0.2
+        # matplotlib and scipy paste their full license text, which mentions the GPL, into their
+        # metadata: check them on their classifiers only.
+        run: |
+          uvx "pip-licenses==${PIP_LICENSES_VERSION}" --python .venv/bin/python --ignore-packages matplotlib scipy
+          uvx "pip-licenses==${PIP_LICENSES_VERSION}" --python .venv/bin/python --from=classifier --packages matplotlib scipy
