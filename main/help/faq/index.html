@@ -1532,6 +1532,8 @@
       
         
       
+        
+      
     
     
     
@@ -2357,6 +2359,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/08-mis-to-qubo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solving an MIS problem with QUBO Solver
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3142,6 +3172,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#i-have-a-maximum-independent-set-mis-formulation-not-a-qubo-can-i-still-use-the-pasqal-stack-to-solve-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I have a Maximum Independent Set (MIS) formulation, not a QUBO. Can I still use the Pasqal stack to solve it?
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3251,6 +3292,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#i-have-a-maximum-independent-set-mis-formulation-not-a-qubo-can-i-still-use-the-pasqal-stack-to-solve-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I have a Maximum Independent Set (MIS) formulation, not a QUBO. Can I still use the Pasqal stack to solve it?
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3282,6 +3334,12 @@
 <li>the full <a href="../troubleshooting/#enabling-logging"><code>DEBUG</code>-level log output</a>.</li>
 </ul>
 </details>
+<h2 id="i-have-a-maximum-independent-set-mis-formulation-not-a-qubo-can-i-still-use-the-pasqal-stack-to-solve-it">I have a Maximum Independent Set (MIS) formulation, not a QUBO. Can I still use the Pasqal stack to solve it?</h2>
+<details class="quote">
+<summary>Yes, first convert your MIS instance into a QUBO formulation</summary>
+<p>The QUBO Solver expects a QUBO instance, so you'll need to map your MIS problem to one before solving it. The <a href="../../tutorials/08-mis-to-qubo/">MIS-to-QUBO tutorial</a> walks through this conversion with a worked example.</p>
+</details>
+<p>If you have any questions, please <a href="../contact/">reach out to us</a>.</p>
 
 
 
