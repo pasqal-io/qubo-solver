@@ -14,7 +14,7 @@ try:
 except ImportError:  # no cov
     cplex = None  # tests using it are skipped via the `extras` marker below
 
-from qubosolver import Instance, Solution, numpy_rng, solving
+from qubosolver import Instance, Solution, solving
 from qubosolver.solving.classical.cplex import _to_solution
 
 pytestmark = pytest.mark.extras
@@ -32,7 +32,7 @@ def test_to_solution_without_incumbent() -> None:
     # presolve/heuristics/node exploration so CPLEX cannot find even the
     # trivial all-zero incumbent that an unconstrained QUBO always admits.
     n = 40
-    Q = numpy_rng(1).random((n, n)) * 100 - 50
+    Q = np.random.default_rng(1).random((n, n)) * 100 - 50
     Q = (Q + Q.T) / 2
 
     problem = cplex.Cplex()

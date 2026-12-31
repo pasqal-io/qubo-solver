@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import bitstrings, numpy_rng
+from qubosolver import bitstrings
 
 
 def test_from_strings_creates_tensor_from_single_string() -> None:
@@ -115,42 +115,42 @@ def test_to_strings_as_tensor_converts_correctly() -> None:
 
 def test_rand_creates_int8_matrix_of_requested_shape() -> None:
     count, length = 6, 20
-    result = bitstrings.rand(length, count, rng=numpy_rng(0))
+    result = bitstrings.rand(length, count, rng=np.random.default_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (count, length))
 
 
 def test_rand_creates_empty_matrix_when_count_is_zero() -> None:
-    result = bitstrings.rand(5, 0, rng=numpy_rng(0))
+    result = bitstrings.rand(5, 0, rng=np.random.default_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (0, 5))
 
 
 def test_rand_creates_empty_matrix_when_length_is_zero() -> None:
-    result = bitstrings.rand(0, 5, rng=numpy_rng(0))
+    result = bitstrings.rand(0, 5, rng=np.random.default_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (5, 0))
 
 
 def test_rand_only_contains_zeros_and_ones() -> None:
-    result = bitstrings.rand(20, 20, rng=numpy_rng(0))
+    result = bitstrings.rand(20, 20, rng=np.random.default_rng(0))
     check.is_true(np.all((result == 0) | (result == 1)).item())
 
 
 def test_rand_is_deterministic_with_seeded_rng() -> None:
-    a = bitstrings.rand(50, 10, rng=numpy_rng(1234))
-    b = bitstrings.rand(50, 10, rng=numpy_rng(1234))
+    a = bitstrings.rand(50, 10, rng=np.random.default_rng(1234))
+    b = bitstrings.rand(50, 10, rng=np.random.default_rng(1234))
     np.testing.assert_allclose(a, b, rtol=0, strict=True)
 
 
 def test_rand_differs_across_seeds() -> None:
-    a = bitstrings.rand(50, 10, rng=numpy_rng(1))
-    b = bitstrings.rand(50, 10, rng=numpy_rng(2))
+    a = bitstrings.rand(50, 10, rng=np.random.default_rng(1))
+    b = bitstrings.rand(50, 10, rng=np.random.default_rng(2))
     check.is_false(np.array_equal(a, b))
 
 
 def test_rand_rows_are_independent_not_identical() -> None:
-    result = bitstrings.rand(30, 10, rng=numpy_rng(0))
+    result = bitstrings.rand(30, 10, rng=np.random.default_rng(0))
     check.is_false(np.all(result == result[0]).item())
 
 

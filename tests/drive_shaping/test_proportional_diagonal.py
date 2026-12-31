@@ -24,7 +24,6 @@ from qubosolver import (
     solving,
 )
 from qubosolver.utils import analysis
-from qubosolver.utils._random import manual_seed
 
 
 def gather_optimal_solutions(
@@ -34,7 +33,6 @@ def gather_optimal_solutions(
     return [s for s in solution if np.allclose(s.cost, min_cost)]
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [4548, 33671, 195530])
 @pytest.mark.parametrize("device_type", [DigitalAnalogDevice, AnalogDevice])
 @pytest.mark.parametrize("constant_diagonal", [True, False], ids=["cst_diag", "var_diag"])
@@ -46,9 +44,6 @@ def test_with_perfect_embedding(
     constant_diagonal: bool,
     diagonal_scale: float,
 ) -> None:
-
-    manual_seed(seed)
-
     sqrt3 = np.sqrt(3.0)
     vertices = np.asarray(
         [
@@ -83,7 +78,8 @@ def test_with_perfect_embedding(
     program = solving.analog_quantum_sampling.compile(
         register, drive, device, default_sequence_duration=6000
     )
-    quantum_solution = Solution.from_results(LocalEmulator().run(program).results(), instance)
+    emulator = LocalEmulator(rng=np.random.default_rng(seed))
+    quantum_solution = Solution.from_results(emulator.run(program).results(), instance)
 
     print(f"{analysis.to_dataframe([quantum_solution])}")
 

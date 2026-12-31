@@ -15,7 +15,6 @@ import os
 for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_var, "1")
 
-import random
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -27,8 +26,6 @@ from mock.connection import MockConnection
 from qubosolver import Instance, Solution
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
-
     from numpy.typing import NDArray
 
 SLOW_THRESHOLD_S = 5
@@ -142,17 +139,6 @@ def decomposable_qubo() -> Instance:
 def small_decomposable_qubo() -> Instance:
     # Hansen fixing leaves all 12 variables of this one.
     return Instance(generate_qubo_matrix(12, 0.50, (0, 20), 1475433738))
-
-
-@pytest.fixture
-def restore_rng_state() -> Generator:
-    py_state = random.getstate()
-    np_state = np.random.get_state()  # noqa: NPY002 (saves the global RNG state)
-
-    yield  # run the test
-
-    np.random.set_state(np_state)  # noqa: NPY002 (restores the global RNG state)
-    random.setstate(py_state)
 
 
 @pytest.fixture

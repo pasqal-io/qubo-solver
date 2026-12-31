@@ -25,10 +25,7 @@ import numpy as np
 from qubosolver import Instance, embedding, drive_shaping
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(958)
+rng = np.random.default_rng(958)
 
 instance = Instance(
     np.asarray(
@@ -42,7 +39,7 @@ instance = Instance(
     )
 )
 device = qoolqit.AnalogDeviceWithDMM()
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 
 drive = drive_shaping.proportional_diagonal.build_drive(
     instance, register, device=device, dmm=True, kappa=0.25
@@ -82,10 +79,7 @@ import numpy as np
 from qubosolver import Instance, embedding, drive_shaping
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(958)
+rng = np.random.default_rng(958)
 
 instance = Instance(
     np.asarray(
@@ -99,7 +93,7 @@ instance = Instance(
     )
 )
 device = qoolqit.AnalogDeviceWithDMM()
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 
 drive = drive_shaping.local_energy_scale.build_drive(
     instance, register, device=device, dmm=True, kappa=0.25
@@ -143,10 +137,7 @@ import numpy as np
 from qubosolver import Instance, embedding, solving, analysis, LocalEmulator
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(958)
+rng = np.random.default_rng(958)
 
 instance = Instance(
     np.asarray(
@@ -160,14 +151,14 @@ instance = Instance(
     )
 )
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator()
+backend = LocalEmulator(rng=rng)
 
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 
 config = solving.drive_bayesian_search.Config(num_evaluations=11)
 
 solution, drive = solving.drive_bayesian_search.solve(
-    instance, register, backend=backend, device=device, dmm=True, config=config
+    instance, register, backend=backend, device=device, dmm=True, config=config, rng=rng
 )
 print(analysis.to_dataframe([solution]))
 ```

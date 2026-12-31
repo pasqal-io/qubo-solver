@@ -19,7 +19,6 @@ from qubosolver import (
     embedding,
     solving,
 )
-from qubosolver.utils._random import manual_seed
 
 
 @pytest.mark.duration(3)
@@ -28,8 +27,6 @@ def test_too_large_register() -> None:
     # embedding config. The resulting register can then have a too high max/min distance
     # ratio for that device, which without the new exception would only surface as a
     # hard-to-pinpoint compile error deep inside qoolqit.
-
-    np.random.seed(1048)  # noqa: NPY002 (BLaDE draws from NumPy's global RNG)
 
     instance = Instance(np.asarray([[0, 1, 0], [1, 0, 0], [0, 0, 0]], dtype=np.float64))
 
@@ -45,11 +42,9 @@ def test_too_large_register() -> None:
             [0.0, 9.9],
         ]
     )
-    config = embedding.blade.Config(
-        starting_positions=coords,
-    )
 
-    register = embedding.blade.embed(instance, config=config)
+    rng = np.random.default_rng(1048)
+    register = embedding.blade.embed(instance, starting_positions=coords, rng=rng)
 
     device = qoolqit.AnalogDevice()
     max_duration = device.specs["max_duration"]
@@ -64,17 +59,14 @@ def test_too_large_register() -> None:
         solving.analog_quantum_sampling.compile(register, drive, device)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 def test_single_atom_register() -> None:
-    manual_seed(156617)
-
     instance = Instance(np.asarray([[-2.0]]))
 
     device = qoolqit.AnalogDeviceWithDMM()
     register = qoolqit.Register.from_coordinates(np.zeros((1, 2)))
     drive = drive_shaping.local_energy_scale.build_drive(instance, register, device=device)
     program = solving.analog_quantum_sampling.compile(register, drive, device)
-    job = LocalEmulator().run(program)
+    job = LocalEmulator(rng=np.random.default_rng(156617)).run(program)
     solution = Solution.from_results(job.results(), instance)
 
     check.equal(solution[0].string, "1")

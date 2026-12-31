@@ -6,89 +6,73 @@
 from __future__ import annotations
 
 import random
-import sys
-from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
 import pytest_check as check
-from IPython.core import getipython
-from IPython.core.interactiveshell import InteractiveShell
 
-from qubosolver import numpy_rng
 from qubosolver.utils import _random
-from qubosolver.utils._random import manual_seed, register_seeded_magic, reset_seed, seed_context
-
-if TYPE_CHECKING:
-    from collections.abc import Generator
-
-    from numpy.typing import NDArray
+from qubosolver.utils._random import temporary_global_seed
 
 
-def draw() -> tuple[float, float, NDArray[np.float64]]:
-    return random.random(), np.random.rand(), numpy_rng("global").random(4)  # noqa: NPY002, S311 (tests the global RNGs, not cryptographic)
+def draw_from_global_rngs() -> tuple[float, float]:
+    return random.random(), np.random.rand()  # noqa: NPY002, S311 (tests the global RNGs, not cryptographic)
 
 
-@pytest.fixture
-def shell() -> Generator[InteractiveShell]:
-    yield InteractiveShell.instance()
-    InteractiveShell.clear_instance()
+def test_temporary_global_seed_is_reproducible_and_restores_state() -> None:
+    py_state = random.getstate()
+    np_state = np.random.get_state()  # noqa: NPY002 (tests the global RNG)
+
+    with temporary_global_seed(2):
+        first = draw_from_global_rngs()
+    with temporary_global_seed(2):
+        second = draw_from_global_rngs()
+
+    check.equal(first, second)
+    check.equal(random.getstate(), py_state)
+    np.testing.assert_equal(np.random.get_state(), np_state)  # noqa: NPY002 (tests the global RNG)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
-def test_reset_seed_returns_generator() -> None:
-    check.is_instance(reset_seed(), np.random.Generator)
+def test_temporary_global_seed_restores_state_on_error() -> None:
+    py_state = random.getstate()
+    np_state = np.random.get_state()  # noqa: NPY002 (tests the global RNG)
+
+    msg = "failed"
+    with pytest.raises(RuntimeError, match=msg), temporary_global_seed(2):
+        raise RuntimeError(msg)
+
+    check.equal(random.getstate(), py_state)
+    np.testing.assert_equal(np.random.get_state(), np_state)  # noqa: NPY002 (tests the global RNG)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
-def test_seed_context_is_reproducible_and_restores_state() -> None:
-    manual_seed(1)
-    expected_after = draw()
-    manual_seed(1)
+def test_temporary_global_seed_advances_the_generator() -> None:
+    rng = np.random.default_rng(1565103897)
+    with temporary_global_seed(rng):
+        first = draw_from_global_rngs()
+    with temporary_global_seed(rng):
+        second = draw_from_global_rngs()
+    rng = np.random.default_rng(1565103897)
+    with temporary_global_seed(rng):
+        replayed = draw_from_global_rngs()
 
-    with seed_context(2) as rng:
-        check.is_instance(rng, np.random.Generator)
-        first = draw()
-    with seed_context(2):
-        second = draw()
-    after = draw()
-
-    check.equal(first[:2], second[:2])
-    np.testing.assert_allclose(first[2], second[2], strict=True)
-    check.equal(after[:2], expected_after[:2])
-    np.testing.assert_allclose(after[2], expected_after[2], strict=True)
+    check.not_equal(first, second)
+    check.equal(replayed, first)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
-def test_seeding_works_without_torch(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_temporary_global_seed_works_without_torch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_random, "torch", None)
-    check.is_instance(manual_seed(1), np.random.Generator)
-    check.is_instance(reset_seed(), np.random.Generator)
-    with seed_context(2) as rng:
-        check.is_instance(rng, np.random.Generator)
+    with temporary_global_seed(2):
+        first = draw_from_global_rngs()
+    with temporary_global_seed(2):
+        second = draw_from_global_rngs()
+    check.equal(first, second)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
-def test_seeded_magic_seeds_the_cell(shell: InteractiveShell) -> None:
-    register_seeded_magic()
-    shell.run_cell("import random", store_history=False)
-    shell.run_cell_magic("seeded", "3", "x = random.random()")
-    random.seed(3)
-    check.equal(shell.user_ns["x"], random.random())  # noqa: S311 (seeded test data, not cryptographic)
+def test_temporary_global_seed_restores_torch_state() -> None:
+    torch = pytest.importorskip("torch")
+    before = torch.get_rng_state()
 
+    with temporary_global_seed(2):
+        torch.rand(3)
 
-def test_seeded_magic_requires_a_shell(
-    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The first call registers the magic, the second runs inside it.
-    shells = iter([shell, None])
-    monkeypatch.setattr(getipython, "get_ipython", lambda: next(shells))
-    register_seeded_magic()
-    with pytest.raises(RuntimeError, match="requires a running IPython shell"):
-        shell.run_cell_magic("seeded", "3", "pass")
-
-
-def test_register_seeded_magic_requires_ipython(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(sys.modules, "IPython.core.getipython", None)
-    with pytest.raises(ImportError, match="requires IPython"):
-        register_seeded_magic()
+    torch.testing.assert_close(torch.get_rng_state(), before)

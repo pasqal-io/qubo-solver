@@ -13,7 +13,7 @@ import pytest
 import pytest_check as check
 from pulser.backend.remote import Results
 
-from qubosolver import Candidate, Instance, Solution, bitstrings, numpy_rng
+from qubosolver import Candidate, Instance, Solution, bitstrings
 from qubosolver.types.solution import _unique_rows
 
 
@@ -329,7 +329,7 @@ def test_deduplicate_no_duplicates_is_noop(instance: Instance) -> None:
 @pytest.mark.parametrize("n", [0, 1, 8, 63, 64, 65, 128])
 def test_unique_rows_groups_identical_rows(n: int) -> None:
     # Widths around multiples of 64 bits exercise packing with and without padding.
-    rng = numpy_rng(2113719029)
+    rng = np.random.default_rng(2113719029)
     distinct = bitstrings.rand(n, 5, rng=rng)
     rows = distinct[rng.integers(0, 5, 20)]
 
@@ -974,16 +974,16 @@ def test_zeros_length_zero() -> None:
 
 
 def test_random_counts_each_bitstring_once() -> None:
-    solution = Solution.random(3, 4, rng=numpy_rng(4712))
+    solution = Solution.random(3, 4, rng=np.random.default_rng(4712))
 
-    expected = bitstrings.rand(3, 4, rng=numpy_rng(4712))
+    expected = bitstrings.rand(3, 4, rng=np.random.default_rng(4712))
     np.testing.assert_array_equal(solution.bitstrings, expected, strict=True)
     np.testing.assert_array_equal(solution.counts, np.ones(4, dtype=np.int64), strict=True)
     check.equal(solution.costs.size, 0)
 
 
 def test_random_then_update_and_deduplicate_is_valid(instance: Instance) -> None:
-    solution = Solution.random(instance.size, 6, rng=numpy_rng(8093))
+    solution = Solution.random(instance.size, 6, rng=np.random.default_rng(8093))
     solution.update(instance).deduplicate()
     _assert_valid(solution, instance)
 
@@ -1098,7 +1098,7 @@ class _SubSolution(Solution):
 
 
 def test_random_returns_the_calling_class() -> None:
-    solution = _SubSolution.random(3, 2, rng=numpy_rng(5301))
+    solution = _SubSolution.random(3, 2, rng=np.random.default_rng(5301))
 
     check.is_instance(solution, _SubSolution)
 

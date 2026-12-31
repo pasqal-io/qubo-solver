@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, Solution, bitstrings, numpy_rng, transforms
+from qubosolver import Instance, Solution, bitstrings, transforms
 from qubosolver.transforms.negative_bitflip import _has_negative_offdiagonal
 
 
@@ -336,7 +336,7 @@ def test_absorb_moves_removed_coefficients_onto_the_diagonal() -> None:
 def test_absorbed_cost_is_exact_when_negatively_coupled_bits_agree(seed: int) -> None:
     # For every x: cost_absorbed(x) = cost(x) + sum_{i<j, Q_ij<0} Q_ij * [x_i != x_j].
     n = 6
-    rng = numpy_rng(seed)
+    rng = np.random.default_rng(seed)
     instance = Instance(rng.standard_normal((n, n)), symmetrize=True)
 
     absorbed = transforms.zeroing.apply(instance, strategy="absorb")

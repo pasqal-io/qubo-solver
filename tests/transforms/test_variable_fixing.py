@@ -21,7 +21,6 @@ from qubosolver import (
     Solution,
     bitstring,
     bitstrings,
-    numpy_rng,
     solving,
     transforms,
 )
@@ -109,7 +108,7 @@ def near_tie_qubo() -> Instance:
 
 def random_instance(n: int, seed: int, *, integer: bool) -> Instance:
     """Seeded sparse QUBO; integer coefficients make Hansen bounds hit exact ties."""
-    rng = numpy_rng(seed)
+    rng = np.random.default_rng(seed)
     if integer:
         Q = rng.integers(-3, 4, (n, n))
         diag = rng.integers(-6, 7, n)
@@ -156,7 +155,7 @@ def reference_apply(
 
 
 def random_fixation(n: int, n_fixed: int, seed: int) -> dict[int, int]:
-    rng = numpy_rng(seed)
+    rng = np.random.default_rng(seed)
     variables = rng.permutation(n)[:n_fixed].tolist()
     values = bitstring.rand(n_fixed, rng=rng).tolist()
     return dict(zip(variables, values, strict=True))
@@ -445,7 +444,7 @@ def test_apply_recursively_aggressive_solves_a_chain_of_ties() -> None:
 
 @pytest.mark.parametrize("seed", [2881004017])
 def test_apply_recursively_aggressive_keeps_an_optimum(seed: int) -> None:
-    rng = numpy_rng(seed)
+    rng = np.random.default_rng(seed)
     rule = functools.partial(hansen_fixing, strategy="aggressive")
     for _ in range(300):
         size = int(rng.integers(1, 7))  # Number of variables, small enough to brute-force.

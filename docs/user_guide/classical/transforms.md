@@ -146,7 +146,7 @@ them, and returns an `Instance` that records the flip vector and metrics.
 ```python exec="on" source="tabbed-left" session="bitflip" result="text"
 import numpy as np
 
-from qubosolver import Instance, transforms, numpy_rng
+from qubosolver import Instance, transforms
 
 Q_hard = Instance(
     np.asarray(
@@ -159,9 +159,8 @@ Q_hard = Instance(
     )
 )
 
-reduced_hard = transforms.negative_bitflip.apply(
-    Q_hard, time_limit=60.0, rng=numpy_rng(223130196)
-)
+rng = np.random.default_rng(223130196)
+reduced_hard = transforms.negative_bitflip.apply(Q_hard, time_limit=60.0, rng=rng)
 
 print(f"Flip vector: {reduced_hard.flips}")
 print(f"Flipped matrix:\n{reduced_hard.matrix}")
@@ -186,7 +185,7 @@ not modify its argument in place.
 ```python exec="on" source="tabbed-left" session="zeroing" result="text"
 import numpy as np
 
-from qubosolver import Instance, transforms, numpy_rng
+from qubosolver import Instance, transforms
 
 Q_hard = Instance(
     np.asarray(
@@ -199,9 +198,8 @@ Q_hard = Instance(
     )
 )
 
-reduced_hard = transforms.negative_bitflip.apply(
-    Q_hard, time_limit=60.0, rng=numpy_rng(223130196)
-)
+rng = np.random.default_rng(223130196)
+reduced_hard = transforms.negative_bitflip.apply(Q_hard, time_limit=60.0, rng=rng)
 zeroed_hard = transforms.zeroing.apply(reduced_hard)
 
 print(f"Zeroed edges:\n{zeroed_hard.zeroed_edges}")

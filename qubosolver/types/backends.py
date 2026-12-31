@@ -24,10 +24,13 @@ import logging
 import warnings
 from typing import TYPE_CHECKING, Any, Literal
 
+import numpy as np
 from qoolqit.execution import EmulatorName
 from qoolqit.execution import LocalEmulator as QoolqitLocalEmulator
 from qoolqit.execution import RemoteEmulator as QoolqitRemoteEmulator
 from qoolqit.execution.backends import PulserRemoteBackend
+
+from qubosolver.utils._random import temporary_global_seed
 
 if TYPE_CHECKING:
     import qoolqit
@@ -108,9 +111,19 @@ class LocalEmulator:
     Args:
         backend_type: `"auto"` (default) for automatic selection, or an emulator name of
             [`qoolqit.execution.LocalEmulator`][].
+        rng: Random number generator making the runs reproducible. Each run advances it, so
+            successive runs differ. By default, runs follow the global RNGs of the emulators
+            (NumPy, `random` and torch).
         **kwargs: Forwarded to [`qoolqit.execution.LocalEmulator`][] (e.g. `emulation_config`,
             `num_shots`). With `"auto"`, they are given to every selected emulator, so they
             must suit all of them, and invalid ones are only detected at the first `run`.
+
+    Note:
+        The emulators only draw from global RNGs. With an `rng`, `run` seeds these during the
+        run, then restores them, so seeded runs are not thread-safe: use separate processes to
+        run them in parallel. Noisy `"qutip"` runs that simulate quantum jumps with
+        `qutip.mcsolve` are not reproducible, even with an `rng`: see
+        [Pulser issue #1213](https://github.com/pasqal-io/Pulser/issues/1213).
 
     Example:
         ```python
@@ -125,10 +138,13 @@ class LocalEmulator:
         self,
         *,
         backend_type: EmulatorName | Literal["auto"] = "auto",
+        rng: np.random.Generator | None = None,
         **kwargs: Any,  # noqa: ANN401 (forwarded to qoolqit.execution.LocalEmulator)
     ) -> None:
         """Create a local emulator."""
         self._backend_type = backend_type
+        # Converts a seed to a generator once, so that successive runs differ.
+        self._rng = None if rng is None else np.random.default_rng(rng)
         self._kwargs = kwargs
         # One emulator per name, created on first use.
         self._emulators: dict[EmulatorName, QoolqitLocalEmulator] = {}
@@ -154,7 +170,12 @@ class LocalEmulator:
                 see [`qoolqit.execution.LocalEmulator.run`][].
         """
         name = _resolve_emulator_name(self._backend_type, program.register.n_qubits, remote=False)
-        return self._get_emulator(name).run(program)
+        emulator = self._get_emulator(name)
+        if self._rng is None:
+            return emulator.run(program)
+        # This relies on `run` being synchronous: the simulation is over when it returns.
+        with temporary_global_seed(self._rng):
+            return emulator.run(program)
 
 
 class RemoteEmulator:

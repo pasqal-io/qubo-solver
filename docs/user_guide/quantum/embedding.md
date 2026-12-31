@@ -27,7 +27,7 @@ BLaDE places atoms by progressively projecting the problem from a high-dimension
 - Tutorial: [BLaDE notebook](../../tutorials/03-embedding/01-blade.ipynb)
 - Under the hood: [BLaDE](../../under_the_hood/embedding/blade.md)
 
-The example below runs BLaDE sized for a target device via `embed_for_device` — the sequence of dimension layers, number of steps per round, and starting positions can all be tuned by combining `embedding.blade.Config(device=...)` with `embed` directly. See [Qoolqit's documentation](https://docs.pasqal.com/qoolqit/reference/embedding/#qoolqit.embedding.BladeConfig) for the available parameters.
+The example below runs BLaDE sized for a target device via `embed_for_device` — the starting positions can be set with its `starting_positions` argument, and the sequence of dimension layers and number of steps per round can be tuned by combining `embedding.blade.Config(device=...)` with `embed` directly. See [Qoolqit's documentation](https://docs.pasqal.com/qoolqit/reference/embedding/#qoolqit.embedding.BladeConfig) for the available parameters.
 
 ### Code example
 ```python exec="on" source="tabbed-left" session="embedding" result="text"
@@ -35,10 +35,7 @@ from qubosolver import Instance, embedding
 import numpy as np
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(958)
+rng = np.random.default_rng(958)
 
 instance = Instance(
     np.asarray(
@@ -51,7 +48,7 @@ instance = Instance(
         dtype=np.float64,
     )
 )
-register = embedding.blade.embed_for_device(instance, qoolqit.AnalogDevice())
+register = embedding.blade.embed_for_device(instance, qoolqit.AnalogDevice(), rng=rng)
 interaction_matrix = np.asarray(register.interaction_matrix(), dtype=np.float64)
 
 np.set_printoptions(precision=2)
@@ -81,8 +78,7 @@ plt.close(fig)
 print('<figure><figcaption>Register</figcaption><img src="quantum_embedding_blade_register.svg" alt="Register of atoms embedding the QUBO instance"></figure>')  # markdown-exec: hide
 ```
 
-Note that by default, before running BLaDE, the positions are initialized using MDS (Multi-Dimensional Scaling). You can disable that by instantiating a config with
-`embedding.blade.Config(initialize_with_mds=False)`.
+Note that by default, before running BLaDE, the positions are initialized using MDS (Multi-Dimensional Scaling). Pass `starting_positions="random"` to `embedding.blade.embed` to start from random positions instead, or an array to start from your own positions.
 
 ## Greedy embedder
 
@@ -97,11 +93,6 @@ The greedy embedder picks atom positions from a fixed lattice of candidate trap 
 from qubosolver import Instance, embedding
 import numpy as np
 import qoolqit
-
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(851)
 
 instance = Instance(
     np.asarray(
@@ -179,19 +170,16 @@ from qubosolver import (
 )
 from qubosolver.transforms import variable_fixing
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(10)
+rng = np.random.default_rng(10)
 
 # A random QUBO: negative diagonal, sparse non-negative off-diagonal coefficients
 n = 50
-upper = np.triu(20 * np.random.rand(n, n) * (np.random.rand(n, n) < 0.5), k=1)
-Q = upper + upper.T - np.diag(100 * np.random.rand(n))
+upper = np.triu(20 * rng.random((n, n)) * (rng.random((n, n)) < 0.5), k=1)
+Q = upper + upper.T - np.diag(100 * rng.random(n))
 instance = Instance(Q)
 
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator(num_shots=1000)
+backend = LocalEmulator(num_shots=1000, rng=rng)
 
 # Pre-process to fix variables with positive linear weight
 reduced_instance = variable_fixing.apply_recursively(instance)
@@ -199,7 +187,9 @@ reduced_solution = solving.trivial_solution_search.solve(reduced_instance)
 
 while not reduced_solution:
     # register qubit i <-> variables[i]; always at least one atom
-    register, variables = embedding.partial_greedy.embed_for_device(reduced_instance, device)
+    register, variables = embedding.partial_greedy.embed_for_device(
+        reduced_instance, device, rng=rng
+    )
     # Exact (conditioned) sub-QUBO
     sub_instance = reduced_instance.subinstance(variables)
 
@@ -233,12 +223,12 @@ The loop leaves every decision to you: rejecting a subproblem is simply not fixi
 The same loop works with classical sub-solvers. The partial greedy embedder still selects device-sized clusters of variables; its register is simply unused:
 
 ```python exec="on" source="tabbed-left" session="decomposition" result="text"
-manual_seed(10)
+rng = np.random.default_rng(10)
 
 # A sparser random QUBO
 n = 50
-upper = np.triu(20 * np.random.rand(n, n) * (np.random.rand(n, n) < 0.3), k=1)
-Q = upper + upper.T - np.diag(100 * np.random.rand(n))
+upper = np.triu(20 * rng.random((n, n)) * (rng.random((n, n)) < 0.3), k=1)
+Q = upper + upper.T - np.diag(100 * rng.random(n))
 instance = Instance(Q)
 
 # Pre-process to fix variables with positive linear weight
@@ -247,12 +237,12 @@ reduced_solution = solving.trivial_solution_search.solve(reduced_instance)
 
 while not reduced_solution:
     # The register is unused: only the placed variables matter
-    _, variables = embedding.partial_greedy.embed_for_device(reduced_instance, device)
+    _, variables = embedding.partial_greedy.embed_for_device(reduced_instance, device, rng=rng)
     # Exact (conditioned) sub-QUBO
     sub_instance = reduced_instance.subinstance(variables)
 
     # Solve sub-qubo with a classical solver
-    sub_solution = solving.tabu_search.solve(sub_instance)
+    sub_solution = solving.tabu_search.solve(sub_instance, rng=rng)
 
     # Fix variables from the best candidate
     variable_fixing.apply_candidate(reduced_instance, sub_solution[0], variables, inplace=True)

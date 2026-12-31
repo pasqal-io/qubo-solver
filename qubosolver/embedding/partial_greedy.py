@@ -42,11 +42,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 import qoolqit
 
-from qubosolver import Instance, numpy_rng
 from qubosolver.transforms.negative_bitflip import _has_negative_offdiagonal
 from qubosolver.utils.quantum import _max_min_distance_ratio
 
@@ -56,6 +56,9 @@ from ._algorithms.partial_greedy import (
     geometric_search,
     vertices_to_place,
 )
+
+if TYPE_CHECKING:
+    from qubosolver import Instance
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +128,7 @@ def embed_for_device(
         instance: The QUBO instance to partially embed.
         device: Target quantum device the resulting register must fit.
         rng: Random number generator choosing the first variable and driving the
-            search. Defaults to `numpy_rng("global")`.
+            search. Defaults to a new, unseeded generator.
 
     Returns:
         The register and the placed variables; see [`embed`][].
@@ -158,8 +161,7 @@ def embed(
         config: Geometric search parameters (see [`Config.from_device`][] for
             deriving `max_min_dist_ratio` from a device).
         rng: Random number generator choosing the first variable and driving the
-            search. Defaults to `numpy_rng("global")`, so that it follows
-            `numpy.random.seed`.
+            search. Defaults to a new, unseeded generator.
 
     Returns:
         A tuple `(register, variables)`: qubit *i* of `register` (labelled *i*)
@@ -181,7 +183,7 @@ def embed(
     """
     logger.info(_PROTOTYPE_NOTICE)
     config = config or Config()
-    rng = rng or numpy_rng("global")
+    rng = np.random.default_rng(rng)
     logger.debug("embed: instance size=%d, config=%r", instance.size, config)
     if not instance:
         msg = "Cannot embed an empty instance (size=0): nothing to place."

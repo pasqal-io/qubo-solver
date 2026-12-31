@@ -24,8 +24,6 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from .random import numpy_rng
-
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -115,7 +113,7 @@ def rand(num_bits: int, count: int, *, rng: np.random.Generator | None = None) -
     Returns:
         A 2-D ``int8`` array of shape ``(count, num_bits)`` containing 0s and 1s.
     """
-    rng = rng or numpy_rng()
+    rng = np.random.default_rng(rng)
     return rng.integers(0, 2, (count, num_bits), dtype=np.int8)
 
 

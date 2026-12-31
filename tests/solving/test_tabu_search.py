@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, Solution, analysis, bitstrings, numpy_rng, solving
+from qubosolver import Instance, Solution, analysis, bitstrings, solving
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -119,8 +119,8 @@ def test_int_starts_are_reproducible_with_rng() -> None:
     seed = 850433863
     zeros = Instance(np.zeros((10, 10)))
 
-    first = solving.tabu_search.solve(zeros, starts=5, max_iter=0, rng=numpy_rng(seed))
-    second = solving.tabu_search.solve(zeros, starts=5, max_iter=0, rng=numpy_rng(seed))
+    first = solving.tabu_search.solve(zeros, starts=5, max_iter=0, rng=np.random.default_rng(seed))
+    second = solving.tabu_search.solve(zeros, starts=5, max_iter=0, rng=np.random.default_rng(seed))
 
     np.testing.assert_array_equal(first.bitstrings, second.bitstrings, strict=True)
 
@@ -130,7 +130,7 @@ def test_rng_with_explicit_starts_logs_a_warning(caplog: pytest.LogCaptureFixtur
     starts = Solution.zeros(instance.size)
 
     with caplog.at_level("WARNING", logger="qubosolver.solving.classical.tabu_search"):
-        solving.tabu_search.solve(instance, starts=starts, max_iter=50, rng=numpy_rng())
+        solving.tabu_search.solve(instance, starts=starts, max_iter=50, rng=np.random.default_rng())
 
     check.is_in("rng is ignored", caplog.text)
 

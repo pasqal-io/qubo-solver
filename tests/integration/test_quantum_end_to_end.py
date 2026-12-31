@@ -14,6 +14,7 @@ from qubos import QUBOS
 from qubosolver import (
     Candidate,
     Instance,
+    LocalEmulator,
     Solution,
     drive_shaping,
     embedding,
@@ -21,7 +22,6 @@ from qubosolver import (
     solving,
 )
 from qubosolver.utils import analysis
-from qubosolver.utils._random import manual_seed
 
 
 def gather_optimal_solutions(solutions: Solution) -> list[Candidate]:
@@ -97,7 +97,6 @@ def check_hamiltonian_qubo(
 
 
 @pytest.mark.duration(6)
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [16844214, 650], ids=[f"seed{i}" for i in range(2)])
 @pytest.mark.parametrize(
     ("qubo_id", "expected_diag_error", "expected_offdiag_error", "expected_optimum_prob"),
@@ -125,14 +124,14 @@ def test_quantum_solve_blade_proportional_diagonal(
     seed: int,
 ) -> None:
 
-    manual_seed(seed)
+    rng = np.random.default_rng(seed)
 
     instance = QUBOS[qubo_id]
 
     device = qoolqit.AnalogDeviceWithDMM()
-    emulator = qoolqit.execution.LocalEmulator()
+    emulator = LocalEmulator(rng=rng)
 
-    register = embedding.blade.embed_for_device(instance, device)
+    register = embedding.blade.embed_for_device(instance, device, rng=rng)
 
     drive = drive_shaping.proportional_diagonal.build_drive(
         instance,
@@ -154,7 +153,6 @@ def test_quantum_solve_blade_proportional_diagonal(
     check.less_equal(offdiag_error, expected_offdiag_error)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [42, 271828], ids=[f"seed{i}" for i in range(2)])
 @pytest.mark.parametrize(
     ("qubo_id", "expected_diag_error", "expected_offdiag_error", "expected_optimum_prob"),
@@ -182,12 +180,12 @@ def test_quantum_solve_greedy_proportional_diagonal(
     seed: int,
 ) -> None:
 
-    manual_seed(seed)
+    rng = np.random.default_rng(seed)
 
     instance = QUBOS[qubo_id]
 
     device = qoolqit.AnalogDeviceWithDMM()
-    emulator = qoolqit.execution.LocalEmulator()
+    emulator = LocalEmulator(rng=rng)
 
     greedy_config = embedding.greedy_layout.Config.from_device(device)
     greedy_config.traps = 100

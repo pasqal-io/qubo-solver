@@ -20,7 +20,6 @@ import numpy as np
 from qubosolver._io import utils as io_utils
 
 from .instance import Instance
-from .random import numpy_rng
 from .solution import Solution
 
 if TYPE_CHECKING:
@@ -142,7 +141,7 @@ class Dataset:
                 coefficient matrices, with no associated solutions.
         """
         # Step 1: Initialize a reproducible random generator.
-        rng = rng or numpy_rng()
+        rng = np.random.default_rng(rng)
 
         # Step 2: Create an array for the coefficients.
         total_instances = num_instances * len(densities)
