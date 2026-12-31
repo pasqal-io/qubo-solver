@@ -3636,9 +3636,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">qubosolver</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Instance</span><span class="p">,</span>
-    <span class="n">Solution</span><span class="p">,</span>
     <span class="n">analysis</span><span class="p">,</span>
-    <span class="n">numpy_rng</span><span class="p">,</span>
     <span class="n">solving</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -3652,8 +3650,8 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <span class="n">instance</span> <span class="o">=</span> <span class="n">Instance</span><span class="p">(</span><span class="n">Q</span><span class="p">)</span>
 
 <span class="c1"># Run tabu search in parallel from 5 starting bitstrings</span>
-<span class="n">starts</span> <span class="o">=</span> <span class="n">Solution</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">numpy_rng</span><span class="p">(</span><span class="mi">15</span><span class="p">))</span>
-<span class="n">solution</span> <span class="o">=</span> <span class="n">solving</span><span class="o">.</span><span class="n">tabu_search</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">starts</span><span class="o">=</span><span class="n">starts</span><span class="p">,</span> <span class="n">time_limit</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">15</span><span class="p">)</span>
+<span class="n">solution</span> <span class="o">=</span> <span class="n">solving</span><span class="o">.</span><span class="n">tabu_search</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">starts</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">time_limit</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">([</span><span class="n">solution</span><span class="p">]))</span>
 </pre></div>
@@ -3663,9 +3661,7 @@ import numpy as np
 
 from qubosolver import (
     Instance,
-    Solution,
     analysis,
-    numpy_rng,
     solving,
 )
 
@@ -3679,8 +3675,8 @@ Q = np.asarray(
 instance = Instance(Q)
 
 # Run tabu search in parallel from 5 starting bitstrings
-starts = Solution.random(instance.size, 5, rng=numpy_rng(15))
-solution = solving.tabu_search.solve(instance, starts=starts, time_limit=10.0)
+rng = np.random.default_rng(15)
+solution = solving.tabu_search.solve(instance, starts=5, time_limit=10.0, rng=rng)
 
 print(analysis.to_dataframe([solution]))</div>
 </div>
