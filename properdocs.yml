@@ -2,7 +2,7 @@ site_name: Qubo Solver Documentation
 site_author: Pasqal
 repo_url: https://github.com/pasqal-io/qubo-solver/
 repo_name: pasqal-io/qubo-solver
-copyright: © 2026, Pasqal
+copyright: © 2026-2027, Pasqal
 
 nav:
   - Overview: index.md
