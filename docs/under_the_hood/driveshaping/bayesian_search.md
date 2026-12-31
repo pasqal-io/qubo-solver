@@ -20,7 +20,7 @@ It outputs both the optimized drive and a solution object containing bitstrings,
 | `backend` | `protocols.Backend` | Backend running the simulations during optimization. |
 | `dmm` | `bool` | Whether to use the Detuning Map Modulator; default: `True`. |
 | `config` | `drive_bayesian_search.Config` | Optimization parameters (initial knots, number of evaluations, objective). |
-| `rng` | `np.random.Generator \| None` | Random number generator controlling the optimization; default: `numpy_rng("global")`, which follows `numpy.random.seed`. |
+| `rng` | `np.random.Generator \| None` | Random number generator controlling the optimization, but not the runs of `backend`; default: a new, unseeded generator. |
 
 
 ### Drive Parameterization
@@ -45,7 +45,7 @@ The drive starts with an `InterpolatedWaveform` with the points:
 ### Output Structure
 `solve` returns a tuple `(solution, drive)`:
 
-- `solution`: the `Solution` sampled with the best drive found, with its bitstrings, costs and counts. If the simulation fails, it is empty.
+- `solution`: the `Solution` sampled with the best drive found, with its bitstrings, costs and counts. It is empty if every simulation failed.
 - `drive`: the `qoolqit.Drive` with the optimized waveform parameters.
 
 ### Example
@@ -53,21 +53,22 @@ The drive starts with an `InterpolatedWaveform` with the points:
 ```python
 import numpy as np
 import qoolqit
-from qubosolver import Instance, LocalEmulator, embedding, numpy_rng, solving
+from qubosolver import Instance, LocalEmulator, embedding, solving
 
 Q = np.asarray([[-1.0, 0.5, 0.2], [0.5, -2.0, 0.3], [0.2, 0.3, -3.0]])
 
+rng = np.random.default_rng(3695715863)
 instance = Instance(Q)
 device = qoolqit.AnalogDeviceWithDMM()
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 
 solution, drive = solving.drive_bayesian_search.solve(
     instance,
     register,
     device,
-    LocalEmulator(),
+    LocalEmulator(rng=rng),
     config=solving.drive_bayesian_search.Config(num_evaluations=25),
-    rng=numpy_rng(3695715863),
+    rng=rng,
 )
 print(solution)
 ```

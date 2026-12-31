@@ -737,7 +737,7 @@ class Solution:
 
         Example:
             ```python
-            starts = Solution.random(instance.size, 5, rng=numpy_rng(15))
+            starts = Solution.random(instance.size, 5, rng=np.random.default_rng(15))
             solution = Solution.random(instance.size, 5).update(instance).deduplicate()
             ```
 

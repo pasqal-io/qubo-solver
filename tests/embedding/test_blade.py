@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pytest
@@ -51,7 +51,10 @@ def test_embed_for_device_rejects_diagonal_instance() -> None:
 
 
 def captured_starting_positions(
-    monkeypatch: pytest.MonkeyPatch, instance: Instance, config: blade.Config
+    monkeypatch: pytest.MonkeyPatch,
+    instance: Instance,
+    config: blade.Config,
+    starting_positions: NDArray[np.float64] | Literal["mds", "random"] = "mds",
 ) -> NDArray[np.float64] | None:
     captured = {}
     real_blade = blade.Blade
@@ -61,39 +64,49 @@ def captured_starting_positions(
         return real_blade(config)
 
     monkeypatch.setattr(blade, "Blade", fake_blade)
-    blade.embed(instance, config=config)
+    blade.embed(instance, config=config, starting_positions=starting_positions)
     return captured["config"].starting_positions
 
 
-QUBO = [[1.0, 2.0, 3.0], [2.0, 1.0, 4.0], [3.0, 4.0, 1.0]]
+INSTANCE = Instance(np.asarray([[1.0, 2.0, 3.0], [2.0, 1.0, 4.0], [3.0, 4.0, 1.0]]))
 
 
-def test_initialize_with_mds_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    instance = Instance(np.asarray(QUBO, dtype=np.float64))
-    positions = captured_starting_positions(monkeypatch, instance, blade.Config(steps_per_round=10))
+def test_starts_from_mds_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    positions = captured_starting_positions(monkeypatch, INSTANCE, blade.Config(steps_per_round=10))
     assert positions is not None
     check.equal(positions.shape, (3, 2))
 
 
-def test_initialize_without_mds(monkeypatch: pytest.MonkeyPatch) -> None:
-    instance = Instance(np.asarray(QUBO, dtype=np.float64))
-    config = blade.Config(steps_per_round=10, initialize_with_mds=False)
-    check.is_none(captured_starting_positions(monkeypatch, instance, config))
+def test_starts_from_random_positions(monkeypatch: pytest.MonkeyPatch) -> None:
+    config = blade.Config(steps_per_round=10)
+    # BLaDE draws random positions when they are not set.
+    check.is_none(captured_starting_positions(monkeypatch, INSTANCE, config, "random"))
 
 
-def test_explicit_starting_positions_override_mds(monkeypatch: pytest.MonkeyPatch) -> None:
-    instance = Instance(np.asarray(QUBO, dtype=np.float64))
+def test_unknown_starting_positions_raise() -> None:
+    with pytest.raises(ValueError, match="Unknown starting positions 'invalid'"):
+        blade.embed(INSTANCE, starting_positions="invalid")  # type: ignore[arg-type]
+
+
+def test_starts_from_explicit_positions(monkeypatch: pytest.MonkeyPatch) -> None:
     starting_positions = np.arange(6.0).reshape(3, 2)
-    config = blade.Config(steps_per_round=10, starting_positions=starting_positions)
-    positions = captured_starting_positions(monkeypatch, instance, config)
+    config = blade.Config(steps_per_round=10)
+    positions = captured_starting_positions(monkeypatch, INSTANCE, config, starting_positions)
     assert positions is not None
-    check.is_true(np.array_equal(positions, starting_positions))
+    np.testing.assert_array_equal(positions, starting_positions, strict=True)
+
+
+def test_config_rejects_starting_positions() -> None:
+    config = blade.Config()
+    with pytest.raises(AttributeError, match="pass it to `embed`"):
+        config.starting_positions = np.zeros((3, 2))  # type: ignore[assignment]
+    with pytest.raises(TypeError, match="starting_positions"):
+        blade.Config(starting_positions=np.zeros((3, 2)))  # type: ignore[call-arg]
 
 
 def test_tuned_defaults() -> None:
     config = blade.Config()
     check.equal(config.dimensions, (6, 5, 4, 3, 2, 2, 2))
-    check.is_true(config.initialize_with_mds)
     for progress in (0.0, 0.5, 1.0):
         check.equal(config.compute_weight_relative_threshold(progress), 0.1)
         check.equal(config.compute_regulation_cursor(progress), 0.5)
@@ -103,3 +116,18 @@ def test_negative_off_diagonal_raises() -> None:
     instance = Instance(np.asarray([[1.0, -1.0], [-1.0, 1.0]]))
     with pytest.raises(ValueError, match="negative off-diagonal"):
         blade.embed(instance)
+
+
+def test_embed_for_device_is_reproducible_with_rng() -> None:
+    device = qoolqit.AnalogDeviceWithDMM()
+    # The global RNG is not seeded: `rng` must control the MDS initialization too.
+    first = blade.embed_for_device(INSTANCE, device, rng=np.random.default_rng(3636094891))
+    second = blade.embed_for_device(INSTANCE, device, rng=np.random.default_rng(3636094891))
+    np.testing.assert_equal(first.qubits, second.qubits)
+
+
+def test_embed_for_device_advances_rng() -> None:
+    rng = np.random.default_rng(4223685511)
+    before = rng.bit_generator.state
+    blade.embed_for_device(INSTANCE, qoolqit.AnalogDeviceWithDMM(), rng=rng)
+    check.not_equal(rng.bit_generator.state, before)

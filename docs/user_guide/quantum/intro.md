@@ -68,10 +68,7 @@ from qubosolver import (
 )
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(147)
+rng = np.random.default_rng(147)
 
 instance = Instance(
     np.asarray(
@@ -84,10 +81,10 @@ instance = Instance(
 )
 
 device = qoolqit.AnalogDeviceWithDMM()
-backend = LocalEmulator()
+backend = LocalEmulator(rng=rng)
 
 # 1. Embedding: map the instance onto a register of atoms.
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 
 # 2. Drive shaping: build the drive Hamiltonian for that register.
 drive = drive_shaping.proportional_diagonal.build_drive(instance, register, device=device, dmm=True)

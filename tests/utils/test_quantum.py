@@ -15,7 +15,7 @@ import qoolqit
 import scipy
 from qoolqit import ConstantWaveform, RampWaveform
 
-from qubosolver import Instance, drive_shaping, embedding, extract_qubo, numpy_rng
+from qubosolver import Instance, drive_shaping, embedding, extract_qubo
 from qubosolver.embedding._algorithms.greedy.layout import get_layout
 from qubosolver.utils.quantum import _detuning, _max_min_distance_ratio
 
@@ -185,7 +185,8 @@ def test_extract_qubo_from_partial_greedy_embedding_and_subinstance(
 ) -> None:
     # The QUBO the partial embedding implements: 1 / r^6 between the placed
     # positions off the diagonal, the (conditioned) weights on the diagonal.
-    register, variables = embedding.partial_greedy.embed(decomposable_qubo, rng=numpy_rng(0))
+    rng = np.random.default_rng(0)
+    register, variables = embedding.partial_greedy.embed(decomposable_qubo, rng=rng)
     exact = decomposable_qubo.subinstance(variables)
 
     extracted = extract_qubo(register, exact)

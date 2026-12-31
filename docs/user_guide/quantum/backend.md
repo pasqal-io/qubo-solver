@@ -36,10 +36,7 @@ from qubosolver import (
 )
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(958)
+rng = np.random.default_rng(958)
 
 instance = Instance(
     np.asarray(
@@ -54,12 +51,12 @@ instance = Instance(
 )
 device = qoolqit.AnalogDeviceWithDMM()
 
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 drive = drive_shaping.proportional_diagonal.build_drive(instance, register, device=device, dmm=True)
 program = solving.analog_quantum_sampling.compile(register, drive, device)
 
 # Automatic engine selection based on the register's qubit count.
-backend = LocalEmulator(num_shots=500)
+backend = LocalEmulator(num_shots=500, rng=rng)
 job = backend.run(program)
 solution = Solution.from_results(job.results(), instance)
 print(analysis.to_dataframe([solution]))
@@ -72,7 +69,7 @@ from qubosolver import LocalEmulator
 
 backend_types = ["qutip", "emu_sv", "emu_mps"]
 
-job = LocalEmulator(backend_type=backend_types[0], num_shots=500).run(program)
+job = LocalEmulator(backend_type=backend_types[0], num_shots=500, rng=rng).run(program)
 solution = Solution.from_results(job.results(), instance)
 print(analysis.to_dataframe([solution]))
 ```
@@ -87,12 +84,14 @@ So `RemoteEmulator` defaults to the free `"qutip"` engine, regardless of problem
 
 ### Code example
 
-Replace `USERNAME`, `PROJECT_ID` and `PASSWORD` with your [Pasqal Cloud](https://docs.pasqal.com/cloud/set-up/) credentials to run this example against the real cloud. Without a password, it falls back to Qoolqit's `ExampleConnection`, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out.
+Replace `USERNAME`, `PROJECT_ID` and `PASSWORD` with your [Pasqal Cloud](https://docs.pasqal.com/cloud/set-up/) credentials to run this example against the real cloud. Without a password, it falls back to a seeded version of Qoolqit's `ExampleConnection`, which emulates the same interface locally with QuTiP — no credentials needed, handy for trying the snippet out.
 
 ```python exec="on" source="tabbed-left" session="backend" result="text"
 from qubosolver import RemoteEmulator, Solution, analysis
 from pasqal_cloud import PasqalCloudConnection
-from qoolqit.execution.example_connection import ExampleConnection
+
+# Private utility: Qoolqit's `ExampleConnection`, with an `rng`.
+from qubosolver.utils._example_connection import ExampleConnection
 
 USERNAME = "#TO_PROVIDE"
 PROJECT_ID = "#TO_PROVIDE"
@@ -106,7 +105,7 @@ if PASSWORD is not None:
     )
 else:
     # Local fallback so this snippet runs without credentials.
-    connection = ExampleConnection()
+    connection = ExampleConnection(rng=rng)
 
 # The free remote engine, regardless of problem size (the default).
 backend = RemoteEmulator(connection=connection, num_shots=500)

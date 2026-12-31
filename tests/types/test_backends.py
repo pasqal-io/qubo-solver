@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import warnings
 from typing import TYPE_CHECKING, Literal
 from unittest.mock import MagicMock, patch
@@ -36,7 +37,8 @@ from qubosolver import (
     solving,
 )
 from qubosolver.types.backends import _select_emulator_name
-from qubosolver.utils._random import manual_seed
+from qubosolver.utils._example_connection import ExampleConnection
+from qubosolver.utils._random import temporary_global_seed
 
 if TYPE_CHECKING:
     from qoolqit.execution import EmulatorName
@@ -45,12 +47,16 @@ if TYPE_CHECKING:
 
 
 def _quantum_solve(
-    instance: Instance, backend: protocols.Backend, *, steps_per_round: int
+    instance: Instance,
+    backend: protocols.Backend,
+    *,
+    steps_per_round: int,
+    rng: np.random.Generator,
 ) -> Solution:
     """Run the default quantum pipeline (BLaDE, local energy scale) on `backend`."""
     device = qoolqit.AnalogDeviceWithDMM()
     config = embedding.blade.Config(device=device, steps_per_round=steps_per_round)
-    register = embedding.blade.embed(instance, config=config)
+    register = embedding.blade.embed(instance, config=config, rng=rng)
     drive = drive_shaping.local_energy_scale.build_drive(instance, register, device=device)
     program = solving.analog_quantum_sampling.compile(register, drive, device)
     return Solution.from_results(backend.run(program).results(), instance)
@@ -129,7 +135,6 @@ def test_select_emulator_name(n_qubits: int, expected_name: EmulatorName) -> Non
         ("qutip", True, 20, RemoteEmuFreeBackend, "emu_sv"),
     ],
 )
-@pytest.mark.usefixtures("restore_rng_state")
 def test_emulator_selection(
     backend_type: EmulatorName | Literal["auto"],
     *,
@@ -141,7 +146,7 @@ def test_emulator_selection(
     """Test that the emulators run the expected backend, and warn when it is suboptimal."""
     # With only 2 BLaDE steps per round, some random initial positions violate the device
     # distance ratio, so seed it.
-    manual_seed(4203573563)
+    rng = np.random.default_rng(4203573563)
     Q = np.ones((size, size)) + np.diag(np.full((size,), -3.0))
     instance = Instance(Q)
 
@@ -161,7 +166,7 @@ def test_emulator_selection(
         warnings.catch_warnings(record=True) as warning_list,
     ):
         warnings.simplefilter("always")
-        _quantum_solve(instance, backend, steps_per_round=2)
+        _quantum_solve(instance, backend, steps_per_round=2, rng=rng)
     mock_run.assert_called_once()
 
     messages = [str(w.message) for w in warning_list if "Consider using" in str(w.message)]
@@ -207,6 +212,72 @@ def test_emulator_creates_emulators_lazily() -> None:
     check.equal(list(emulator._emulators), ["emu_sv"])
 
 
+@pytest.fixture
+def two_atom_program() -> qoolqit.QuantumProgram:
+    device = qoolqit.AnalogDevice()
+    max_duration = device.specs["max_duration"]
+    max_amplitude = device.specs["max_amplitude"]
+    assert max_duration is not None
+    assert max_amplitude is not None
+    # A short pulse leaves the atoms in a superposition of several bitstrings.
+    register = qoolqit.Register.from_coordinates(np.asarray([[-0.55, 0.0], [0.55, 0.0]]))
+    drive = qoolqit.Drive(
+        amplitude=qoolqit.ConstantWaveform(0.05 * max_duration, 0.5 * max_amplitude)
+    )
+    return solving.analog_quantum_sampling.compile(register, drive, device)
+
+
+# Every emulator is tested on the same small register, whichever one is recommended for it.
+@pytest.mark.filterwarnings("ignore:Using emulator")
+@pytest.mark.parametrize("backend_type", ["qutip", "emu_sv", "emu_mps"])
+def test_local_emulator_is_reproducible_with_rng(
+    backend_type: EmulatorName, two_atom_program: qoolqit.QuantumProgram
+) -> None:
+    def run() -> dict[str, int]:
+        rng = np.random.default_rng(1270065168)
+        emulator = LocalEmulator(backend_type=backend_type, num_shots=1000, rng=rng)
+        return dict(emulator.run(two_atom_program).results().final_bitstrings)
+
+    first = run()
+    check.greater(len(first), 1)
+    second = run()
+    check.equal(second, first)
+
+
+@pytest.mark.filterwarnings("ignore:Using emulator")
+@pytest.mark.parametrize("backend_type", ["qutip", "emu_sv", "emu_mps"])
+def test_local_emulator_runs_advance_rng(
+    backend_type: EmulatorName, two_atom_program: qoolqit.QuantumProgram
+) -> None:
+    rng = np.random.default_rng(2099734157)
+    initial_state = rng.bit_generator.state
+
+    emulator = LocalEmulator(backend_type=backend_type, num_shots=1000, rng=rng)
+    first_counts = emulator.run(two_atom_program).results().final_bitstrings
+    state_after_first = rng.bit_generator.state
+
+    check.not_equal(state_after_first, initial_state)
+
+    second_counts = emulator.run(two_atom_program).results().final_bitstrings
+    state_after_second = rng.bit_generator.state
+
+    check.not_equal(state_after_second, initial_state)
+    check.not_equal(state_after_second, state_after_first)
+    check.not_equal(second_counts, first_counts)
+
+
+def test_local_emulator_with_rng_restores_the_global_rngs(
+    two_atom_program: qoolqit.QuantumProgram,
+) -> None:
+    py_state = random.getstate()
+    np_state = np.random.get_state()  # noqa: NPY002 (tests the global RNG)
+
+    LocalEmulator(rng=np.random.default_rng(2759299742)).run(two_atom_program)
+
+    check.equal(random.getstate(), py_state)
+    np.testing.assert_equal(np.random.get_state(), np_state)  # noqa: NPY002 (tests the global RNG)
+
+
 def test_emulator_invalid_name() -> None:
     """Test that `LocalEmulator` rejects unknown emulator names."""
     with pytest.raises(ValueError, match="must be a backend type or one of"):
@@ -218,3 +289,65 @@ def test_emulator_invalid_connection(backend_type: EmulatorName | Literal["auto"
     """Test that `RemoteEmulator` rejects invalid connections early, even with "auto"."""
     with pytest.raises(TypeError, match="RemoteConnection"):
         RemoteEmulator(backend_type=backend_type, connection=object())  # type: ignore[arg-type]
+
+
+def test_example_connection_is_reproducible_with_rng(
+    two_atom_program: qoolqit.QuantumProgram,
+) -> None:
+    def run() -> dict[str, int]:
+        connection = ExampleConnection(rng=np.random.default_rng(2981941027))
+        emulator = RemoteEmulator(connection=connection, num_shots=1000)
+        return dict(emulator.run(two_atom_program).results().final_bitstrings)
+
+    first = run()
+    check.greater(len(first), 1)
+    second = run()
+    check.equal(second, first)
+
+
+def test_example_connection_runs_advance_rng(two_atom_program: qoolqit.QuantumProgram) -> None:
+    rng = np.random.default_rng(1029734121)
+    initial_state = rng.bit_generator.state
+
+    emulator = RemoteEmulator(connection=ExampleConnection(rng=rng), num_shots=1000)
+    first_counts = emulator.run(two_atom_program).results().final_bitstrings
+    state_after_first = rng.bit_generator.state
+
+    check.not_equal(state_after_first, initial_state)
+
+    second_counts = emulator.run(two_atom_program).results().final_bitstrings
+    state_after_second = rng.bit_generator.state
+
+    check.not_equal(state_after_second, initial_state)
+    check.not_equal(state_after_second, state_after_first)
+    check.not_equal(second_counts, first_counts)
+
+
+def test_example_connection_with_rng_restores_the_global_rngs(
+    two_atom_program: qoolqit.QuantumProgram,
+) -> None:
+    connection = ExampleConnection(rng=np.random.default_rng(2388940609))
+    emulator = RemoteEmulator(connection=connection)
+    py_state = random.getstate()
+    np_state = np.random.get_state()  # noqa: NPY002 (tests the global RNG)
+
+    emulator.run(two_atom_program).results()
+
+    check.equal(random.getstate(), py_state)
+    np.testing.assert_equal(np.random.get_state(), np_state)  # noqa: NPY002 (tests the global RNG)
+
+
+def test_example_connection_follows_the_global_rng_by_default(
+    two_atom_program: qoolqit.QuantumProgram,
+) -> None:
+    """Test that without `rng`, the runs are controlled by the global RNG."""
+    emulator = RemoteEmulator(connection=ExampleConnection(), num_shots=1000)
+
+    def run() -> dict[str, int]:
+        with temporary_global_seed(133680334):
+            return dict(emulator.run(two_atom_program).results().final_bitstrings)
+
+    first = run()
+    check.greater(len(first), 1)
+    second = run()
+    check.equal(second, first)

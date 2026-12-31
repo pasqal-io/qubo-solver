@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Dataset, Instance, Solution, bitstring, numpy_rng, solving
+from qubosolver import Dataset, Instance, Solution, bitstring, solving
 from qubosolver.solving.classical.simulated_annealing import (
     _Data,
     _from_key,
@@ -146,7 +146,7 @@ def test_simulated_annealing_costs_match_bitstrings(
     """Every reported cost must correspond to x^T Q x of its own bitstring."""
     skip_if_sequential_too_slow(vectorized=vectorized, n_starts=1, max_iter=3000)
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -177,7 +177,7 @@ def test_simulated_annealing_energy_does_not_drift_on_large_batch(*, vectorized:
     `_REFRESH_EVERY`), and recompute it once more from the final bitstrings before
     returning.
     """
-    rng = numpy_rng(64548)
+    rng = np.random.default_rng(64548)
     dataset = Dataset.from_random(1, 100, rng=rng)
     instance, _ = dataset[0]
     starts = Solution.random(instance.size, 400, rng=rng)
@@ -200,7 +200,7 @@ def test_simulated_annealing_solution_is_internally_consistent(
     """
     skip_if_sequential_too_slow(vectorized=vectorized, n_starts=1, max_iter=3000)
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -224,7 +224,7 @@ def test_simulated_annealing_counts_sum_to_visits(instance: Instance, *, vectori
     Their total must be at least the number of returned bitstrings.
     """
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -246,7 +246,7 @@ def test_simulated_annealing_counts_sum_to_visits(instance: Instance, *, vectori
 def test_simulated_annealing_respects_top_k(instance: Instance, *, vectorized: bool) -> None:
     """The number of returned solutions never exceeds top_k."""
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -277,7 +277,7 @@ def test_simulated_annealing_deterministic_with_seeded_rng(
         max_iter=500,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(565111),
+        rng=np.random.default_rng(565111),
         vectorized=vectorized,
     )
     solution_b = solving.simulated_annealing.solve(
@@ -287,7 +287,7 @@ def test_simulated_annealing_deterministic_with_seeded_rng(
         max_iter=500,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(565111),
+        rng=np.random.default_rng(565111),
         vectorized=vectorized,
     )
 
@@ -306,7 +306,7 @@ def test_simulated_annealing_zero_max_iter_returns_start(
 ) -> None:
     """With max_iter=0, only the starting bitstring is returned."""
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -331,7 +331,7 @@ def test_simulated_annealing_zero_time_limit_returns_start(
 ) -> None:
     """An exhausted time budget stops the loop before any iteration runs."""
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -359,7 +359,7 @@ def test_simulated_annealing_explicit_cooling_rate_used(
     No error is raised even if final_temp is invalid (<= 0).
     """
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -399,10 +399,9 @@ def test_simulated_annealing_explicit_cooling_rate_used(
 def test_simulated_annealing_raises_on_invalid_arguments(kwargs: dict, match: str) -> None:
     start = Solution.zeros(instance_symmetric.size)
 
+    rng = np.random.default_rng(658)
     with pytest.raises(ValueError, match=match):
-        solving.simulated_annealing.solve(
-            instance_symmetric, starts=start, rng=numpy_rng(658), **kwargs
-        )
+        solving.simulated_annealing.solve(instance_symmetric, starts=start, rng=rng, **kwargs)
 
 
 def test_simulated_annealing_raises_on_starts_length_mismatch() -> None:
@@ -434,7 +433,7 @@ def test_simulated_annealing_merge_false_returns_one_solution_per_start(
     They are returned in the same order, none of them merged with the others.
     """
     start = Solution(bitstrings=np.zeros((3, instance.size), dtype=np.int8)).count_once()
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solutions = solving.simulated_annealing.solve(
         instance,
@@ -463,7 +462,7 @@ def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
     Equivalent to merging the merge=False per-start results via
     Solution.concat(...).deduplicate(), as documented on the function.
     """
-    start = Solution.random(instance.size, 4, rng=numpy_rng(574))
+    start = Solution.random(instance.size, 4, rng=np.random.default_rng(574))
     top_k = 3
 
     merged_solution = solving.simulated_annealing.solve(
@@ -473,7 +472,7 @@ def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
         max_iter=200,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(7874),
+        rng=np.random.default_rng(7874),
         vectorized=vectorized,
     )
     solutions = solving.simulated_annealing.solve(
@@ -484,7 +483,7 @@ def test_simulated_annealing_merge_true_matches_manual_concat_and_deduplicate(
         max_iter=200,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(7874),
+        rng=np.random.default_rng(7874),
         vectorized=vectorized,
     )
     manually_merged = Solution.concat(solutions).deduplicate()
@@ -510,7 +509,7 @@ def test_simulated_annealing_int_starts_generates_that_many_random_runs(
     """
     n_starts = 3
 
-    rng_int = numpy_rng(5821)
+    rng_int = np.random.default_rng(5821)
     solution = solving.simulated_annealing.solve(
         instance_symmetric,
         starts=n_starts,
@@ -521,7 +520,7 @@ def test_simulated_annealing_int_starts_generates_that_many_random_runs(
         vectorized=vectorized,
     )
 
-    rng_explicit = numpy_rng(5821)
+    rng_explicit = np.random.default_rng(5821)
     expected_starts = Solution.random(instance_symmetric.size, n_starts, rng=rng_explicit)
     expected = solving.simulated_annealing.solve(
         instance_symmetric,
@@ -550,7 +549,7 @@ def test_simulated_annealing_default_starts_is_one_random_start(*, vectorized: b
         merge=False,
         top_k=1,
         max_iter=50,
-        rng=numpy_rng(0),
+        rng=np.random.default_rng(0),
         vectorized=vectorized,
     )
 
@@ -566,7 +565,7 @@ def test_simulated_annealing_empty_start_merge_false_returns_empty_list() -> Non
     start = Solution.empty(instance_symmetric.size)
 
     solutions = solving.simulated_annealing.solve(
-        instance_symmetric, starts=start, merge=False, rng=numpy_rng(0)
+        instance_symmetric, starts=start, merge=False, rng=np.random.default_rng(0)
     )
 
     check.equal(solutions, [])
@@ -579,7 +578,8 @@ def test_simulated_annealing_empty_start_merge_true_returns_empty_solution() -> 
     """
     start = Solution.empty(instance_symmetric.size)
 
-    solution = solving.simulated_annealing.solve(instance_symmetric, starts=start, rng=numpy_rng(0))
+    rng = np.random.default_rng(0)
+    solution = solving.simulated_annealing.solve(instance_symmetric, starts=start, rng=rng)
 
     check.is_false(solution)
 
@@ -611,7 +611,7 @@ def test_simulated_annealing_stats_per_run_sets_single_run_counts_to_one(
     test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement.
     """
     start = Solution.zeros(instance.size)
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
 
     solution = solving.simulated_annealing.solve(
         instance,
@@ -640,7 +640,7 @@ def test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement(
     across bitstrings.
     """
     skip_if_sequential_too_slow(vectorized=vectorized, n_starts=8, max_iter=300)
-    start = Solution.random(instance_symmetric.size, 8, rng=numpy_rng(11))
+    start = Solution.random(instance_symmetric.size, 8, rng=np.random.default_rng(11))
 
     solution = solving.simulated_annealing.solve(
         instance_symmetric,
@@ -649,7 +649,7 @@ def test_simulated_annealing_stats_per_run_merged_counts_reflect_run_agreement(
         max_iter=300,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(0),
+        rng=np.random.default_rng(0),
         stats="per_run",
         vectorized=vectorized,
     )
@@ -677,7 +677,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
     needed.
     """
     skip_if_sequential_too_slow(vectorized=vectorized, n_starts=8, max_iter=300)
-    start = Solution.random(instance_symmetric.size, 8, rng=numpy_rng(1350))
+    start = Solution.random(instance_symmetric.size, 8, rng=np.random.default_rng(1350))
 
     per_run_solution = solving.simulated_annealing.solve(
         instance_symmetric,
@@ -685,7 +685,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
         max_iter=300,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(0),
+        rng=np.random.default_rng(0),
         vectorized=vectorized,
     )
 
@@ -697,7 +697,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_merge_true_matches_manual_e
         max_iter=300,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(0),
+        rng=np.random.default_rng(0),
         stats="full",
         vectorized=vectorized,
     )
@@ -737,7 +737,7 @@ def test_simulated_annealing_stats_per_run_is_default(
         max_iter=500,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(23),
+        rng=np.random.default_rng(23),
         vectorized=vectorized,
     )
     explicit_per_run_solution = solving.simulated_annealing.solve(
@@ -747,7 +747,7 @@ def test_simulated_annealing_stats_per_run_is_default(
         max_iter=500,
         initial_temp=4.0,
         final_temp=0.05,
-        rng=numpy_rng(23),
+        rng=np.random.default_rng(23),
         stats="per_run",
         vectorized=vectorized,
     )
@@ -774,7 +774,7 @@ def test_simulated_annealing_stats_per_run_top_k_above_one_logs_info(
             max_iter=50,
             initial_temp=4.0,
             final_temp=0.05,
-            rng=numpy_rng(0),
+            rng=np.random.default_rng(0),
             stats="per_run",
         )
 
@@ -798,7 +798,7 @@ def test_simulated_annealing_stats_per_run_top_k_one_does_not_log(
             max_iter=50,
             initial_temp=4.0,
             final_temp=0.05,
-            rng=numpy_rng(12),
+            rng=np.random.default_rng(12),
             stats="per_run",
         )
 
@@ -870,7 +870,7 @@ def test_simulated_annealing_full_stats_counts_iterations(instance: Instance) ->
         instance,
         starts=Solution.zeros(instance.size),
         max_iter=500,
-        rng=numpy_rng(1916666555),
+        rng=np.random.default_rng(1916666555),
         stats="full",
         vectorized=False,
     )
@@ -894,11 +894,16 @@ def test_simulated_annealing_start_counts_scale_run_counts(*, vectorized: bool) 
         merge=False,
         top_k=1,
         max_iter=50,
-        rng=numpy_rng(0),
+        rng=np.random.default_rng(0),
         vectorized=vectorized,
     )
     merged = solving.simulated_annealing.solve(
-        instance_small, starts=starts, top_k=1, max_iter=50, rng=numpy_rng(0), vectorized=vectorized
+        instance_small,
+        starts=starts,
+        top_k=1,
+        max_iter=50,
+        rng=np.random.default_rng(0),
+        vectorized=vectorized,
     )
 
     run_counts = np.concatenate([solution.counts for solution in solutions])

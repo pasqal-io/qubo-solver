@@ -48,6 +48,7 @@ def embed_mds(
     max_iter: int = 3000,
     *,
     shortest_path_infinite_only: bool = False,
+    rng: np.random.Generator | None = None,
 ) -> NDArray[np.float64]:
     """Compute 2D positions for a QUBO with multi-dimensional scaling.
 
@@ -56,6 +57,8 @@ def embed_mds(
         max_iter: Maximum number of SMACOF iterations.
         shortest_path_infinite_only: If True, shortest paths only replace the distances
             of zero interactions. If False, they replace every distance.
+        rng: Random number generator drawing the SMACOF starts. Defaults to a new,
+            unseeded generator.
 
     Returns:
         An array of shape ``(n, 2)`` with the position of each variable.
@@ -67,5 +70,15 @@ def embed_mds(
     distances = reduce_distances_by_shortest_paths(
         distances, infinite_only=shortest_path_infinite_only
     )
-    coords, _ = smacof(distances, n_components=2, n_init=4, max_iter=max_iter, eps=1e-9)
+    rng = np.random.default_rng(rng)
+    # smacof takes a legacy `RandomState`: this one draws from the stream of `rng`.
+    random_state = np.random.RandomState(rng.bit_generator)
+    coords, _ = smacof(
+        distances,
+        n_components=2,
+        n_init=4,
+        max_iter=max_iter,
+        eps=1e-9,
+        random_state=random_state,
+    )
     return np.asarray(coords)

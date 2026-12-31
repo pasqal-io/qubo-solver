@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, bitstring, bitstrings, numpy_rng, solving, transforms
+from qubosolver import Instance, bitstring, bitstrings, solving, transforms
 from qubosolver.transforms.negative_bitflip import (
     _apply_bitflips,
     _bitflip_qubo,
@@ -101,7 +101,8 @@ def test_bitflip_preprocessing_removes_all_negative_coefficients() -> None:
     instance, expected_flipped_instance = bipartisable_negative_qubo()
     # f and 1 - f are equally optimal; which one the search returns depends
     # on the random starts, so seed them to pin the expected orientation.
-    flipped_instance = transforms.negative_bitflip.apply(instance, rng=numpy_rng(4284000990))
+    rng = np.random.default_rng(4284000990)
+    flipped_instance = transforms.negative_bitflip.apply(instance, rng=rng)
 
     check.is_instance(flipped_instance, transforms.negative_bitflip.Instance)
     np.testing.assert_allclose(
@@ -115,7 +116,8 @@ def test_bitflip_preprocessing_can_leave_negative_coefficients() -> None:
     instance, expected_flipped_instance = non_bipartisable_negative_qubo()
     # Several flip vectors are equally optimal; seed the random starts to pin
     # the expected one.
-    flipped_instance = transforms.negative_bitflip.apply(instance, rng=numpy_rng(4039706482))
+    rng = np.random.default_rng(4039706482)
+    flipped_instance = transforms.negative_bitflip.apply(instance, rng=rng)
 
     check.is_instance(flipped_instance, transforms.negative_bitflip.Instance)
     np.testing.assert_allclose(
@@ -392,7 +394,8 @@ def test_lift_without_flips_returns_an_equal_copy() -> None:
 
 def test_lift_does_not_share_counts_with_its_input() -> None:
     instance = Instance(np.asarray([[-1.0, -2.0], [-2.0, -1.0]]))
-    flipped_instance = transforms.negative_bitflip.apply(instance, rng=numpy_rng(511691559))
+    rng = np.random.default_rng(511691559)
+    flipped_instance = transforms.negative_bitflip.apply(instance, rng=rng)
     flipped_solution = solving.brute_force.solve(flipped_instance)
 
     solution = transforms.negative_bitflip.lift(flipped_solution, flipped_instance)

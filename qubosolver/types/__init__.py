@@ -20,7 +20,6 @@ from qubosolver.types import (
 from qubosolver.types.backends import LocalEmulator, RemoteEmulator
 from qubosolver.types.dataset import Dataset
 from qubosolver.types.instance import Instance
-from qubosolver.types.random import numpy_rng
 from qubosolver.types.solution import Candidate, Solution
 
 __all__ = [
@@ -32,6 +31,5 @@ __all__ = [
     "Solution",
     "bitstring",
     "bitstrings",
-    "numpy_rng",
     "protocols",
 ]

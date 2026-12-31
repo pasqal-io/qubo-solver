@@ -35,8 +35,6 @@ from qubosolver.types import (  # noqa: E402
     # Submodules
     bitstring,
     bitstrings,
-    # Functions
-    numpy_rng,
     protocols,
 )
 
@@ -57,7 +55,6 @@ __all__ = [
     "drive_shaping",
     "embedding",
     "extract_qubo",
-    "numpy_rng",
     "protocols",
     "solving",
     "transforms",

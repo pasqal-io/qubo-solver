@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Literal, overload
 
 import numpy as np
 
-from qubosolver import Instance, Solution, numpy_rng
+from qubosolver import Instance, Solution
 from qubosolver.solving.classical._starts import check_starts
 from qubosolver.utils._costs import _flip_deltas, batched_quadratic_cost
 
@@ -324,8 +324,7 @@ def solve(  # noqa: PLR0913
         time_limit=time_limit,
         stats=stats,
     )
-    if rng is None:
-        rng = numpy_rng()
+    rng = np.random.default_rng(rng)
 
     if isinstance(starts, int | np.integer):
         starts = Solution.random(instance.size, int(starts), rng=rng)

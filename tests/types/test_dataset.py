@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Dataset, numpy_rng
+from qubosolver import Dataset
 from qubosolver.types.instance import _calculate_density
 from qubosolver.types.solution import Solution
 
@@ -79,7 +79,7 @@ def test_dataset_generation(negative_offdiag_rate: float, tmp_path: Path) -> Non
         num_variables=size,
         densities=[density],
         coefficient_bounds=coefficient_bounds,
-        rng=numpy_rng(seed),
+        rng=np.random.default_rng(seed),
         negative_offdiag_rate=negative_offdiag_rate,
     )
     assert len(dataset) == num_instances
@@ -162,21 +162,23 @@ def test_from_random_forces_a_negative_off_diagonal_coefficient() -> None:
         4,
         densities=[_DIAGONAL_ONLY_DENSITY],
         negative_offdiag_rate=0.5,
-        rng=numpy_rng(445670878),
+        rng=np.random.default_rng(445670878),
     )
     instance, _ = dataset[0]
     check.less(instance.matrix[0, 1].item(), 0.0)
 
 
 def test_from_random_with_positive_lower_bound_has_a_negative_diagonal() -> None:
-    dataset = Dataset.from_random(1, 4, coefficient_bounds=(1.0, 2.0), rng=numpy_rng(445670878))
+    rng = np.random.default_rng(445670878)
+    dataset = Dataset.from_random(1, 4, coefficient_bounds=(1.0, 2.0), rng=rng)
     instance, _ = dataset[0]
     check.is_true(bool((np.diag(instance.matrix) < 0).any()))
 
 
 def test_from_random_keeps_an_existing_max_coefficient() -> None:
     # Every non-zero diagonal coefficient already equals the upper bound.
-    dataset = Dataset.from_random(1, 4, coefficient_bounds=(-3.0, -3.0), rng=numpy_rng(445670878))
+    rng = np.random.default_rng(445670878)
+    dataset = Dataset.from_random(1, 4, coefficient_bounds=(-3.0, -3.0), rng=rng)
     instance, _ = dataset[0]
     off_diag = ~np.eye(4, dtype=bool)
     check.is_true(bool((np.diag(instance.matrix) == -3.0).any()))
@@ -189,7 +191,7 @@ def test_from_random_without_positive_coefficient_sets_the_max_on_the_diagonal()
         4,
         densities=[_DIAGONAL_ONLY_DENSITY],
         coefficient_bounds=(-2.0, -1.0),
-        rng=numpy_rng(445670878),
+        rng=np.random.default_rng(445670878),
     )
     instance, _ = dataset[0]
     check.is_true(bool((np.diag(instance.matrix) == -1.0).any()))
@@ -197,14 +199,14 @@ def test_from_random_without_positive_coefficient_sets_the_max_on_the_diagonal()
 
 @pytest.mark.parametrize("density", [0.0, 1.0])
 def test_from_random_extreme_densities(density: float) -> None:
-    dataset = Dataset.from_random(1, 3, densities=[density], rng=numpy_rng(445670878))
+    dataset = Dataset.from_random(1, 3, densities=[density], rng=np.random.default_rng(445670878))
     instance, _ = dataset[0]
     check.equal(instance.size, 3)
 
 
 def test_from_random_keeps_each_density_in_its_own_slots() -> None:
     # Matrices are laid out density by density: num_instances slots per density, in order.
-    dataset = Dataset.from_random(2, 6, densities=(0.2, 1.0), rng=numpy_rng(3449876512))
+    dataset = Dataset.from_random(2, 6, densities=(0.2, 1.0), rng=np.random.default_rng(3449876512))
     densities = [_calculate_density(instance.matrix) for instance, _ in dataset]
     check.equal(len(densities), 4)
     for actual, expected in zip(densities, (0.2, 0.2, 1.0, 1.0), strict=True):

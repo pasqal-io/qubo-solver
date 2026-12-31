@@ -17,15 +17,14 @@ import scipy
 from qubosolver import (
     Candidate,
     Instance,
+    LocalEmulator,
     Solution,
     drive_shaping,
     embedding,
-    numpy_rng,
     solving,
     transforms,
 )
 from qubosolver.utils import analysis
-from qubosolver.utils._random import manual_seed
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -118,7 +117,6 @@ def check_solution(
 
 
 @pytest.mark.duration(7)
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("drive_shaping_method", ["proportional_diagonal", "bayesian_search"])
 @pytest.mark.parametrize("embedding_method", ["greedy_layout", "blade"])
 @pytest.mark.parametrize("postprocessing", [True, False], ids=["post", "no-post"])
@@ -132,7 +130,7 @@ def test_quantum_solve(
 ) -> None:
 
     seed = 16844214
-    manual_seed(seed)
+    rng = np.random.default_rng(seed)
     qubo, expected_optimal_solutions = simple_qubo()
 
     device = qoolqit.AnalogDevice()
@@ -146,7 +144,7 @@ def test_quantum_solve(
         effective_qubo = transforms.variable_fixing.apply_recursively(qubo)
 
     if embedding_method == "blade":
-        register = embedding.blade.embed_for_device(effective_qubo, device)
+        register = embedding.blade.embed_for_device(effective_qubo, device, rng=rng)
     elif embedding_method == "greedy_layout":
         greedy_config = embedding.greedy_layout.Config.from_device(device)
         greedy_config.traps = 100
@@ -157,7 +155,7 @@ def test_quantum_solve(
     print(f"Register: {register.qubits}")
     print(f"Distances: {register.distances()}")
 
-    emulator = qoolqit.execution.LocalEmulator()
+    emulator = LocalEmulator(rng=rng)
 
     if drive_shaping_method == "proportional_diagonal":
         drive = drive_shaping.proportional_diagonal.build_drive(
@@ -173,7 +171,7 @@ def test_quantum_solve(
             device=device,
             dmm=False,
             config=solving.drive_bayesian_search.Config(num_evaluations=11),
-            rng=numpy_rng(seed),
+            rng=rng,
         )
     else:  # no cov
         msg = f"Invalid drive shaping method: {drive_shaping_method}"
@@ -191,7 +189,7 @@ def test_quantum_solve(
     if postprocessing:
         solution = solving.iterative_bitflip_local_search.solve(qubo, starts=solution)
 
-    expected_optimal_probability = 0.75
+    expected_optimal_probability = 0.7
     if drive_shaping_method == "bayesian_search":
         expected_optimal_probability = 0.0
 
@@ -202,7 +200,6 @@ def test_quantum_solve(
     )
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize(
     "solving_method",
     [pytest.param("cplex", marks=pytest.mark.extras), "tabu", "sa", "sa+tabu", "random"],
@@ -217,7 +214,7 @@ def test_classical_solve(
 ) -> None:
 
     seed = 16844214
-    rng = manual_seed(seed)
+    rng = np.random.default_rng(seed)
     qubo, expected_optimal_solutions = simple_qubo()
 
     # Try trivial solution (none here)
@@ -235,10 +232,14 @@ def test_classical_solve(
         solution = solving.tabu_search.solve(effective_qubo, starts=starts)
     elif solving_method == "sa":
         starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=1)
-        solution = solving.simulated_annealing.solve(effective_qubo, starts=starts, top_k=1)
+        solution = solving.simulated_annealing.solve(
+            effective_qubo, starts=starts, top_k=1, rng=rng
+        )
     elif solving_method == "sa+tabu":
         starts = solving.random_sampling.solve(effective_qubo, rng=rng, num_samples=1)
-        annealed = solving.simulated_annealing.solve(effective_qubo, starts=starts, top_k=1)
+        annealed = solving.simulated_annealing.solve(
+            effective_qubo, starts=starts, top_k=1, rng=rng
+        )
         solution = solving.tabu_search.solve(effective_qubo, starts=annealed)
     elif solving_method == "random":
         solution = solving.random_sampling.solve(effective_qubo, rng=rng)

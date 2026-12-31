@@ -14,10 +14,7 @@ import numpy as np
 from qubosolver import Instance, embedding, drive_shaping, solving
 import qoolqit
 
-# Private utility to set seed.
-from qubosolver.utils._random import manual_seed
-
-manual_seed(958)
+rng = np.random.default_rng(958)
 
 instance = Instance(
     np.asarray(
@@ -32,7 +29,7 @@ instance = Instance(
 )
 device = qoolqit.AnalogDeviceWithDMM()
 
-register = embedding.blade.embed_for_device(instance, device)
+register = embedding.blade.embed_for_device(instance, device, rng=rng)
 drive = drive_shaping.proportional_diagonal.build_drive(instance, register, device=device, dmm=True)
 
 program = solving.analog_quantum_sampling.compile(register, drive, device)

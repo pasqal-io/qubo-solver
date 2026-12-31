@@ -22,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from . import bitstrings
-from .random import numpy_rng
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -86,7 +85,7 @@ def rand(num_bits: int, *, rng: np.random.Generator | None = None) -> NDArray[np
     Returns:
         A 1-D ``int8`` array of 0s and 1s.
     """
-    rng = rng or numpy_rng()
+    rng = np.random.default_rng(rng)
     return rng.integers(0, 2, (num_bits,), dtype=np.int8)
 
 

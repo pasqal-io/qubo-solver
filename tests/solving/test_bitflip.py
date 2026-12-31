@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Instance, Solution, bitstrings, numpy_rng, solving
+from qubosolver import Instance, Solution, bitstrings, solving
 from qubosolver.solving.classical import iterative_bitflip_local_search
 from qubosolver.solving.classical.iterative_bitflip_local_search import (
     _best_improvement_search_batch,
@@ -107,12 +107,10 @@ def test_int_starts_are_reproducible_with_rng() -> None:
     seed = 3276172633
     instance = Instance(np.zeros((10, 10)))
 
-    first = solving.iterative_bitflip_local_search.solve(
-        instance, starts=5, max_iter=0, rng=numpy_rng(seed)
-    )
-    second = solving.iterative_bitflip_local_search.solve(
-        instance, starts=5, max_iter=0, rng=numpy_rng(seed)
-    )
+    rng = np.random.default_rng(seed)
+    first = solving.iterative_bitflip_local_search.solve(instance, starts=5, max_iter=0, rng=rng)
+    rng = np.random.default_rng(seed)
+    second = solving.iterative_bitflip_local_search.solve(instance, starts=5, max_iter=0, rng=rng)
 
     np.testing.assert_array_equal(first.bitstrings, second.bitstrings, strict=True)
 
@@ -122,10 +120,11 @@ def test_rng_with_explicit_starts_logs_a_warning(caplog: pytest.LogCaptureFixtur
     instance = Instance(np.asarray([[-10.0, 1.0], [1.0, -10.0]]))
     starts = Solution.zeros(2).update(instance)
 
+    rng = np.random.default_rng()
     with caplog.at_level(
         "WARNING", logger="qubosolver.solving.classical.iterative_bitflip_local_search"
     ):
-        solving.iterative_bitflip_local_search.solve(instance, starts=starts, rng=numpy_rng())
+        solving.iterative_bitflip_local_search.solve(instance, starts=starts, rng=rng)
 
     check.is_in("rng is ignored", caplog.text)
 
@@ -239,7 +238,7 @@ def test_solve_reaches_a_consistent_local_minimum(
     cost-evaluation optimization (e.g. an incremental/differential cost update instead of
     recomputing z^T Q z from scratch on every flip) must continue to satisfy exactly.
     """
-    rng = numpy_rng(n)
+    rng = np.random.default_rng(n)
     Q = rng.standard_normal((n, n))
     Q = np.asarray((Q + Q.T) / 2)
     instance = Instance(Q)
@@ -264,7 +263,7 @@ def test_solve_reaches_a_consistent_local_minimum(
 
 def test_time_limit_is_global_and_skips_remaining_batch(monkeypatch: pytest.MonkeyPatch) -> None:
     n = 4
-    Q = numpy_rng(0).standard_normal((n, n))
+    Q = np.random.default_rng(0).standard_normal((n, n))
     Q = np.asarray((Q + Q.T) / 2)
     instance = Instance(Q)
 
@@ -330,7 +329,7 @@ def test_row_budget_is_the_remaining_batch_budget(
     handed to each row shows up as a constant sequence instead.
     """
     n = 4
-    Q = numpy_rng(0).standard_normal((n, n))
+    Q = np.random.default_rng(0).standard_normal((n, n))
     Q = np.asarray((Q + Q.T) / 2)
     instance = Instance(Q)
 
@@ -357,7 +356,8 @@ def test_row_budget_is_the_remaining_batch_budget(
 
     batch = 5
     solution = Solution(
-        bitstrings.rand(n, batch, rng=numpy_rng(1)), counts=np.zeros(batch, dtype=np.int64) + 1
+        bitstrings.rand(n, batch, rng=np.random.default_rng(1)),
+        counts=np.zeros(batch, dtype=np.int64) + 1,
     )
     solution.update(instance)
 
@@ -381,7 +381,7 @@ def test_best_improvement_batch_matches_per_row_result() -> None:
     identical to running that same row alone through the batch search.
     """
     n, m = 12, 8
-    rng = numpy_rng(7)
+    rng = np.random.default_rng(7)
     Q = rng.standard_normal((n, n))
     Q = np.asarray((Q + Q.T) / 2)
 
@@ -439,7 +439,7 @@ def test_benchmark_grid_report(
     """
     time_limit = 10.0
 
-    rng = numpy_rng(0)
+    rng = np.random.default_rng(0)
     Q = rng.standard_normal((variables, variables))
     Q = np.asarray((Q + Q.T) / 2)
     instance = Instance(Q)
@@ -553,7 +553,7 @@ def test_local_search_with_rng(search: Callable[..., NDArray[np.int8]]) -> None:
         [1.0, -10.0]
     ])
     # fmt: on
-    best_bitstring = search(Q, np.zeros(2, dtype=np.int8), rng=numpy_rng(2005221736))
+    best_bitstring = search(Q, np.zeros(2, dtype=np.int8), rng=np.random.default_rng(2005221736))
     np.testing.assert_allclose(
         best_bitstring, np.asarray([1, 1], dtype=np.int8), rtol=0, strict=True
     )

@@ -14,14 +14,12 @@ from qubosolver import (
     Instance,
     Solution,
     analysis,
-    numpy_rng,
     solving,
 )
 from qubosolver.solving.classical.iterative_bitflip_local_search import (
     _best_improvement_search_batch,
 )
 from qubosolver.utils import _costs
-from qubosolver.utils._random import manual_seed
 
 
 def test_basic_qubo_2d() -> None:
@@ -51,15 +49,14 @@ def test_basic_qubo_2d() -> None:
     print(f"\n{df}")
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("density", [0.2, 0.5, 0.8])
 def test_random_qubos(density: float) -> None:
 
     size = 5
 
     for seed in [545, 87, 89993]:
-        dataset = Dataset.from_random(1, size, densities=[density], rng=numpy_rng(seed))
-        rng = manual_seed(seed)
+        dataset = Dataset.from_random(1, size, densities=[density], rng=np.random.default_rng(seed))
+        rng = np.random.default_rng(seed)
         for instance, _ in dataset:
             bitstring_ = (rng.random(size) > 0.5).astype(np.int8)
             cost = instance.cost(bitstring_)
@@ -97,14 +94,13 @@ def test_best_improvement_search_basic() -> None:
     check.almost_equal(best_cost, -18.0)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("density", [0.2, 0.5, 0.8])
 def test_best_improvement_search_randoms(density: float) -> None:
 
     size = 5
 
     for seed in [454, 85, 989751]:
-        rng = numpy_rng(seed)
+        rng = np.random.default_rng(seed)
         dataset = Dataset.from_random(1, size, densities=[density], rng=rng)
         s = np.zeros(size, dtype=np.int8)
 

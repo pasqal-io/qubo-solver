@@ -24,7 +24,6 @@ from qubosolver import (
     embedding,
     solving,
 )
-from qubosolver.utils._random import manual_seed
 
 
 def gather_optimal_solutions(solution: Solution) -> list[Candidate]:
@@ -33,7 +32,6 @@ def gather_optimal_solutions(solution: Solution) -> list[Candidate]:
     return [s for s in solution if np.allclose(s.cost, min_cost)]
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [4548, 33671, 195530])
 @pytest.mark.parametrize("device_type", [DigitalAnalogDevice, AnalogDevice])
 @pytest.mark.parametrize("constant_diagonal", [True, False], ids=["cst_diag", "var_diag"])
@@ -46,8 +44,6 @@ def test_with_perfect_embedding(
     diagonal_scale: float,
 ) -> None:
     """Test the heuristic on exactly embeddable QUBOs."""
-    manual_seed(seed)
-
     sqrt3 = np.sqrt(3.0)
 
     vertices = np.asarray(
@@ -83,7 +79,8 @@ def test_with_perfect_embedding(
     program = solving.analog_quantum_sampling.compile(
         register, drive, device, default_sequence_duration=6000
     )
-    solution = Solution.from_results(LocalEmulator().run(program).results(), instance)
+    emulator = LocalEmulator(rng=np.random.default_rng(seed))
+    solution = Solution.from_results(emulator.run(program).results(), instance)
     df = analysis.to_dataframe([solution])
     print(df)
 

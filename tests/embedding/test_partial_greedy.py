@@ -14,7 +14,7 @@ import qoolqit
 import scipy
 from shapely.geometry import Point, Polygon
 
-from qubosolver import Instance, embedding, numpy_rng
+from qubosolver import Instance, embedding
 from qubosolver.embedding._algorithms.partial_greedy import (
     WeightedZone,
     bfgs_placement,
@@ -24,7 +24,6 @@ from qubosolver.embedding._algorithms.partial_greedy import (
     random_point_in_geometry,
     vertices_to_place,
 )
-from qubosolver.utils._random import manual_seed
 from qubosolver.utils.quantum import _max_min_distance_ratio
 
 if TYPE_CHECKING:
@@ -37,7 +36,8 @@ def _coords(register: qoolqit.Register) -> NDArray[np.float64]:
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_embed_returns_a_subset_with_local_labels(decomposable_qubo: Instance, seed: int) -> None:
-    register, variables = embedding.partial_greedy.embed(decomposable_qubo, rng=numpy_rng(seed))
+    rng = np.random.default_rng(seed)
+    register, variables = embedding.partial_greedy.embed(decomposable_qubo, rng=rng)
 
     check.greater_equal(len(variables), 1)
     check.less_equal(len(variables), decomposable_qubo.size)
@@ -47,11 +47,11 @@ def test_embed_returns_a_subset_with_local_labels(decomposable_qubo: Instance, s
     check.equal(list(register.qubits_ids), list(range(len(variables))))
 
 
-def test_embed_is_reproducible_with_the_global_seed(decomposable_qubo: Instance) -> None:
-    manual_seed(5)
-    register1, variables1 = embedding.partial_greedy.embed(decomposable_qubo)
-    manual_seed(5)
-    register2, variables2 = embedding.partial_greedy.embed(decomposable_qubo)
+def test_embed_is_reproducible_with_rng(decomposable_qubo: Instance) -> None:
+    rng = np.random.default_rng(5)
+    register1, variables1 = embedding.partial_greedy.embed(decomposable_qubo, rng=rng)
+    rng = np.random.default_rng(5)
+    register2, variables2 = embedding.partial_greedy.embed(decomposable_qubo, rng=rng)
 
     check.equal(variables1, variables2)
     np.testing.assert_allclose(_coords(register1), _coords(register2), strict=True)
@@ -67,7 +67,7 @@ def test_embed_is_reproducible_with_the_global_seed(decomposable_qubo: Instance)
     ids=["single", "single_non_negative", "weakly_coupled"],
 )
 def test_embed_places_at_least_one_atom(instance: Instance) -> None:
-    register, variables = embedding.partial_greedy.embed(instance, rng=numpy_rng(0))
+    register, variables = embedding.partial_greedy.embed(instance, rng=np.random.default_rng(0))
 
     check.greater_equal(len(variables), 1)
     check.equal(len(register), len(variables))
@@ -76,7 +76,7 @@ def test_embed_places_at_least_one_atom(instance: Instance) -> None:
 def test_embed_for_device_single_atom() -> None:
     instance = Instance(np.asarray([[-1.0]]))
     register, variables = embedding.partial_greedy.embed_for_device(
-        instance, qoolqit.AnalogDeviceWithDMM(), rng=numpy_rng(0)
+        instance, qoolqit.AnalogDeviceWithDMM(), rng=np.random.default_rng(0)
     )
 
     check.equal(variables, [0])
@@ -86,15 +86,14 @@ def test_embed_for_device_single_atom() -> None:
 def test_embed_rejects_diagonal_instance() -> None:
     instance = Instance(np.asarray([[-1.0, 0.0], [0.0, -2.0]]))
     with pytest.raises(ValueError, match="trivial_solution_search"):
-        embedding.partial_greedy.embed(instance, rng=numpy_rng(0))
+        embedding.partial_greedy.embed(instance, rng=np.random.default_rng(0))
 
 
 def test_embed_for_device_rejects_diagonal_instance() -> None:
     instance = Instance(np.asarray([[-1.0, 0.0], [0.0, -2.0]]))
+    rng = np.random.default_rng(0)
     with pytest.raises(ValueError, match="trivial_solution_search"):
-        embedding.partial_greedy.embed_for_device(
-            instance, qoolqit.AnalogDeviceWithDMM(), rng=numpy_rng(0)
-        )
+        embedding.partial_greedy.embed_for_device(instance, qoolqit.AnalogDeviceWithDMM(), rng=rng)
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
@@ -104,7 +103,7 @@ def test_embed_for_device_respects_the_distance_ratio(
     device = qoolqit.AnalogDeviceWithDMM()
 
     register, variables = embedding.partial_greedy.embed_for_device(
-        decomposable_qubo, device, rng=numpy_rng(seed)
+        decomposable_qubo, device, rng=np.random.default_rng(seed)
     )
     check.equal(len(register), len(variables))
     assert len(variables) >= 2  # the distance ratio needs two atoms
@@ -140,12 +139,11 @@ def test_embed_rejects_positive_diagonal() -> None:
         embedding.partial_greedy.embed(instance)
 
 
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_embed_accepts_zero_diagonal(seed: int) -> None:
     # A zero diagonal coefficient has an infinite blocking radius.
     instance = Instance(np.asarray([[-1.0, 2.0], [2.0, 0.0]]))
-    register, variables = embedding.partial_greedy.embed(instance, rng=numpy_rng(seed))
+    register, variables = embedding.partial_greedy.embed(instance, rng=np.random.default_rng(seed))
     check.is_in(variables, [[0], [1], [0, 1]])
     check.equal(len(register), len(variables))
 
@@ -213,14 +211,15 @@ def test_compute_distance_interaction_diagonal() -> None:
 
 
 def test_random_point_in_geometry_rejects_non_positive_max_trials() -> None:
+    rng = np.random.default_rng(1321356387)
     with pytest.raises(ValueError, match="max_trials must be a positive integer"):
-        random_point_in_geometry(Point(0, 0).buffer(1.0), max_trials=0, rng=numpy_rng(1321356387))
+        random_point_in_geometry(Point(0, 0).buffer(1.0), max_trials=0, rng=rng)
 
 
 def test_random_point_in_geometry_gives_up_after_max_trials() -> None:
     # A zero-area polygon contains no point, so every trial fails.
     degenerate = Polygon([(0.0, 0.0), (1.0, 1.0), (2.0, 2.0)])
-    p = random_point_in_geometry(degenerate, max_trials=3, rng=numpy_rng(1321356387))
+    p = random_point_in_geometry(degenerate, max_trials=3, rng=np.random.default_rng(1321356387))
     check.is_false(degenerate.contains(Point(p[0].item(), p[1].item())))
 
 

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import bitstring, numpy_rng
+from qubosolver import bitstring
 
 
 def test_from_string_creates_bitstring_from_empty_string() -> None:
@@ -120,31 +120,31 @@ def test_to_string_length_matches_number_of_elements() -> None:
 
 def test_rand_creates_int8_vector_of_requested_length() -> None:
     n = 20
-    result = bitstring.rand(n, rng=numpy_rng(0))
+    result = bitstring.rand(n, rng=np.random.default_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (n,))
 
 
 def test_rand_creates_empty_vector_when_n_is_zero() -> None:
-    result = bitstring.rand(0, rng=numpy_rng(0))
+    result = bitstring.rand(0, rng=np.random.default_rng(0))
     check.equal(result.dtype, np.int8)
     check.equal(result.shape, (0,))
 
 
 def test_rand_only_contains_zeros_and_ones() -> None:
-    result = bitstring.rand(200, rng=numpy_rng(0))
+    result = bitstring.rand(200, rng=np.random.default_rng(0))
     check.is_true(np.all((result == 0) | (result == 1)).item())
 
 
 def test_rand_is_deterministic_with_seeded_rng() -> None:
-    a = bitstring.rand(50, rng=numpy_rng(1234))
-    b = bitstring.rand(50, rng=numpy_rng(1234))
+    a = bitstring.rand(50, rng=np.random.default_rng(1234))
+    b = bitstring.rand(50, rng=np.random.default_rng(1234))
     np.testing.assert_allclose(a, b, rtol=0, strict=True)
 
 
 def test_rand_differs_across_seeds() -> None:
-    a = bitstring.rand(50, rng=numpy_rng(1))
-    b = bitstring.rand(50, rng=numpy_rng(2))
+    a = bitstring.rand(50, rng=np.random.default_rng(1))
+    b = bitstring.rand(50, rng=np.random.default_rng(2))
     check.is_false(np.array_equal(a, b))
 
 

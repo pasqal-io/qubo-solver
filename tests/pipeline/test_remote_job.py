@@ -32,7 +32,6 @@ from qubosolver import (
     transforms,
 )
 from qubosolver.utils import analysis
-from qubosolver.utils._random import manual_seed
 
 if TYPE_CHECKING:
     from mock.connection import MockConnection
@@ -52,6 +51,7 @@ def _pre_remote_job(  # noqa: PLR0913
     embedding_method: _EmbeddingAlgorithm,
     preprocessing: bool,
     dmm: bool,
+    rng: np.random.Generator,
     connection: RemoteConnection | None = None,
 ) -> tuple[job.Job[Results], Instance]:
     instance = Instance(Q)
@@ -61,7 +61,7 @@ def _pre_remote_job(  # noqa: PLR0913
         instance = transforms.variable_fixing.apply_recursively(instance)
 
     if embedding_method == "blade":
-        register = embedding.blade.embed_for_device(instance, device)
+        register = embedding.blade.embed_for_device(instance, device, rng=rng)
     else:
         config = embedding.greedy_layout.Config(traps=100)
         register = embedding.greedy_layout.embed(instance, config=config)
@@ -69,7 +69,7 @@ def _pre_remote_job(  # noqa: PLR0913
     num_shots = 50
     backend: protocols.Backend
     if connection is None:
-        backend = LocalEmulator(num_shots=num_shots)
+        backend = LocalEmulator(num_shots=num_shots, rng=rng)
     else:
         backend = RemoteEmulator(backend_type="qutip", connection=connection, num_shots=num_shots)
 
@@ -83,7 +83,7 @@ def _pre_remote_job(  # noqa: PLR0913
         )
     else:
         _, drive = solving.drive_bayesian_search.solve(
-            instance, register, backend=backend, device=device, dmm=dmm
+            instance, register, backend=backend, device=device, dmm=dmm, rng=rng
         )
 
     program = solving.analog_quantum_sampling.compile(register, drive, device)
@@ -110,7 +110,6 @@ def _post_remote_job(
 
 
 @pytest.mark.duration(11)
-@pytest.mark.usefixtures("restore_rng_state")
 @pytest.mark.parametrize("drive_method", get_args(_DriveShapingAlgorithm))
 @pytest.mark.parametrize("embedding_method", get_args(_EmbeddingAlgorithm))
 @pytest.mark.parametrize("preprocessing", [True, False], ids=["pre", "no_pre"])
@@ -127,7 +126,7 @@ def test_quantum_remote_job(
         pytest.skip(reason="Does not work with the Bayesian-search drive shaping method")
 
     seed = 7979
-    manual_seed(seed)
+    rng = np.random.default_rng(seed)
 
     Q = np.asarray(
         [
@@ -145,6 +144,7 @@ def test_quantum_remote_job(
         embedding_method=embedding_method,
         preprocessing=preprocessing,
         dmm=dmm,
+        rng=rng,
     )
     local_solution = _post_remote_job(local_job, local_instance, preprocessing=preprocessing)
 
@@ -155,6 +155,7 @@ def test_quantum_remote_job(
         embedding_method=embedding_method,
         preprocessing=preprocessing,
         dmm=dmm,
+        rng=rng,
         connection=connection,
     )
     assert isinstance(remote_job.results(), Results)

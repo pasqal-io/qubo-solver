@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import pytest_check as check
 
-from qubosolver import Candidate, Instance, numpy_rng, solving
+from qubosolver import Candidate, Instance, solving
 from qubosolver.solving.classical.brute_force import _LARGE_INSTANCE_SIZE
 
 # Smallest size that triggers the no-time_limit warning.
@@ -109,7 +109,8 @@ def test_time_limit_returns_best_so_far_without_enumerating_all() -> None:
     # 24 variables => ~1.6e7 assignments. A tiny budget must return promptly with
     # the requested number of bitstrings rather than hang or exhaust memory.
     instance = Instance(
-        np.asarray(numpy_rng(26).standard_normal((24, 24)), dtype=np.float64), symmetrize=True
+        np.asarray(np.random.default_rng(26).standard_normal((24, 24)), dtype=np.float64),
+        symmetrize=True,
     )
 
     solution = solving.brute_force.solve(instance, top_k=2, time_limit=0.05)
@@ -123,7 +124,7 @@ def test_time_limit_returns_best_so_far_without_enumerating_all() -> None:
 def test_zero_time_limit_stops_early() -> None:
     size = 20
     instance = Instance(
-        np.asarray(numpy_rng(27).standard_normal((size, size)), dtype=np.float64),
+        np.asarray(np.random.default_rng(27).standard_normal((size, size)), dtype=np.float64),
         symmetrize=True,
     )
 
@@ -138,7 +139,9 @@ def test_large_instance_with_no_time_limit_logs_warning(
     # Just above the threshold; enumerating it with top_k=1 still completes
     # quickly enough for a test.
     instance = Instance(
-        np.asarray(numpy_rng(1).standard_normal((_WARNED_SIZE, _WARNED_SIZE)), dtype=np.float64),
+        np.asarray(
+            np.random.default_rng(1).standard_normal((_WARNED_SIZE, _WARNED_SIZE)), dtype=np.float64
+        ),
         symmetrize=True,
     )
 
@@ -152,7 +155,9 @@ def test_large_instance_with_finite_time_limit_does_not_log_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     instance = Instance(
-        np.asarray(numpy_rng(1).standard_normal((_WARNED_SIZE, _WARNED_SIZE)), dtype=np.float64),
+        np.asarray(
+            np.random.default_rng(1).standard_normal((_WARNED_SIZE, _WARNED_SIZE)), dtype=np.float64
+        ),
         symmetrize=True,
     )
 

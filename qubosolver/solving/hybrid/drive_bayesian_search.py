@@ -33,7 +33,6 @@ from qubosolver.solving.quantum import analog_quantum_sampling
 from qubosolver.types import (
     Instance,
     Solution,
-    numpy_rng,
     protocols,
 )
 
@@ -257,11 +256,12 @@ def solve(  # noqa: PLR0913
         config: Optimization parameters, including the initial waveform knots,
             number of evaluations, and objective function.
         rng: NumPy random number generator controlling the Bayesian
-            optimization. Defaults to `numpy_rng("global")`, so that it
-            follows `numpy.random.seed`.
+            optimization, but not the runs of `backend`: see the `rng` argument of
+            [`LocalEmulator`][qubosolver.LocalEmulator]. Defaults to a new, unseeded
+            generator.
 
     Returns:
-        A tuple of the [`Solution`][] obtained with the best drive found, and that
+        A tuple of the [`Solution`][] sampled by the best evaluation of the search, and its
             [`qoolqit.Drive`][].
     """
     config = config or Config()
@@ -285,7 +285,19 @@ def solve(  # noqa: PLR0913
 
     initial_params = config.initial_amplitude_knots + config.initial_detuning_knots
 
-    def run(x: list[float], *, evaluate: bool = True) -> tuple[float, Solution, qoolqit.Drive]:
+    # Cost, solution and drive of each evaluation. The cost of a failed one is infinite.
+    evaluations: list[tuple[float, Solution, qoolqit.Drive]] = []
+
+    def penalty() -> float:
+        """Return the cost given to the optimizer for a failed evaluation: the worst one so far.
+
+        A much larger cost would hide the differences between the others from the optimizer.
+        """
+        # Before any success, use the cost of the all-zeros bitstring. It can be on the wrong
+        # scale for a custom `config.objective_fn`.
+        return max((cost for cost, _, _ in evaluations if np.isfinite(cost)), default=0.0)
+
+    def run(x: list[float]) -> tuple[float, Solution, qoolqit.Drive]:
 
         solution = Solution()
         drive = _build_drive(
@@ -305,32 +317,38 @@ def solve(  # noqa: PLR0913
                 backend=backend,
                 config=config,
             )
-            if evaluate:
-                cost_eval = config.objective_fn(solution)
-                if not np.isfinite(cost_eval):
-                    logger.warning(
-                        "Non-finite cost %s at x=%s; using penalty cost 1e4.", cost_eval, x
-                    )
-                    cost_eval = 1e4
-            else:
-                cost_eval = float("nan")
+            cost_eval = float(config.objective_fn(solution))
+            if not np.isfinite(cost_eval):
+                logger.warning("Non-finite cost %s at x=%s.", cost_eval, x)
+                cost_eval = float("inf")
 
         except Exception as e:
-            logger.warning("Evaluation failed at x=%s (%r); using penalty cost 1e4.", x, e)
+            logger.warning("Evaluation failed at x=%s (%r).", x, e)
             logger.debug("Evaluation failure traceback", exc_info=True)
-            cost_eval = 1e4
+            cost_eval = float("inf")
         return cost_eval, solution, drive
 
     def objective(x: list[float]) -> float:
-        cost_eval, _, _ = run(x)
+        evaluations.append(run(x))
+        cost_eval = evaluations[-1][0]
+        if not np.isfinite(cost_eval):
+            cost_eval = penalty()
+            if len(evaluations) == 1:
+                logger.warning(
+                    "The first evaluation failed, before any cost is known: using the penalty "
+                    "cost %s, which can mislead the search if it is far from the actual costs.",
+                    cost_eval,
+                )
+            else:
+                logger.warning("Using the penalty cost %s for the failed evaluation.", cost_eval)
         config._callback_fn(_CallbackInfo(x=x, cost_eval=cost_eval))
 
         return cost_eval
 
-    # skopt takes a legacy integer seed: draw it from `rng`.
-    rng = rng or numpy_rng("global")
-    random_state = int(rng.integers(2**31))
-    opt_result = gp_minimize(
+    rng = np.random.default_rng(rng)
+    # skopt takes a legacy `RandomState`: this one draws from the stream of `rng`.
+    random_state = np.random.RandomState(rng.bit_generator)
+    gp_minimize(
         objective,
         bounds,
         x0=initial_params,
@@ -338,7 +356,8 @@ def solve(  # noqa: PLR0913
         random_state=random_state,
     )
 
-    best_params = opt_result.x if opt_result else initial_params
-    _, solution, drive = run(best_params, evaluate=False)
+    # Return the samples of the best evaluation: running its drive again could miss its best
+    # bitstrings.
+    _, solution, drive = min(evaluations, key=lambda e: e[0])
 
     return solution, drive
