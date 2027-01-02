@@ -25,7 +25,7 @@ runs:
         persist-credentials: ${{ inputs.persist-credentials }}
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
-        version: 0.13.15
+        version: 0.14.0
         python-version: ${{ inputs.python-version }}
         enable-cache: ${{ inputs.enable-cache }}
         activate-environment: ${{ inputs.activate-environment }}
